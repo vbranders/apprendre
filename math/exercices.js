@@ -31,7 +31,7 @@ function hidden(total,visible,show=false){return `<div class="question-pair"><di
 function options(n,max){let candidates=[];for(let i=0;i<=Math.max(2,max);i++)if(i!==n)candidates.push(i);let near=candidates.filter(i=>Math.abs(i-n)<=3);if(near.length<2)near=candidates;return shuffle([n,...shuffle(near).slice(0,2)]);}
 const number=n=>`<span class="big-number">${n}</span>`;
 const equation=(a,op,b)=>`<span class="symbol">${a} ${op} ${b} = ?</span>`;
-function make(id,max){let n=rnd(0,max),a,b,total,seed=rnd(0,99999),q={id,max,seed,kind:'choice',say:'',hint:'Regarde encore.',correction:'',answer:n};let v=(n,k='scatter')=>dots(n,k,colors[0],seed);let set=(prompt,visual,answer,correction,hint,help)=>Object.assign(q,{prompt,visual,answer,correction,hint,help:help||visual});
+function make(id,max,addZero){let n=rnd(0,max),a,b,total,seed=rnd(0,99999),q={id,max,seed,kind:'choice',say:'',hint:'Regarde encore.',correction:'',answer:n};let v=(n,k='scatter')=>dots(n,k,colors[0],seed);let set=(prompt,visual,answer,correction,hint,help)=>Object.assign(q,{prompt,visual,answer,correction,hint,help:help||visual});
  switch(id){
  case 'count':set('Combien de briques ?',v(n),n,`Il y a ${n} brique${n!==1?'s':''}.`,'Compte chaque brique une seule fois.',frame(n,Math.max(5,max)));break;
  case 'build':set(`Fais ${n} brique${n!==1?'s':''}.`,number(n),n,`Voilà ${n} brique${n!==1?'s':''}.`,'Ajoute ou enlève des briques.');q.kind='build';break;
@@ -42,7 +42,13 @@ function make(id,max){let n=rnd(0,max),a,b,total,seed=rnd(0,99999),q={id,max,see
  case 'compare':a=rnd(0,max);do{b=rnd(0,max);}while(a===b);let more=!!rnd(0,1);set(more?'Quel groupe en a le plus ?':'Quel groupe en a le moins ?','<span class="symbol">'+(more?'Le plus':'Le moins')+'</span>',more?Math.max(a,b):Math.min(a,b),`${Math.max(a,b)} est plus grand que ${Math.min(a,b)}.`, 'Compte les deux groupes ou compare-les.',`<div class="question-pair"><div>${v(a)}</div><div>${v(b)}</div></div>`);q.optionKind='dots';q.options=shuffle([a,b]);break;
  case 'neighbor':{let after=!!rnd(0,1);a=after?rnd(0,max-1):rnd(1,max);n=a+(after?1:-1);set(after?`Quel nombre vient juste après ${a} ?`:`Quel nombre vient juste avant ${a} ?`,number(a),n,`${n} vient juste ${after?'après':'avant'} ${a}.`,'Pense à un jeton de plus ou de moins.',`<div class="sequence">${after?`<span>${a}</span><span class="missing">?</span>`:`<span class="missing">?</span><span>${a}</span>`}</div>`);break;}
  case 'sequence':{a=rnd(0,max-2);let missing=rnd(0,2),arr=[a,a+1,a+2];n=arr[missing];set('Quel nombre manque ?',`<div class="sequence">${arr.map((x,i)=>`<span class="${i===missing?'missing':''}">${i===missing?'?':x}</span>`).join('')}</div>`,n,`La suite est ${arr.join(', ')}.`,'Récite les nombres dans l’ordre.',`<div class="sequence">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`);break;}
- case 'parts':case 'add':total=rnd(2,max);a=rnd(0,total);b=total-a;set(id==='parts'?'Combien en tout ?':'On réunit les deux groupes. Combien ?',pair(a,b,seed),total,`${a} et encore ${b}, ça fait ${total}.`,'Compte les deux groupes ensemble.',frame(total,Math.max(5,total)));break;
+ case 'parts':case 'add':total=rnd(2,max);
+  // Pour Ajouter, les groupes non vides sont la norme ; le zéro reste un cas particulier.
+  if(id==='add'){
+   const empty=addZero===undefined?rnd(1,12)===1:addZero;
+   a=empty?(rnd(0,1)?0:total):rnd(1,total-1);
+  }else a=rnd(0,total);
+  b=total-a;set(id==='parts'?'Combien en tout ?':'On réunit les deux groupes. Combien ?',pair(a,b,seed),total,`${a} et encore ${b}, ça fait ${total}.`,'Compte les deux groupes ensemble.',frame(total,Math.max(5,total)));break;
  case 'frame':total=max;a=rnd(0,total);set(`Combien de jetons manque-t-il pour faire ${total} ?`,frame(a,total),total-a,`${a} et ${total-a} font ${total}.`,'Compte les cases vides.',frame(a,total,colors[0],true));break;
  case 'hide':total=max;a=rnd(0,total);set(`Il y avait ${total} jetons. Combien sont cachés ?`,hidden(total,a),total-a,`${a} visibles et ${total-a} cachés font ${total}.`,'Pense à la quantité totale. Tu peux utiliser tes doigts.',hidden(total,a,true));q.preview=frame(total,total);q.previewSay=`Regarde, il y a ${total} jetons en tout.`;break;
  case 'double':a=rnd(1,Math.floor(max/2));set('Deux groupes identiques. Combien en tout ?',pair(a,a,seed),2*a,`${a} et ${a} font ${2*a}.`,'Compte un groupe, puis encore le même groupe.',frame(a*2,Math.max(5,a*2)));break;
@@ -57,6 +63,10 @@ function make(id,max){let n=rnd(0,max),a,b,total,seed=rnd(0,99999),q={id,max,see
  }
  q.say=q.say||q.prompt;q.options=q.options||options(q.answer,id==='unit'?9:max);q.signature=id+'|'+q.prompt+'|'+q.answer+'|'+(id==='compare'?q.options.slice().sort((x,y)=>x-y).join(','):q.visual.replace(/aria-label="[^"]*"/g,'').replace(/cx="[^"]*"|cy="[^"]*"/g,''));return q;
 }
-function deck(id,max,length){let out=[],seen=new Set();for(let i=0;i<length;i++){let q;for(let tries=0;tries<40;tries++){q=make(id,max);if(!seen.has(q.signature)&&(!out.length||q.answer!==out.at(-1).answer))break;if(tries===20)seen.clear();}seen.add(q.signature);out.push(q);}return out;}
+function deck(id,max,length){let out=[],seen=new Set();
+ // Choisir au plus un emplacement pour le zéro AVANT les tentatives anti-répétition.
+ // En moyenne une occasion sur 12, plafonnée à une seule par série.
+ const zeroIndex=id==='add'&&length>0&&Math.random()<1-Math.pow(11/12,length)?rnd(0,length-1):-1;
+ for(let i=0;i<length;i++){let q;for(let tries=0;tries<40;tries++){q=make(id,max,id==='add'?i===zeroIndex:undefined);if(!seen.has(q.signature)&&(!out.length||q.answer!==out.at(-1).answer))break;if(tries===20)seen.clear();}seen.add(q.signature);out.push(q);}return out;}
 root.MathExercises={levels,make,deck,dots,frame,options,shuffle,esc};
 })(typeof window!=='undefined'?window:globalThis);

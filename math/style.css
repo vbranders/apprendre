@@ -28,3 +28,19 @@
 
 /* V4 : commande de passage et accès parent. */
 .next-controls{display:flex;gap:7px;min-width:0;align-items:stretch}.next-controls #next{flex:1;min-width:0;position:relative;isolation:isolate;overflow:hidden}.next-controls #next.countdown{background:#e2eee7;color:#173b35;border-color:#86aa99}.next-controls #next.countdown::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--countdown-progress,0%);background:#8fc5ae;z-index:-1;transition:width var(--countdown-duration,0ms) linear}.countdown-pause{flex:0 0 54px;padding:4px!important;min-width:54px;font-size:1.55rem!important;line-height:1}.countdown-pause[aria-pressed="true"]{background:#e7efe7;border-color:#176b61}.pin-form{display:grid;gap:9px;max-width:320px;margin:auto}.pin-form input{width:100%;min-height:60px;font-size:1.8rem;letter-spacing:.5em;text-align:center;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink)}.pin-error{min-height:1.3em;margin:0;color:#7a4930}.pin-form label{font-weight:650}#locked{margin:40px auto;max-width:500px}#locked .primary{max-width:300px}
+
+/* Corrections illustrées : chaque dessin doit tenir dans la zone qui lui est réservée. */
+.layered-scene{grid-template-rows:minmax(0,1fr) minmax(0,1fr);min-width:0;}
+.scene-main,.scene-support{min-width:0;}
+.scene-support .question-pair{min-width:0;min-height:0;}
+.scene-support .question-pair>div{min-height:0;}
+.scene-support svg{width:100%;height:100%;max-width:100%;max-height:100%;}
+.scene-support .question-pair>div{grid-template-rows:minmax(0,1fr);}
+.scene-support svg{min-height:0;min-width:0;}
+/* Même contrainte pour le tableau de fabrication, sans déplacer les commandes. */
+.build-work,.build-board{grid-template-rows:minmax(0,1fr);min-height:0;}
+.build-board svg{min-height:0;min-width:0;}
+/* Les autres SVG doivent également respecter la hauteur effective du panneau. */
+.visual>svg{height:100%;max-height:100%;min-height:0;min-width:0;}
+.flash-points{grid-template-rows:minmax(0,1fr);min-height:0;}
+.flash-points svg{min-height:0;min-width:0;}
