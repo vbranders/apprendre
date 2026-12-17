@@ -20,3 +20,7 @@ node_modules/
 # Configuration privée
 .env
 .env.*
+
+.nojekyll
+Carnet-sources.zip
+Carnet-sources/*
