@@ -2117,7 +2117,7 @@ function audioUI(){
  }
 }
 async function playMusic(){
- if(!data.music||!sound.paused)return
+ if(suspenseEnCours||!data.music||!sound.paused)return
  try{
   sound.volume=data.volume/100
   await sound.play()
@@ -2181,10 +2181,13 @@ $('settings').onclick=()=>{
  }
 }
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)
-let suspenseAudio
+let suspenseAudio, suspenseEnCours=false
 
 async function playSuspense(){
-  if(!data.music || !data.volume) return
+  if(!data.volume || suspenseEnCours) return
+
+ suspenseEnCours=true
+ let master
 
   try {
     const Audio = window.AudioContext || window.webkitAudioContext
@@ -2194,46 +2197,130 @@ async function playSuspense(){
     await ctx.resume()
 
     const now = ctx.currentTime
-    const master = ctx.createGain()
+    master = ctx.createGain()
+	sound.pause()
 
-    master.gain.value = data.volume / 100 * .32
+    master.gain.value = data.volume / 100 * 1.55
     master.connect(ctx.destination)
 
-    function note(freq, start, duration, volume){
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      const t = now + start
+    // Grande révélation — orchestre de vieux polar
 
-      osc.type = 'triangle'
-      osc.frequency.value = freq
+	const compressor = ctx.createDynamicsCompressor()
+	compressor.threshold.value = -18
+	compressor.knee.value = 12
+	compressor.ratio.value = 5
+	compressor.attack.value = .008
+	compressor.release.value = .25
+	compressor.connect(master)
 
-      gain.gain.setValueAtTime(.0001,t)
-      gain.gain.exponentialRampToValueAtTime(volume,t+.045)
-      gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+	function note(freq, start, duration, volume,
+	              type='sawtooth', detune=0){
 
-      osc.connect(gain)
-      gain.connect(master)
-      osc.start(t)
-      osc.stop(t+duration)
-    }
+	  const osc = ctx.createOscillator()
+	  const gain = ctx.createGain()
+	  const filter = ctx.createBiquadFilter()
+	  const t = now + start
 
-    // Trois accords de suspense, façon vieux polar
-    note(110,   0,    1.8, .65)
-    note(220,   0,    1.3, .40)
-    note(261.6, 0,    1.3, .35)
+	  osc.type = type
+	  osc.frequency.value = freq
+	  osc.detune.value = detune
 
-    note(103.8, .48,  1.7, .60)
-    note(207.7, .48,  1.4, .35)
-    note(246.9, .48,  1.4, .35)
+	  // Timbre chaud des cuivres
+	  filter.type = 'lowpass'
+	  filter.frequency.setValueAtTime(2200,t)
+	  filter.frequency.exponentialRampToValueAtTime(
+	    650,t+duration
+	  )
 
-    note(73.42, 1.05, 2.4, .75)
-    note(146.8, 1.05, 2.2, .55)
-    note(174.6, 1.05, 2.1, .40)
-    note(220,   1.05, 2.1, .35)
-    note(293.7, 1.05, 2.3, .25)
+	  // Attaque franche, maintien, puis extinction
+	  gain.gain.setValueAtTime(.0001,t)
+	  gain.gain.linearRampToValueAtTime(volume,t+.035)
+	  gain.gain.exponentialRampToValueAtTime(
+	    volume*.65,t+duration*.55
+	  )
+	  gain.gain.exponentialRampToValueAtTime(
+	    .0001,t+duration
+	  )
 
-    setTimeout(()=>master.disconnect(),4000)
-  } catch {}
+	  osc.connect(filter)
+	  filter.connect(gain)
+	  gain.connect(compressor)
+
+	  osc.start(t)
+	  osc.stop(t+duration)
+
+	  return osc
+	}
+
+	function orchestre(notes, start, duration, force){
+
+	  notes.forEach(freq=>{
+
+	    // Cuivres
+	    note(freq,start,duration,force*.32)
+
+	    // Cordes légèrement désaccordées
+	    note(freq*2,start,duration,force*.10,'sawtooth',-7)
+	    note(freq*2,start,duration,force*.10,'sawtooth',7)
+
+	    // Corps de l'accord
+	    note(freq,start,duration,force*.20,'triangle')
+	  })
+	}
+
+	function timbale(start,force){
+	  const osc = ctx.createOscillator()
+	  const gain = ctx.createGain()
+	  const t = now+start
+
+	  osc.type='sine'
+	  osc.frequency.setValueAtTime(135,t)
+	  osc.frequency.exponentialRampToValueAtTime(46,t+.32)
+
+	  gain.gain.setValueAtTime(force,t)
+	  gain.gain.exponentialRampToValueAtTime(.001,t+.65)
+
+	  osc.connect(gain)
+	  gain.connect(compressor)
+
+	  osc.start(t)
+	  osc.stop(t+.7)
+	}
+
+	// TAN !
+	orchestre([146.83,174.61,220],0,.36,.85)
+	timbale(0,.75)
+
+	// TAN !
+	orchestre([155.56,185,233.08],.48,.36,.95)
+	timbale(.48,.85)
+
+	// TAAAAAAAAAN !
+	orchestre(
+	  [73.42,146.83,174.61,220,277.18],
+	  1.12,2.85,1
+	)
+
+	timbale(1.12,1)
+
+	// Note aiguë inquiétante
+	note(554.37,1.15,2.55,.18,'triangle')
+
+	// Résonance grave finale
+	const fin = note(73.42,1.12,3.15,.55,'sine')
+
+    await new Promise(resolve => {
+      fin.onended = resolve
+    })
+
+  } catch (err) {
+    console.warn('Erreur audio suspense', err)
+  } finally {
+    master?.disconnect()
+    suspenseEnCours=false
+
+    if(data.music) playMusic()
+  }
 }
 $('check').onclick=()=>{
  const errors=wrong(),left=n()-Object.keys(p.board).length
