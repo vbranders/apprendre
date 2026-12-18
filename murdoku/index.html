@@ -1494,6 +1494,211 @@ html.vue-jeu #game {
   }
 }
 </style>
+<style id="carnet-fiches-css">
+/* Uniquement dans Enquêteur. Les fiches se partagent la hauteur libre. */
+#people.fiches {
+  --taille:1;
+  --air:7px;
+  --portrait:clamp(43px,6.2dvh,60px);
+  --texte:1.03rem;
+  --nom:1.23rem;
+  --minimum:38px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-height:var(--espace,0px);
+  align-content:stretch;
+}
+#people.fiches .person {
+  padding:var(--air) 3px;
+  gap:clamp(5px,.7vw,10px);
+  min-width:0;
+}
+#people.fiches .halves {
+  width:max(var(--minimum),calc(var(--portrait) * var(--taille)));
+  height:auto;
+  aspect-ratio:1;
+}
+#people.fiches .halves button {
+  width:50%;
+  height:100%;
+  min-width:0;
+  touch-action:none;
+}
+#people.fiches .halves img {
+  display:block;
+  width:200%;
+  height:100%;
+  max-width:none;
+  object-fit:cover;
+  border-radius:0;
+  mix-blend-mode:normal;
+  pointer-events:none;
+}
+#people.fiches .halves button:focus-visible {
+  outline:3px solid #aa5a1b;
+  outline-offset:1px;
+  z-index:2;
+}
+#people.fiches .person > button[data-who] {
+  flex:1;
+  justify-content:flex-start;
+  min-width:0;
+  min-height:38px;
+  text-align:left;
+  font-size:max(.875rem,calc(var(--texte) * var(--taille)));
+  font-weight:400;
+  line-height:1.29;
+  padding:1px 2px;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
+}
+#people.fiches .person > button[data-who][aria-pressed=true] {
+  background:#e3eedb;
+  box-shadow:inset 0 0 0 2px #2d5d42;
+}
+#people.fiches b {
+  font-size:max(1rem,calc(var(--nom) * var(--taille)));
+  line-height:1.12;
+  margin-bottom:2px;
+}
+#people.fiches em { font-size:.8em; margin-left:6px }
+#people.fiches .person > button:last-child {
+  min-height:40px;
+  min-width:40px;
+  padding:4px;
+  flex:none;
+}
+#people.fiches.court b { display:inline; margin-right:.4em }
+@media (orientation:landscape) and (max-height:575px), (max-width:759px) {
+  #people.fiches { --portrait:40px; --texte:.95rem; --nom:1.1rem }
+  #people.fiches .person { gap:4px }
+}
+@media (pointer:coarse) {
+  #people.fiches { --minimum:44px }
+  #people.fiches .person > button:last-child { min-height:44px; min-width:44px }
+}
+</style>
+<script id="carnet-fiches-js">
+document.addEventListener('DOMContentLoaded',()=>{
+  const mini=80 // Taille minimale en pourcentage
+  const liste=document.getElementById('people')
+  const volet=document.getElementById('paperScroll')
+  const panneau=document.getElementById('clues')
+  const jeu=document.getElementById('game')
+  if(!liste || !volet || !panneau || !jeu || typeof mention!=='function')return
+
+  let ouvert=false, signature='', cadre=0, focusDemi=null
+  const modele=document.createElement('template')
+
+  function portraits(){
+    for(const ligne of liste.querySelectorAll('.person')){
+      const texte=ligne.querySelector(':scope > button[data-who]')
+      const image=texte?.querySelector('img')
+      if(!image || ligne.querySelector('.halves'))continue
+      const i=Number(texte.dataset.who)
+      // Réutiliser exactement les deux boutons Placer et Brouillon de la lettre.
+      modele.innerHTML=mention(i)
+      const double=modele.content.querySelector('.halves')
+      if(!double)continue
+      for(const moitie of double.querySelectorAll('button')){
+        moitie.id='fiche-'+i+'-'+moitie.dataset.kind
+      }
+      image.remove()
+      texte.before(double)
+    }
+    const aide=document.getElementById('task')
+    if(aide)aide.textContent='Cliquez ou faites glisser le portrait. Moitié gauche en couleur pour placer, moitié droite en gris pour essayer. Le prénom conserve l’outil choisi.'
+    liste.classList.add('fiches')
+    if(focusDemi && document.activeElement===document.body && !panneau.hidden){
+      document.getElementById(focusDemi)?.focus({preventScroll:true})
+    }
+    focusDemi=null
+  }
+
+  function ajuster(){
+    if(panneau.hidden || jeu.hidden || !liste.childElementCount){
+      ouvert=false
+      return
+    }
+    const hauteur=volet.clientHeight
+    if(!hauteur || !liste.clientWidth)return
+    if(!['auto','scroll'].includes(getComputedStyle(volet).overflowY)){
+      liste.style.removeProperty('--espace')
+      liste.style.removeProperty('--taille')
+      liste.style.removeProperty('--air')
+      liste.classList.remove('court')
+      signature=''
+      ouvert=false
+      return
+    }
+    const ouvrir=!ouvert
+    ouvert=true
+    const cle=[hauteur,liste.clientWidth,innerHeight,innerWidth,
+      getComputedStyle(document.documentElement).fontSize,liste.textContent].join('|')
+    if(cle===signature && !ouvrir)return
+    signature=cle
+    const ancien=volet.scrollTop
+    const haut=()=>liste.getBoundingClientRect().top-volet.getBoundingClientRect().top
+      -volet.clientTop+volet.scrollTop
+    const premiereVisible=ancien>=haut()-2
+    liste.style.setProperty('--espace',hauteur+'px')
+    liste.classList.remove('court')
+    const airMax=innerHeight<=575?4:7
+    function tient(taille,air){
+      liste.style.setProperty('--taille',taille/100)
+      liste.style.setProperty('--air',air+'px')
+      return liste.getBoundingClientRect().height<=hauteur+.1
+    }
+    // Chercher la plus grande valeur qui tient, sans tronquer aucun indice.
+    function maximum(bas,haut,essai){
+      while(bas<haut){
+        const m=Math.ceil((bas+haut)/2)
+        if(essai(m))bas=m
+        else haut=m-1
+      }
+      essai(bas)
+    }
+    if(!tient(100,airMax)){
+      if(tient(100,1)){
+        maximum(1,airMax,n=>tient(100,n))
+      }else{
+        // La disposition sur une ligne est réservée aux très petites hauteurs.
+        if(!tient(mini,1))liste.classList.add('court')
+        maximum(mini,100,n=>tient(n,1))
+      }
+    }
+    // L’aide reste au-dessus de la première fiche, accessible en remontant.
+    // Un nouveau dessin du plan conserve la position de lecture.
+    const debut=haut()
+    const toutVisible=liste.getBoundingClientRect().height<=hauteur+.1
+    volet.scrollTop=ouvrir || (toutVisible && premiereVisible) ? debut : ancien
+  }
+
+  function programmer(){
+    if(cadre)return
+    cadre=requestAnimationFrame(()=>{cadre=0;ajuster()})
+  }
+  liste.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){
+      focusDemi=e.target.closest('.halves button')?.id||null
+    }
+  })
+  document.addEventListener('pointerdown',()=>{focusDemi=null},true)
+  const rendu = new MutationObserver(()=>{
+    if(!panneau.hidden && !jeu.hidden)portraits()
+    ajuster()
+  })
+  rendu.observe(liste,{childList:true})
+  rendu.observe(panneau,{attributes:true,attributeFilter:['hidden']})
+  rendu.observe(jeu,{attributes:true,attributeFilter:['hidden']})
+  new ResizeObserver(programmer).observe(volet)
+  window.addEventListener('resize',programmer)
+  document.addEventListener('carnet-vue',programmer)
+  document.fonts?.ready.then(()=>{signature='';programmer()})
+  if(!panneau.hidden && !jeu.hidden)portraits()
+  ajuster()
+},{once:true})
+</script>
 </head>
 <body>
 <header>
