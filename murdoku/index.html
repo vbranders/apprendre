@@ -1227,6 +1227,34 @@ body:has(#game:not([hidden]))::after{
   transition:
     filter var(--dureeLumiere) ease-in-out;
 }
+/* Interrupteur des bruits du manoir */
+
+.record .ambianceSon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+
+  cursor:pointer;
+  padding:12px 0;
+  margin:16px 0;
+
+  border-top:1px solid #e4c47f77;
+  border-bottom:1px solid #e4c47f77;
+
+  font-family:var(--serif);
+  font-size:1.15rem;
+}
+
+.ambianceSon input{
+  margin:0;
+  accent-color:#e4c47f;
+  cursor:pointer;
+}
+
+.record #volume{
+  font-variant-numeric:tabular-nums;
+}
 </style>
 <style id="carnet-vue-css">
 /* Le bouton et la relecture restent dans la barre du haut. */
@@ -2940,11 +2968,11 @@ function loadData(){
     }
    }
    if(d.music==null)d.view='letter'
-   d.music??=false;d.autoCross??=false
+   d.music??=false;d.autoCross??=false;d.bruits??=true
    return d
   }
  }catch{}
- return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,volume:24,music:false,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
+ return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,volume:24,music:false,bruits:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
 let movingFrom=null,inkOnly=false
@@ -3817,13 +3845,61 @@ function audioUI(){
  }
 }
 let fadeMusicFrame
+let fonduValse=1
+let contexteSon
+let gainGeneral
+
+let arreterBruit=()=>{}
+
+// Volume commun à tous les sons
+function appliquerVolume(){
+
+  const niveau=data.volume/100
+
+  // Valse avec son fondu éventuel
+  sound.volume=niveau*fonduValse
+  sound.muted=niveau===0
+
+  // Bruitages et révélation
+  if(gainGeneral){
+    gainGeneral.gain.value=niveau
+  }
+
+  if(!niveau)arreterBruit()
+}
+
+// Contexte partagé par les sons synthétisés
+function ouvrirAudio(){
+
+  const Audio=
+    window.AudioContext||
+    window.webkitAudioContext
+
+  if(!Audio)return null
+
+  if(!contexteSon || contexteSon.state==='closed'){
+
+    contexteSon=new Audio()
+
+    gainGeneral=contexteSon.createGain()
+
+    gainGeneral.gain.value=data.volume/100
+
+    gainGeneral.connect(
+      contexteSon.destination
+    )
+  }
+
+  return contexteSon
+}
 
 async function playMusic(fade=false){
  if(suspenseEnCours||!data.music||!sound.paused)return
  try{
   cancelAnimationFrame(fadeMusicFrame)
   
-  sound.volume=fade ? 0 : data.volume/100
+  fonduValse=fade ? 0 : 1
+  appliquerVolume()
   
   await sound.play()
   
@@ -3848,7 +3924,8 @@ async function playMusic(fade=false){
       const douceur=progression*progression*
         (3-2*progression)
   
-      sound.volume=(data.volume/100)*douceur
+      fonduValse=douceur
+      appliquerVolume()
   
       if(progression<1){
         fadeMusicFrame=requestAnimationFrame(montee)
@@ -3871,14 +3948,53 @@ function unlock(e){
 for(const type of ['pointerdown','click','keydown'])window.addEventListener(type,unlock,true)
 function record(){
  const x=g.map.tiles.indexOf('disc')
- dialog('Le tourne-disque','<div class="player"><div class="vinyl" aria-hidden="true"></div><div class="control"><span id="knob" aria-hidden="true"></span><button id="power"></button></div></div><p id="track">La valse du soir · '+roomLabel(x)+'</p><label for="vol">Volume <output id="volume"></output></label><input id="vol" type="range" min="0" max="100" step="1"><div id="audioStatus" role="status"></div>',[],'record')
+ dialog('Le tourne-disque',`
+  <div class="player">
+    <div class="vinyl" aria-hidden="true"></div>
+
+    <div class="control">
+      <span id="knob" aria-hidden="true"></span>
+      <button id="power"></button>
+    </div>
+  </div>
+
+  <p id="track">
+    La valse du soir · ${roomLabel(x)}
+  </p>
+
+  <label class="ambianceSon">
+    <input id="bruitsManoir" type="checkbox">
+    Bruits du manoir
+  </label>
+
+  <label for="vol">
+    Volume général · <output id="volume"></output>
+  </label>
+
+  <input id="vol" type="range"
+    min="0" max="100" step="1">
+
+  <div id="audioStatus" role="status"></div>
+`,[],'record')
+ const bruits=$('bruitsManoir')
+
+bruits.checked=data.bruits
+
+bruits.onchange=()=>{
+  data.bruits=bruits.checked
+
+  if(!data.bruits)arreterBruit()
+
+  save()
+}
  const knob=$('knob'),range=$('vol')
  function updateVolume(v){
   data.volume=Math.round(Math.max(0,Math.min(100,v)))
   range.value=data.volume
   $('volume').textContent=data.volume+' %'
   knob.style.transform='rotate('+(data.volume*2.7-135)+'deg)'
-  sound.volume=data.volume/100;save()
+  appliquerVolume()
+  save()
  }
  range.oninput=()=>updateVolume(+range.value)
  let start
@@ -3933,7 +4049,10 @@ function ajouterLumiere(){
 }
 $('settings').onclick=()=>{
  const options=[['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],['auto','Barrer les indices à la pose du portrait'],['big','Agrandir le texte'],['fast','Afficher le récit sans animation']]
- let actions=[['Régler la musique',record]]
+ let actions=[[
+   'Réglages du son<small>Tourne-disque, bruits du manoir et volume général</small>',
+   record
+ ]]
  if(!data.intro)actions.push(['Recommencer cette enquête<small>Le plan sera vidé. Vos notes écrites seront conservées.</small>',()=>{remember();p=data.play={...blank(),notes:p.notes};selected=null;usePlacement('draft');draw()}])
  if(data.previous)actions.push(['Reprendre l’enquête n° '+data.previous.n+'<small>'+E.places[data.previous.g.place][0]+'</small>',swap])
  dialog('Options',options.map(([k,t])=>'<label><input type="checkbox" id="'+k+'"> '+t+'</label>').join('')+'<p>Votre partie est enregistrée dans ce navigateur.</p>',actions)
@@ -3944,27 +4063,30 @@ $('settings').onclick=()=>{
  }
 }
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)
-let suspenseAudio, suspenseEnCours=false
+let suspenseEnCours=false
 
 async function playSuspense(){
   if(!data.volume || suspenseEnCours) return
 
  suspenseEnCours=true
+ arreterBruit()
  let master
 
   try {
-    const Audio = window.AudioContext || window.webkitAudioContext
-    if(!Audio) return
+    const ctx=ouvrirAudio()
 
-    const ctx = suspenseAudio ??= new Audio()
-    await ctx.resume()
+    if(!ctx)return
+    
+    if(ctx.state!=='running'){
+      await ctx.resume()
+    }
 
     const now = ctx.currentTime
     master = ctx.createGain()
 	sound.pause()
 
-    master.gain.value = data.volume / 100 * 1.55
-    master.connect(ctx.destination)
+    master.gain.value=1.55
+    master.connect(gainGeneral)
 
     // Grande révélation — orchestre de vieux polar
 
@@ -4447,7 +4569,7 @@ function jouerDetail(ctx,type,volume,position) {
   const t=ctx.currentTime+.018
   const sortie=ctx.createGain()
   sortie.gain.value=volume
-  sortie.connect(ctx.destination)
+  sortie.connect(gainGeneral)
   const hasard=(a,b)=>a+Math.random()*(b-a)
   const variation=hasard(.95,1.05)
   const fin=()=>{sortie.gain.setTargetAtTime(0,ctx.currentTime,.009)}
@@ -4616,64 +4738,174 @@ function jouerDetail(ctx,type,volume,position) {
   return fin
 }
 
-const disque=document.getElementById('sound')
 const jeu=document.getElementById('game')
 const grille=document.getElementById('grid')
-const Audio=window.AudioContext||window.webkitAudioContext
-if(!disque || !jeu || !grille || !Audio)return
-let ctx, couper, dernier=-Infinity
-let partie=p, affaire=g
-const positions=()=>new Map(Object.entries(p.board).map(([x,b])=>[b.id,Number(x)]))
-let avant=positions()
-const historique=new Map()
-function audible(){
-  return !jeu.hidden && !document.hidden && data.music && !disque.paused &&
-    !disque.muted && !disque.ended && data.volume>0 && disque.volume>0
+
+if(!jeu || !grille)return
+
+let ctx
+let couper
+let dernier=-Infinity
+
+// Permet d'interrompre un bruitage en cours
+arreterBruit=()=>{
+  couper?.()
+  couper=null
 }
-function preparer(e){
-  if(!data.music && !e.target?.closest?.('#power'))return
+
+let partie=p
+let affaire=g
+
+const positions=()=>new Map(
+  Object.entries(p.board).map(
+    ([x,b])=>[b.id,Number(x)]
+  )
+)
+
+let avant=positions()
+
+const historique=new Map()
+
+// Les bruits existent indépendamment du tourne-disque
+function audible(){
+  return (
+    data.bruits &&
+    data.volume>0 &&
+    !jeu.hidden &&
+    !document.hidden &&
+    !suspenseEnCours
+  )
+}
+
+// Préparation du son au premier geste
+function preparer(){
+
+  if(!audible())return
+
   try{
-    ctx ??= new Audio()
-    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+
+    ctx=ouvrirAudio()
+
+    if(ctx && ctx.state!=='running'){
+      ctx.resume().catch(()=>{})
+    }
+
   }catch{}
 }
+
 for(const type of ['pointerdown','keydown','click']){
-  window.addEventListener(type,preparer,{capture:true,passive:true})
+  window.addEventListener(
+    type,
+    preparer,
+    {capture:true,passive:true}
+  )
 }
+
+// Recherche des interactions possibles
 function effets(x){
+
   if(x==null)return []
-  if(g.map.tiles[x]==='chair')return ['chair']
-  return ['piano','clock','books','teaChest'].filter(t=>E.beside(g.map,x,t))
+
+  if(g.map.tiles[x]==='chair'){
+    return ['chair']
+  }
+
+  return [
+    'piano',
+    'clock',
+    'books',
+    'teaChest'
+  ].filter(t=>E.beside(g.map,x,t))
 }
+
 function maj(){
-  const suivant=positions(), memo=avant
+
+  const suivant=positions()
+  const memo=avant
+
   avant=suivant
-  const autrePartie=partie!==p || affaire!==g
+
+  const autrePartie=
+    partie!==p || affaire!==g
+
   partie=p
   affaire=g
-  if(!audible() || autrePartie){ couper?.(); return }
+
+  if(!audible() || autrePartie){
+    arreterBruit()
+    return
+  }
+
   const instant=performance.now()/1000
-  if(ctx?.state!=='running'||instant-dernier<DELAI)return
+
+  if(
+    ctx?.state!=='running' ||
+    instant-dernier<DELAI
+  )return
+
   for(const [id,x] of suivant){
+
     const ancien=memo.get(id)
+
     if(ancien===x)continue
+
     const precedents=effets(ancien)
-    const choix=effets(x).filter(t=>!precedents.includes(t) &&
-      instant-(historique.get(t)??-Infinity)>=60)
-    if(!choix.length || Math.random()>=CHANCE)return
-    const type=choix[Math.floor(Math.random()*choix.length)]
+
+    const choix=effets(x).filter(t=>
+      !precedents.includes(t) &&
+      instant-(historique.get(t)??-Infinity)>=60
+    )
+
+    if(!choix.length || Math.random()>=CHANCE){
+      return
+    }
+
+    const type=choix[
+      Math.floor(Math.random()*choix.length)
+    ]
+
     dernier=instant
     historique.set(type,instant)
-    couper=jouerDetail(ctx,type,VOLUME*Math.min(disque.volume,data.volume/100),disque.currentTime)
+
+    // Si la valse joue, le piano suit ses accords.
+    // Sinon, il joue deux notes autonomes.
+    const mesure=
+      data.music && !sound.paused
+        ? sound.currentTime
+        : 0
+
+    couper=jouerDetail(
+      ctx,
+      type,
+      VOLUME,
+      mesure
+    )
+
     return
   }
 }
+
+// Surveillance des déplacements des portraits
 const suivi=new MutationObserver(maj)
-suivi.observe(grille,{childList:true,subtree:true})
-suivi.observe(jeu,{attributes:true,attributeFilter:['hidden']})
-disque.addEventListener('pause',()=>couper?.())
-disque.addEventListener('volumechange',()=>{if(!audible())couper?.()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)couper?.()})
+
+suivi.observe(grille,{
+  childList:true,
+  subtree:true
+})
+
+suivi.observe(jeu,{
+  attributes:true,
+  attributeFilter:['hidden']
+})
+
+// Silence lorsque le joueur quitte l'onglet
+document.addEventListener(
+  'visibilitychange',
+  ()=>{
+    if(document.hidden)arreterBruit()
+  }
+)
+
 })()
 </script>
 
