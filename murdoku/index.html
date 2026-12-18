@@ -647,6 +647,11 @@ button#cross svg{stroke-width:4}
 
 /* Un seul éclairage pour l’affaire. Aucun changement quand on tourne la page. */
 /* ─── Atmosphère lumineuse de l'enquête ─── */
+@property --torche-intensite {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 
 @property --voile {
   syntax: '<color>';
@@ -678,7 +683,8 @@ button#cross svg{stroke-width:4}
     --voile var(--dureeLumiere) ease-in-out,
     --lampe var(--dureeLumiere) ease-in-out,
     --soleil var(--dureeLumiere) ease-in-out,
-    --brume var(--dureeLumiere) ease-in-out;
+    --brume var(--dureeLumiere) ease-in-out,
+    --torche-intensite var(--dureeLumiere) ease-in-out;
 }
 
 /* PETIT MATIN */
@@ -1050,50 +1056,62 @@ body::before{
   --torche-intensite:1;
 }
 
-#grid::after{
-  content:'';
-  position:absolute;
-  inset:0;
-
+/* Le faisceau suit la souris dans toute la fenêtre de résolution. */
+#faisceauJeu {
+  position:fixed;
+  top:0;
+  left:0;
+  width:calc(2 * var(--rayon,100px));
+  aspect-ratio:1;
+  border-radius:50%;
+  z-index:20;
   pointer-events:none;
-  z-index:3;
-
-  /* Révéler les détails du décor */
-  backdrop-filter:
-    brightness(1.30)
-    saturate(1.12);
-
-  -webkit-backdrop-filter:
-    brightness(1.30)
-    saturate(1.12);
-
-  /* Très légère chaleur de l'ampoule */
-  background:rgba(255,226,164,.075);
-
-  /* Forme du faisceau */
-  --faisceau:radial-gradient(
-	circle calc(200cqw / var(--n))
-    at var(--torche-x,50%) var(--torche-y,50%),
-
-    rgba(0,0,0,1) 0%,
-    rgba(0,0,0,.92) 15%,
-    rgba(0,0,0,.68) 35%,
-    rgba(0,0,0,.38) 55%,
-    rgba(0,0,0,.12) 78%,
-    transparent 100%
-  );
-
-  mask-image:var(--faisceau);
-  -webkit-mask-image:var(--faisceau);
-
   opacity:0;
-  transition:opacity .55s ease;
+  filter:opacity(var(--torche-intensite,0));
+  background:rgba(255,224,160,.075);
+  --optique:brightness(1.80) saturate(1.09);
+  -webkit-backdrop-filter:var(--optique);
+  backdrop-filter:var(--optique);
+  --halo:radial-gradient(circle closest-side,
+    #000 0%,rgba(0,0,0,.92) 15%,rgba(0,0,0,.68) 35%,
+    rgba(0,0,0,.38) 55%,rgba(0,0,0,.12) 78%,transparent 100%);
+  -webkit-mask-image:var(--halo);
+  mask-image:var(--halo);
+  transition:opacity .45s ease;
+}
+#faisceauJeu.allume {
+  opacity:1;
+  transition-duration:.23s;
 }
 
-#grid.torche-active::after{
-  opacity:var(--torche-intensite);
-  transition:opacity .25s ease;
+/* Le papier protège le texte. La lampe dissipe l’ombre de sa marge. */
+#game aside { position:relative; z-index:21 }
+#forecourt:has(#rubMenu:not([hidden])) { z-index:32 }
+@property --puissance-marge {
+  syntax:'<number>';
+  inherits:false;
+  initial-value:0;
 }
+#game aside::before {
+  --puissance-marge:0;
+  --eclaircie:radial-gradient(
+    circle var(--rayon,100px) at var(--fx,-500px) var(--fy,-500px),
+    rgba(0,0,0,calc(1 - .86 * var(--puissance-marge))) 0%,
+    rgba(0,0,0,calc(1 - .58 * var(--puissance-marge))) 35%,
+    rgba(0,0,0,calc(1 - .15 * var(--puissance-marge))) 75%,black 100%);
+  -webkit-mask-image:var(--eclaircie);
+  mask-image:var(--eclaircie);
+  transition:--puissance-marge .45s ease;
+}
+#game aside.eclaire::before {
+  --puissance-marge:var(--torche-intensite,0);
+  transition-duration:.23s;
+}
+body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
+@media(prefers-reduced-motion:reduce) {
+  #faisceauJeu, #game aside::before { transition:none }
+}
+
 /* Lumière ambiante de l'aube sur le bâtiment */
 
 #grid::before{
@@ -1207,6 +1225,273 @@ body:has(#game:not([hidden]))::after{
 
   transition:
     filter var(--dureeLumiere) ease-in-out;
+}
+</style>
+<style id="carnet-vue-css">
+/* Le bouton et la relecture restent dans la barre du haut. */
+#vueJeu, nav > #replay {
+  border:1px solid var(--line);
+  padding:6px 10px;
+  min-width:38px;
+  gap:7px;
+}
+#vueJeu[aria-pressed="true"], nav > #replay {
+  color:var(--ivory);
+  background:var(--green);
+}
+nav > #replay { font-size:0; gap:0 }
+nav > #replay i { display:inline-flex }
+body:has(#game[hidden]) nav > :is(#vueJeu,#replay) { display:none }
+@media(max-width:1130px) {
+  #vueJeu span { display:none }
+  .vue-jeu body:has(#game:not([hidden])) nav strong { display:none }
+  body:has(#game:not([hidden])) nav .new { margin-left:auto }
+}
+@media(max-width:940px) {
+  body:has(#game:not([hidden])) nav strong { display:none }
+}
+@media(max-width:759px) {
+  body:has(#game:not([hidden])) nav { height:auto; flex-wrap:wrap }
+}
+@media(max-width:620px) {
+  body:has(#game:not([hidden])) nav { justify-content:center; padding:5px 0 }
+  body:has(#game:not([hidden])) nav .new { width:100%; margin:0; justify-content:center }
+  body:has(#game:not([hidden])) nav .new button { flex:1; padding-inline:4px }
+}
+@media(max-width:360px) {
+  body:has(#game:not([hidden])) nav .new { flex-wrap:wrap }
+  body:has(#game:not([hidden])) nav .new button { font-size:.86rem }
+}
+
+/* La vue classique conserve sa grille. */
+html.vue-jeu body:has(#game:not([hidden])) nav { padding-left:0 }
+html.vue-jeu #game {
+  --air:clamp(7px, min(2.6vw, 2.4dvh), 40px);
+  --intervalle:clamp(7px, 1.45vmin, 22px);
+  --plan:min(47%, calc(100dvh - 2 * var(--air) - 44px));
+  display:grid;
+  grid-template-columns:var(--plan) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:var(--intervalle);
+  width:min(calc(100% - 2 * var(--air)),max(960px,178dvh),1860px);
+  max-width:none;
+  height:100dvh;
+  min-height:300px;
+  padding:var(--air) 0;
+  margin:auto;
+  overflow-anchor:none;
+}
+.vue-jeu #game .desk { display:contents }
+.vue-jeu #game .left, .vue-jeu #game aside { min-width:0 }
+.vue-jeu #game .left {
+  grid-area:1/1/3/2;
+  min-height:0;
+  position:static;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.vue-jeu .mapArea {
+  display:grid;
+  place-items:center;
+  container-type:size;
+  align-self:center;
+  width:100%;
+  aspect-ratio:1;
+  min-height:0;
+  flex:0 1 auto;
+}
+.vue-jeu #board {
+  margin:0;
+  width:min(calc(100cqw - 16px),calc(100cqh - 16px));
+}
+.vue-jeu .guide {
+  display:flex;
+  flex:none;
+  gap:6px;
+  width:91%;
+  margin:0;
+  flex-wrap:nowrap;
+}
+.vue-jeu .guide button { flex:1; padding-inline:3px; white-space:normal }
+.vue-jeu .north { display:none }
+.vue-jeu #msg {
+  position:absolute;
+  width:1px;
+  height:1px;
+  min-height:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.vue-jeu #msg.notice {
+  position:fixed;
+  bottom:8px;
+  left:50%;
+  transform:translateX(-50%);
+  clip-path:none;
+  z-index:88;
+  background:#173b32;
+  color:white;
+  width:max-content;
+  max-width:94vw;
+  height:auto;
+  padding:8px 14px;
+  border-radius:7px;
+  pointer-events:none;
+}
+
+/* Deux rangées de portraits, puis les six emplacements d’outils. */
+.vue-jeu #forecourt {
+  display:grid;
+  grid-area:1/2;
+  grid-template-columns:minmax(0,1fr) clamp(130px,31%,228px);
+  min-width:0;
+  margin:0;
+  position:relative;
+}
+.vue-jeu #forecourt :is(.gate,h2,.rowTitle,.spacer,.fileName) { display:none }
+.vue-jeu .ledger { padding:clamp(5px,1dvh,12px) 7px }
+.vue-jeu #lineup {
+  grid-template-columns:repeat(var(--count),minmax(0,1fr));
+  gap:6px 4px;
+}
+.vue-jeu #lineup :is(.photo,.vacancy) {
+  width:min(94%,clamp(28px,6.6dvh,67px));
+  max-width:none;
+}
+.vue-jeu #forecourt .tools {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-content:stretch;
+  grid-template-rows:1fr 1fr;
+  gap:4px;
+  padding:6px;
+  min-width:0;
+  border:0;
+  border-left:1px solid #cbb490;
+}
+.vue-jeu #forecourt .tools > button,
+.vue-jeu #forecourt #erase {
+  padding:0;
+  font-size:0;
+  gap:0;
+}
+.vue-jeu #forecourt .tools button { min-height:clamp(29px,5dvh,48px) }
+.vue-jeu #forecourt .tools button i { display:inline-flex }
+.vue-jeu #erase { height:100% }
+.vue-jeu #erase::after { display:none }
+.vue-jeu .history { gap:1px }
+.vue-jeu :is(#undo,#redo) { padding:0; min-width:0 }
+.vue-jeu .history svg { width:15px }
+.vue-jeu #rubMenu { top:100%; bottom:auto; left:auto; right:-28px; transform:none }
+
+/* Le corps de la lettre défile entre les onglets et le bouton Vérifier. */
+.vue-jeu #game aside {
+  grid-area:2/2;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  min-height:0;
+  min-width:0;
+}
+.vue-jeu .paperScroll { min-height:0; overflow:auto; overflow-wrap:anywhere }
+.vue-jeu #pad { position:absolute; inset:0; display:grid; grid-template-rows:auto 1fr }
+.vue-jeu #notes { height:100%; min-height:0; resize:none }
+.vue-jeu .tabs button { min-width:0; white-space:normal }
+@media(max-width:1000px) {
+  .vue-jeu .tabs button i, .vue-jeu .guide button i { display:none }
+  .vue-jeu .guide { width:100% }
+  .vue-jeu .tabs { gap:0 }
+}
+@media(max-height:575px) {
+  html.vue-jeu #game { --air:6px; --intervalle:6px }
+  .vue-jeu #forecourt .tools { padding:4px; gap:3px }
+  .vue-jeu #lineup { gap:4px 2px }
+  .vue-jeu .ledger { padding:4px }
+  .vue-jeu #lineup :is(.photo,.vacancy) { width:min(97%,8.6dvh) }
+}
+
+/* Sur un téléphone vertical, les trois zones se suivent de haut en bas. */
+@media(max-width:519px), (orientation:portrait) and (max-width:899px) {
+  html.vue-jeu #game {
+    --air:6px;
+    --intervalle:6px;
+    min-height:550px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto max(165px,30%);
+    max-width:680px;
+  }
+  .vue-jeu #game .left { grid-area:1/1; gap:2px }
+  .vue-jeu #forecourt { grid-area:2/1 }
+  .vue-jeu .ledger { padding:4px 7px }
+  .vue-jeu #lineup { gap:4px 3px }
+  .vue-jeu #lineup :is(.photo,.vacancy) { width:min(94%,clamp(27px,4.6dvh,49px)) }
+  .vue-jeu #game aside { grid-area:3/1 }
+  .vue-jeu .tabs button, .vue-jeu .guide button, .vue-jeu footer button {
+    min-height:34px;
+    padding:4px 2px;
+  }
+  .vue-jeu footer { padding:4px 0 }
+  .vue-jeu .label { font-size:clamp(8px,2.85cqw,13px); padding:1px 3px }
+}
+/* Quand huit portraits et les outils ne tiennent plus côte à côte. */
+@media(max-width:729px), (orientation:portrait) and (max-width:899px) {
+  .vue-jeu #forecourt { grid-template-columns:minmax(0,1fr) }
+  .vue-jeu #forecourt .tools {
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    grid-template-rows:auto;
+    padding:3px;
+    border:0;
+    border-top:1px solid #cbb490;
+  }
+  .vue-jeu .history { display:contents }
+  .vue-jeu #forecourt .tools button { min-height:35px }
+  .vue-jeu #rubMenu { right:-44px }
+}
+</style>
+<style id="carnet-menu-css">
+/* Au début de la lettre, continuer à remonter fait apparaître la barre. */
+.vue-jeu #game .paperScroll { overscroll-behavior-y:auto }
+
+/* Exploration nocturne à la lampe de poche */
+
+@keyframes disparitionCurseur {
+  to { --curseur-nuit: none; }
+}
+
+@media (hover:hover) and (pointer:fine) {
+
+  /* Attendre que la lampe soit suffisamment allumée */
+  :root[data-light="night"] {
+    animation: disparitionCurseur
+      0s
+      calc(var(--dureeLumiere, 3.5s) * .5)
+      forwards;
+  }
+
+  :root[data-light="night"]
+  body:has(#faisceauJeu.allume):has(#game:is(.pen,.draft):not([hidden],.dragging)):not(:has(#modal[open])) {
+
+    /* Décor extérieur */
+    cursor:var(--curseur-nuit,auto);
+
+    /* Cases du plan */
+    & #grid .cell:not(.disc) {
+      cursor:var(--curseur-nuit,pointer);
+    }
+
+    /* Zones de commande et de lecture */
+    & :is(header,aside,#forecourt,.guide) {
+      cursor:auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  :root[data-light="night"] {
+    --curseur-nuit:none;
+  }
 }
 </style>
 </head>
@@ -2841,6 +3126,9 @@ function showAim(x,y){
 }
 function autoScroll(){
  if(!drag?.active)return
+ // En vue centrée, le menu ne doit pas revenir pendant une pose en haut du plan.
+ if(document.documentElement.classList.contains('vue-jeu') &&
+    document.getElementById('game').offsetHeight <= innerHeight + 1) return
  const dy=drag.y<62?-12:drag.y>innerHeight-60?12:0
  if(dy){window.scrollBy(0,dy);showAim(drag.x,drag.y)}
  drag.frame=requestAnimationFrame(autoScroll)
@@ -3342,125 +3630,205 @@ showCase()
 playMusic()
 /* ─── Lampe de poche de l'inspecteur ─── */
 
-const torchGrid=$('grid')
-const torchBoard=$('board')
+/* Une seule position pour le plan, le décor et les marges du carnet. */
+;(() => {
+  const jeu = document.getElementById('game')
+  const grille = document.getElementById('grid')
+  const carnet = jeu.querySelector('aside')
+  const modale = document.getElementById('modal')
+  const calme = matchMedia('(prefers-reduced-motion: reduce)')
+  const lampe = document.createElement('div')
+  lampe.id = 'faisceauJeu'
+  lampe.setAttribute('aria-hidden','true')
+  document.body.append(lampe)
 
-let torchX=50
-let torchY=50
-
-let torchTargetX=50
-let torchTargetY=50
-
-let torchFrame=null
-let torchActive=false
-let torchTime=0
-
-function animateTorch(time){
-
-  const dt=torchTime
-    ? Math.min(time-torchTime,50)
-    : 16
-
-  torchTime=time
-
-  // Inertie de la lampe
-  const speed=1-Math.exp(-dt/65)
-
-  torchX+=(torchTargetX-torchX)*speed
-  torchY+=(torchTargetY-torchY)*speed
-
-  torchGrid.style.setProperty(
-    '--torche-x',
-    torchX+'%'
-  )
-
-  torchGrid.style.setProperty(
-    '--torche-y',
-    torchY+'%'
-  )
-
-  const distance=Math.hypot(
-    torchTargetX-torchX,
-    torchTargetY-torchY
-  )
-
-  if(distance>.025 && torchActive){
-
-    torchFrame=requestAnimationFrame(
-      animateTorch
-    )
-
-  }else{
-
-    torchFrame=null
-    torchTime=0
-
+  const portee = 1      // En nombre de cases
+  const inertie = 65    // Millisecondes
+  let x = 0, y = 0, cibleX = 0, cibleY = 0
+  let active = false, frame = 0, temps = 0, rayon = 0
+  function eteindre() {
+    if (!active && !frame) return
+    active = false
+    cancelAnimationFrame(frame)
+    frame = temps = 0
+    lampe.classList.remove('allume')
+    carnet.classList.remove('eclaire')
   }
+  function demander() {
+    if (active && !frame) frame = requestAnimationFrame(eclairer)
+  }
+  function eclairer(t) {
+    frame = 0
+    if (!active || jeu.hidden || modale.open) return eteindre()
+    const dt = temps ? Math.min(t - temps,50) : 16
+    temps = t
+    const nuit = document.documentElement.dataset.light === 'night'
+    
+    const retard = nuit ? 28 : inertie
+    
+    const f = calme.matches || retard <= 0
+      ? 1
+      : 1 - Math.exp(-dt / retard)
+    x += (cibleX - x) * f
+    y += (cibleY - y) * f
+    const suite = Math.hypot(cibleX-x,cibleY-y) > .25
+    if (!suite) { x = cibleX; y = cibleY; temps = 0 }
+
+    const rect = carnet.getBoundingClientRect()
+    const n = Number(grille.style.getPropertyValue('--n')) || 6
+    const r = Math.round(Math.max(70, Math.min(155,
+      portee * grille.getBoundingClientRect().width / n)))
+    if (r !== rayon) {
+      rayon = r
+      lampe.style.setProperty('--rayon',r+'px')
+      carnet.style.setProperty('--rayon',r+'px')
+    }
+    lampe.style.transform =
+      'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'
+    carnet.style.setProperty('--fx',(x - rect.left - carnet.clientLeft)+'px')
+    carnet.style.setProperty('--fy',(y - rect.top - carnet.clientTop)+'px')
+    lampe.classList.add('allume')
+    carnet.classList.add('eclaire')
+    if (suite) demander()
+  }
+  function suivreSouris(e) {
+  if (
+    e.pointerType !== 'mouse' ||
+    jeu.hidden ||
+    modale.open
+  ) return eteindre()
+
+  cibleX = e.clientX
+  cibleY = e.clientY
+
+  if (!active) {
+    x = cibleX
+    y = cibleY
+    active = true
+  }
+
+  demander()
 }
-
-function hideTorch(){
-
-  torchActive=false
-
-  torchGrid.classList.remove(
-    'torche-active'
-  )
-
-  cancelAnimationFrame(torchFrame)
-
-  torchFrame=null
-  torchTime=0
-}
-
-torchBoard.addEventListener('pointermove',e=>{
-
-  if(
-    e.pointerType!=='mouse' ||
-    data.intro ||
-    $('modal').open
-  ){
-    hideTorch()
-    return
-  }
-
-  const rect=torchGrid.getBoundingClientRect()
-
-  torchTargetX=
-    (e.clientX-rect.left)/rect.width*100
-
-  torchTargetY=
-    (e.clientY-rect.top)/rect.height*100
-
-  // À l'entrée, la lampe apparaît directement
-  // à la position de la souris.
-  if(!torchActive){
-
-    torchX=torchTargetX
-    torchY=torchTargetY
-
-    torchActive=true
-
-    torchGrid.classList.add(
-      'torche-active'
-    )
-  }
-
-  if(torchFrame===null){
-
-    torchFrame=requestAnimationFrame(
-      animateTorch
-    )
-  }
-})
-
-torchBoard.addEventListener(
-  'pointerleave',
-  hideTorch
-)
 
 window.addEventListener(
-  'blur',
-  hideTorch
+  'pointermove',
+  suivreSouris,
+  {capture:true, passive:true}
 )
+
+// Allumage dès l'entrée dans le bâtiment
+document.getElementById('arrival')
+  .addEventListener('click', e => {
+    if (e.pointerType !== 'mouse') return
+
+    requestAnimationFrame(() => {
+      suivreSouris(e)
+    })
+  })
+  document.documentElement.addEventListener('pointerleave',eteindre)
+  window.addEventListener('pointercancel',eteindre)
+  window.addEventListener('blur',eteindre)
+  document.addEventListener('visibilitychange',eteindre)
+  window.addEventListener('scroll',demander,{passive:true})
+  window.addEventListener('resize',demander)
+  document.addEventListener('carnet-vue',demander)
+  const etat = new MutationObserver(() => {
+    if (jeu.hidden || modale.open) eteindre()
+  })
+  etat.observe(jeu,{attributes:true,attributeFilter:['hidden']})
+  etat.observe(modale,{attributes:true,attributeFilter:['open']})
+})()
+</script>
+<script id="carnet-vue-js">
+/* Le mode d’affichage appartient à la page, indépendamment de l’outil choisi. */
+;(() => {
+  const page = document.documentElement
+  const petit = matchMedia('(max-width:1024px), (max-height:575px)')
+  const options = document.getElementById('settings')
+  const regles = document.getElementById('help')
+  const relire = document.getElementById('replay')
+  const adresse = relire.parentElement
+  const bouton = document.createElement('button')
+  bouton.type = 'button'
+  bouton.id = 'vueJeu'
+  bouton.setAttribute('aria-label','Vue centrée sur le jeu')
+  bouton.setAttribute('aria-controls','game')
+  bouton.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="2"/>
+      <path d="M12 4v16M12 10h10"/>
+    </svg>`
+  options.before(bouton)
+
+  const cle = () => 'carnet.vue.' + (petit.matches ? 'petit' : 'grand')
+  const session = new Map()
+  function afficher(jeu) {
+    page.classList.toggle('vue-jeu', jeu)
+    bouton.setAttribute('aria-pressed',String(jeu))
+    bouton.title = jeu ? 'Revenir à la vue classique' : 'Centrer sur le jeu'
+    if (jeu) regles.before(relire)
+    else adresse.append(relire)
+    document.dispatchEvent(new Event('carnet-vue'))
+  }
+
+  function reprendre() {
+    let choix = session.get(cle())
+    if (!choix) {
+      try { choix = localStorage.getItem(cle()) } catch {}
+    }
+    afficher(choix ? choix === 'jeu' : petit.matches)
+  }
+
+  bouton.addEventListener('click', () => {
+    const jeu = !page.classList.contains('vue-jeu')
+    const choix = jeu ? 'jeu' : 'classique'
+    session.set(cle(),choix)
+    try { localStorage.setItem(cle(),choix) } catch {}
+    afficher(jeu)
+  })
+
+  for (const outil of document.querySelectorAll('.tools button[aria-label]')) {
+    if (!outil.title) outil.title = outil.getAttribute('aria-label')
+  }
+  petit.addEventListener('change', reprendre)
+  reprendre()
+})()
+</script>
+<script id="carnet-menu-js">
+/* La barre est au-dessus de la zone de jeu, comme à l’arrivée sur les lieux. */
+;(() => {
+  const jeu = document.getElementById('game')
+  const barre = document.querySelector('header nav')
+  let attente = 0
+
+  function cadrer() {
+    cancelAnimationFrame(attente)
+    if (jeu.hidden) return
+    attente = requestAnimationFrame(() => {
+      if (jeu.hidden) return
+      if (document.documentElement.classList.contains('vue-jeu')) {
+        jeu.scrollIntoView({block:'start', behavior:'instant'})
+        if (barre.contains(document.activeElement)) {
+          jeu.tabIndex = -1
+          jeu.focus({preventScroll:true})
+        }
+      } else {
+        window.scrollTo({top:0, behavior:'instant'})
+      }
+    })
+  }
+
+  // Les placements et les onglets ne changent pas l’attribut hidden du jeu.
+  new MutationObserver(cadrer).observe(jeu, {
+    attributes:true, attributeFilter:['hidden']
+  })
+  document.addEventListener('carnet-vue', cadrer)
+  window.addEventListener('pageshow', cadrer)
+  barre.addEventListener('focusin', e => {
+    if (e.target.matches(':focus-visible') && barre.getBoundingClientRect().top < 0)
+      window.scrollTo({top:0, behavior:'instant'})
+  })
+  cadrer()
+})()
 </script>
 </body></html>
