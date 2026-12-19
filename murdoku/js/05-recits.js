@@ -189,8 +189,20 @@ function story(g){
 }
 function casting(puzzle,id,first=false,previous=[]){
  const r=E.rng(Math.imul(puzzle.seed+31,0x9e3779b1))
- const pool=E.shuffle(E.seq(E.cast.length),r),recent=E.shuffle(previous,r).slice(0,5)
- const actors=first?[0,1,2,3,4,5]:pool.sort((a,b)=>Number(recent.includes(a))-Number(recent.includes(b))).slice(0,puzzle.map.n)
+ // Un seul portrait par initiale. Le prologue a ses propres noms.
+ const familles=new Map()
+ E.cast.forEach((nom,acteur)=>{
+  const lettre=nom[0]
+  if(!familles.has(lettre))familles.set(lettre,[])
+  familles.get(lettre).push(acteur)
+ })
+ const groupes=E.shuffle([...familles.values()],r).slice(0,puzzle.map.n)
+ const recents=new Set(E.shuffle(previous,r).slice(0,5))
+ const actors=first?[0,1,2,3,4,5]:groupes.map(groupe=>{
+  const autres=groupe.filter(acteur=>!recents.has(acteur))
+  const choix=autres.length?autres:groupe
+  return choix[Math.floor(r()*choix.length)]
+ })
  return {...puzzle,actors,prologue:first,place:Math.floor(id/10),storyId:id}
 }
 return PleinAir.recits({story,casting,book,light})

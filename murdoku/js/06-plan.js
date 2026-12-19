@@ -1,6 +1,22 @@
 /* Le fond est indépendant des règles. Un meuble long ne possède qu'une seule
    emprise. Le dessin et les indices consultent les mêmes cases de map. */
 const embeddedArt={
+  "16.webp": "images/portraits/16-albert.webp",
+  "17.webp": "images/portraits/17-blanche.webp",
+  "18.webp": "images/portraits/18-charles.webp",
+  "19.webp": "images/portraits/19-diane.webp",
+  "20.webp": "images/portraits/20-emile.webp",
+  "21.webp": "images/portraits/21-violette.webp",
+  "22.webp": "images/portraits/22-florence.webp",
+  "23.webp": "images/portraits/23-georges.webp",
+  "24.webp": "images/portraits/24-helene.webp",
+  "25.webp": "images/portraits/25-isidore.webp",
+  "26.webp": "images/portraits/26-kenza.webp",
+  "27.webp": "images/portraits/27-lucien.webp",
+  "28.webp": "images/portraits/28-madeleine.webp",
+  "29.webp": "images/portraits/29-nicolas.webp",
+  "30.webp": "images/portraits/30-odette.webp",
+  "31.webp": "images/portraits/31-raymond.webp",
   "rug0.webp": "images/mobilier/tapis-0.webp",
   "arrivee2.webp": "images/lieux/arrivee-theatre.webp",
   "14.webp": "images/portraits/14-oscar.webp",

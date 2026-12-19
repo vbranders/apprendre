@@ -1,8 +1,9 @@
 /* Le Carnet des mystères. La grille, le texte et le solveur utilisent les mêmes faits. */
 const Enquete=(()=>{
 const levels=['Découverte','Intermédiaire','Difficile']
-const cast=['Adèle','Basile','Clémence','Daniel','Élise','Victor','Félix','Gabrielle','Henri','Iris','Karim','Louise','Marcel','Nora','Oscar','Rose']
-const female=[0,2,4,7,9,11,13,15]
+const cast=['Adèle','Basile','Clémence','Daniel','Élise','Victor','Félix','Gabrielle','Henri','Iris','Karim','Louise','Marcel','Nora','Oscar','Rose',
+ 'Albert','Blanche','Charles','Diane','Émile','Violette','Florence','Georges','Hélène','Isidore','Kenza','Lucien','Madeleine','Nicolas','Odette','Raymond']
+const female=[0,2,4,7,9,11,13,15,17,19,21,22,24,26,28,30]
 const places=[
  ['Le manoir des Roses','le salon','le bureau','la véranda','la galerie','le fumoir','le hall'],
  ['Le Grand Hôtel des Dunes','le bar','la réception','le salon','la terrasse','le hall','le bureau'],

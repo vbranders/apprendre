@@ -50,7 +50,22 @@ const picture=i=>media(g.actors[i]+'.webp')
 const inks={Adèle:'#416132',Basile:'#72402b',Clémence:'#873e6b',Daniel:'#2c446c',
  Élise:'#865d04',Victor:'#772336',Félix:'#656218',Gabrielle:'#1a5b88',
  Henri:'#46414d',Iris:'#196772',Karim:'#9b481f',Louise:'#9e2931',
- Marcel:'#525b3e',Nora:'#704489',Oscar:'#ae4127',Rose:'#006250'}
+ Marcel:'#525b3e',Nora:'#704489',Oscar:'#ae4127',Rose:'#006250',  Albert:'#8a4619',
+  Blanche:'#006c66',
+  Charles:'#832844',
+  Diane:'#75426b',
+  Émile:'#916003',
+  Violette:'#65488e',
+  Florence:'#a33c36',
+  Georges:'#435e24',
+  Hélène:'#006653',
+  Isidore:'#304e77',
+  Kenza:'#97511b',
+  Lucien:'#195760',
+  Madeleine:'#943250',
+  Nicolas:'#46566c',
+  Odette:'#373951',
+  Raymond:'#884029'}
 const ink=i=>inks[nameOf(i)]||'#204b39'
 const initial=i=>'<b aria-hidden="true">'+nameOf(i)[0]+'</b>'
 const titleCase=s=>s[0].toUpperCase()+s.slice(1)
@@ -1320,7 +1335,11 @@ dialog('Enquête résolue !',`
   <div class="revelation">
 
     <div class="guiltyPortrait">
-      <div class="verdictLabel">Le coupable</div>
+      <div class="verdictLabel">
+        ${E.female.includes(g.actors[culprit])
+          ? 'La'
+          : 'Le'} coupable
+      </div>
 
       <img src="${picture(culprit)}"
            alt="${nameOf(culprit)}">
