@@ -121,17 +121,42 @@ const endings=[
 ]
 function story(g){
  const {actors,place,map,clues,storyId}=g,n=map.n,idx=storyId%10,r=E.rng(g.seed+43)
- if(g.prologue)return {title:book[0][0][0],paras:[
-  'Ce soir, au bal du manoir, Victor promet de faire écouter un aveu de vol enregistré au dos d’un vieux disque. La salle plonge dans le noir au deuxième refrain de la valse et, quand la lumière revient, on retrouve Victor sans vie et le disque a disparu.',
-  'Adèle se tenait à côté d’une plante pour l’arroser et se trouvait plus bas sur le plan qu’Élise, la seule personne sur un tapis. Clémence se trouvait juste à côté du réveil pour le remonter, tandis que Daniel attendait sur le sol nu de la véranda. De toute la compagnie, seul Basile était assis dans un fauteuil.',
-  'L’inspecteur a établi que Victor était seul dans la pièce avec le coupable au moment du meurtre.'
- ]}
- let [title,intro]=book[place][idx]
- const name=i=>E.cast[actors[i]],f=i=>E.female.includes(actors[i]),v=name(n-1)
- const fill=s=>s.replaceAll('de {v}',/^[AEÉHIO]/.test(v)?'d’'+v:'de '+v).replaceAll('{v}',v).replaceAll('{e}',f(n-1)?'e':'').replaceAll('{a}',name(0))
+ const name = i => E.cast[actors[i]]
+ const f = i => E.female.includes(actors[i])
+ const v = name(n-1)
+ 
+ // Le prologue conserve son puzzle et son histoire,
+ // mais utilise désormais les fiches des personnages.
+ 
+ if(g.prologue){
+ 
+   const accord = i => f(i) ? 'e' : ''
+ 
+   return {
+     title:book[0][0][0],
+ 
+     paras:[
+ 
+       `Ce soir, au bal du manoir, ${v} promet de faire écouter un aveu de vol enregistré au dos d’un vieux disque. La salle plonge dans le noir au deuxième refrain de la valse et, quand la lumière revient, on retrouve ${v} sans vie et le disque a disparu.`,
+ 
+       `${name(0)} se tenait à côté d’une plante pour l’arroser et se trouvait plus bas sur le plan que ${name(4)}, la seule personne sur un tapis. ${name(2)} se trouvait juste à côté du réveil pour le remonter, tandis que ${name(3)} attendait sur le sol nu de la véranda. De toute la compagnie, seul${accord(1)} ${name(1)} était assis${accord(1)} dans un fauteuil.`,
+ 
+       `L’inspecteur a établi que ${v} était seul${accord(n-1)} dans la pièce avec le coupable au moment du meurtre.`
+ 
+     ].map(Personnages.eliderQue)
+   }
+ }
+ 
+ let [title,intro] = book[place][idx]
+ 
+ const fill = s => s
+   .replaceAll('de {v}',Personnages.de(v))
+   .replaceAll('{v}',v)
+   .replaceAll('{e}',f(n-1)?'e':'')
+   .replaceAll('{a}',name(0))
  const option=a=>a[Math.floor(r()*a.length)]
  const actions=E.shuffle(['cherchait ses lunettes','patientait','lisait une lettre','attendait des nouvelles','repliait un mouchoir','consultait sa montre','cherchait ses clefs','relisait un billet'],r)
- const de=who=>(/^[AEÉHIO]/.test(who)?'d’':'de ')+who
+ const de = Personnages.de
  let usedSound=false
  function part(i){
   const list=clues[i],base=list[0],who=name(i)
@@ -185,20 +210,47 @@ function story(g){
  })
  const middle=option(opening)+phrases.join('. ')+'.'
  const last=fill(option(endings))
- return {title,paras:[fill(intro),middle,last].map(s=>s.replace(/que (?=[AEÉHIO])/g,'qu’'))}
+ return {
+    title,
+    paras:[fill(intro),middle,last]
+      .map(Personnages.eliderQue)
+  }
 }
-function casting(puzzle,id,first=false,previous=[]){
+function casting(
+  puzzle,
+  id,
+  first=false,
+  previous=[],
+  distribution=E.cast
+){
  const r=E.rng(Math.imul(puzzle.seed+31,0x9e3779b1))
  // Un seul portrait par initiale. Le prologue a ses propres noms.
  const familles=new Map()
- E.cast.forEach((nom,acteur)=>{
+ distribution.forEach((nom,acteur)=>{
+
+  // Personnage exclu de la distribution
+  if(!nom)return
+
   const lettre=nom[0]
   if(!familles.has(lettre))familles.set(lettre,[])
   familles.get(lettre).push(acteur)
  })
  const groupes=E.shuffle([...familles.values()],r).slice(0,puzzle.map.n)
  const recents=new Set(E.shuffle(previous,r).slice(0,5))
- const actors=first?[0,1,2,3,4,5]:groupes.map(groupe=>{
+ const candidatsTapis=[32,37,39,40,41,42,43,44,45]
+
+  const acteursFixes=[38,33,34,35,36]
+
+  // Éviter les doublons d'initiales
+  const disponibles=candidatsTapis.filter(id=>
+    !acteursFixes.some(a=>E.cast[a][0]===E.cast[id][0])
+  )
+
+  const acteursTapis=disponibles[
+    Math.floor(Math.random()*disponibles.length)
+  ]
+
+ const actors=first?[acteursFixes[0], acteursFixes[1], acteursFixes[2], acteursTapis, acteursFixes[3], acteursFixes[4]]:groupes.map(groupe=>{
   const autres=groupe.filter(acteur=>!recents.has(acteur))
   const choix=autres.length?autres:groupe
   return choix[Math.floor(r()*choix.length)]

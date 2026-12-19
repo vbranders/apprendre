@@ -31,11 +31,11 @@ function loadData(){
     }
    }
    if(d.music==null)d.view='letter'
-   d.music??=false;d.autoCross??=false;d.bruits??=true
+   d.music??=false;d.autoCross??=true;d.bruits??=true;d.famille??=true
    return d
   }
  }catch{}
- return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,volume:24,music:false,bruits:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
+ return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,volume:24,music:false,bruits:true,famille:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
 let movingFrom=null,inkOnly=false
@@ -46,27 +46,8 @@ function usePlacement(kind=placement){
 }
 const nameOf=i=>E.cast[g.actors[i]],place=()=>PleinAir.noms(g,E.places),roomName=x=>place()[g.map.rooms[x]+1],item=x=>g.map.tiles[x],n=()=>g.map.n
 const picture=i=>media(g.actors[i]+'.webp')
-// L’encre suit le personnage, même si sa place dans la distribution change.
-const inks={Adèle:'#416132',Basile:'#72402b',Clémence:'#873e6b',Daniel:'#2c446c',
- Élise:'#865d04',Victor:'#772336',Félix:'#656218',Gabrielle:'#1a5b88',
- Henri:'#46414d',Iris:'#196772',Karim:'#9b481f',Louise:'#9e2931',
- Marcel:'#525b3e',Nora:'#704489',Oscar:'#ae4127',Rose:'#006250',  Albert:'#8a4619',
-  Blanche:'#006c66',
-  Charles:'#832844',
-  Diane:'#75426b',
-  Émile:'#916003',
-  Violette:'#65488e',
-  Florence:'#a33c36',
-  Georges:'#435e24',
-  Hélène:'#006653',
-  Isidore:'#304e77',
-  Kenza:'#97511b',
-  Lucien:'#195760',
-  Madeleine:'#943250',
-  Nicolas:'#46566c',
-  Odette:'#373951',
-  Raymond:'#884029'}
-const ink=i=>inks[nameOf(i)]||'#204b39'
+const ink = i =>
+  Personnages.couleurs[g.actors[i]] ?? '#204b39'
 const initial=i=>'<b aria-hidden="true">'+nameOf(i)[0]+'</b>'
 const titleCase=s=>s[0].toUpperCase()+s.slice(1)
 const label=s=>titleCase(s.replace(/^(le |la |un |une )/,''))
@@ -227,6 +208,36 @@ $('difficulty').onclick=()=>dialog('Niveau de la prochaine enquête','<p>Votre e
 ]))
 function fresh(){
  if(pending)return
+  // Distribution disponible pour la prochaine enquête
+ const distribution=data.famille
+   ? E.cast.map((nom,id)=>
+       id>=32 && id<=45 ? nom : null
+     )
+   : E.cast
+
+ // Vérifier qu'on dispose de suffisamment d'initiales
+ const initiales=new Set(
+   distribution.filter(Boolean).map(nom=>nom[0])
+ )
+
+ const necessaires=6+data.level
+
+ if(initiales.size<necessaires){
+
+   dialog(
+     'Pas assez de personnages',
+     '<p>Cette difficulté nécessite '+
+     necessaires+
+     ' initiales différentes.</p>'+
+     '<p>La sélection actuelle en contient '+
+     initiales.size+
+     '.</p>'+
+     '<p>Choisissez une difficulté inférieure ou désactivez le mode Famille.</p>',
+     [['Fermer',()=>{}]]
+   )
+
+   return
+ }
  pending=true;complete();$('fresh').disabled=true;$('difficulty').disabled=true
  const remaining=data.seen.length>=50?[]:data.seen
  let ids=E.seq(50).filter(i=>!remaining.includes(i))
@@ -242,7 +253,13 @@ function fresh(){
   do {candidate=E.tryPlan(level,r)}while(!candidate&&performance.now()-t<25)
   if(!candidate)return setTimeout(batch,1)
   data.previous={g,play:p,n:data.n,intro:data.intro,view:data.view}
-  g=data.g=Recits.casting({...candidate,seed},id,false,g.actors)
+  g=data.g=Recits.casting(
+    {...candidate,seed},
+    id,
+    false,
+    g.actors,
+    distribution
+  )
   data.seen=[...remaining,id];data.n=(data.total||data.n)+1;data.total=data.n
   p=data.play=blank();data.intro=true;data.view='letter'
   past=[];future=[];selected=null;usePlacement('draft')
@@ -1127,7 +1144,13 @@ function ajouterLumiere(){
   }
 }
 $('settings').onclick=()=>{
- const options=[['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],['auto','Barrer les indices à la pose du portrait'],['big','Agrandir le texte'],['fast','Afficher le récit sans animation']]
+ const options=[
+  ['famille','Famille — uniquement les proches dès la prochaine enquête'],
+  ['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],
+  ['auto','Barrer les indices à la pose du portrait'],
+  ['big','Agrandir le texte'],
+  ['fast','Afficher le récit sans animation']
+ ]
  let actions=[[
    'Réglages du son<small>Tourne-disque, bruits du manoir et volume général</small>',
    record
