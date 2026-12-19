@@ -36,7 +36,7 @@ html.vue-jeu #game[data-gsm] {
 #game[data-gsm] #forecourt :is(.gate,.ledger,h2) { display:none }
 #game[data-gsm] #forecourt .tools {
   display:grid;
-  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,clamp(44px,13%,64px));
   grid-template-rows:auto;
   gap:clamp(2px, .85vw, 5px);
   padding:0;
@@ -357,4 +357,37 @@ html.vue-jeu #game[data-gsm] {
 
   height:100dvh;
   background:transparent;
+}
+
+/* Réorganisation des outils */
+.tools {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  container:outils / inline-size;
+}
+
+.history {
+  grid-column:1/-1;
+}
+
+#game:not([data-gsm]) #rubMenu {
+  left:auto;
+  right:0;
+  transform:none;
+}
+
+/* Libellés sous les icônes */
+@container outils (min-width:250px) {
+  .vue-jeu #game #forecourt :is(#pencil,#cross,#erase) {
+    flex-direction:column;
+    font-size:min(.875rem,4.6cqi);
+    gap:1px;
+  }
+}
+
+/* Libellés à côté des icônes si la place suffit */
+@container outils (min-width:24rem) {
+  .vue-jeu #game #forecourt :is(#pencil,#cross,#erase) {
+    flex-direction:row;
+    gap:4px;
+  }
 }

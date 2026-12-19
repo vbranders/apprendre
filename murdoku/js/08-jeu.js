@@ -7,7 +7,7 @@ undo:'M9 4L3 10l6 6M3 10h11q7 0 7 10',redo:'M15 4l6 6-6 6M21 10H10q-7 0-7 10',li
 Object.assign(paths,{down:"M5 9l7 7 7-7",cross:"M5 5l14 14M19 5L5 19",mail:"M2 5h20v14H2zM2 6l10 8L22 6",map:"M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17",north:"M12 2L5 21l7-5 7 5zM12 2v14",bulb:"M9 18h6M10 22h4M9 15C9 12 5 12 5 8a7 7 0 1 1 14 0c0 4-4 4-4 7z",quill:"M2 22L17 7M7 17C6 7 12 2 22 2c0 5-1 8-4 11h-5l2 2c-2 2-5 2-8 2"})
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
-const E=Enquete,storeKey='carnetManoir5',modes=['pen','draft','pencil','cross','erase'],views=['clue','letter','note']
+const E=Enquete,storeKey='carnetManoir5',modes=['pencil','cross','erase'],views=['clue','letter','note']
 const sound=$('sound'),prefersQuiet=matchMedia('(prefers-reduced-motion: reduce)').matches
 const blank=()=>({board:{},draft:{},pins:{},cross:[],skips:[],marked:[],notes:'',lines:[],done:false})
 function loadData(){
@@ -712,8 +712,8 @@ window.addEventListener('pointerdown',e=>{
 },true)
 for(const k of modes)$(k).onclick=()=>{
  if(k==='erase'&&$('rubMenu').hidden)return eraser(false,true)
- if(k==='pen'||k==='draft')usePlacement(k)
- else{selected=null;mode=mode===k?placement:k}
+ selected=null
+ mode=mode===k?placement:k
  draw()
 }
 for(const k of views)$(k+'Tab').onclick=()=>{if(data.view!==k)$('paperScroll').scrollTop=0;data.view=k;if(k==='note'&&['pencil','erase'].includes(mode))usePlacement();draw();if(k==='note')$('notes').focus()}
@@ -1111,7 +1111,7 @@ $('help').onclick=()=>dialog('Comment jouer ?',`
  <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper le sol nu, un tapis ou un fauteuil. Tous les autres objets prennent la case.</p>
  <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.</p>
  <p><b>Au sud</b> signifie plus bas, même de plusieurs cases ou dans une autre pièce. Nord en haut, est à droite, ouest à gauche.</p>
- <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Choisissez Placer pour poser les portraits en couleur. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
+ <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
  <p><b>Déplacer.</b> Glissez un portrait déjà posé pour le déplacer. Survolez-le pour le retirer ou changer son statut. Sur un écran tactile, touchez-le pour ouvrir le menu. Sortez-le du plan pour supprimer cette copie grise ou rendre le portrait en couleur à l’interrogatoire.</p>
  <p><b>Annoter.</b> La gomme efface tout ce qu’elle touche, sauf si vous choisissez « Crayon seul » à l’ouverture. Le brouillon pose un ou plusieurs portraits gris. Le crayon écrit à main levée. Maintenez et glissez pour gommer ou tracer une série de croix. Partez d’une croix pour en retirer. Chaque geste s’annule en une fois. Touchez un rond pour barrer un indice.</p>
  <p><b>Musique.</b> Touchez le tourne-disque du plan pour régler ou éteindre la musique. Le navigateur peut attendre un premier clic pour lancer la valse. Le bouton de niveau à côté de « Nouvelle enquête » règle la prochaine partie.</p>`,[['Retour à l’enquête',()=>{}]])

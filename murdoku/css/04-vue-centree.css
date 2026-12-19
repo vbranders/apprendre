@@ -210,7 +210,7 @@ html.vue-jeu #game {
 @media(max-width:729px), (orientation:portrait) and (max-width:899px) {
   .vue-jeu #forecourt { grid-template-columns:minmax(0,1fr) }
   .vue-jeu #forecourt .tools {
-    grid-template-columns:repeat(7,minmax(0,1fr));
+    grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,clamp(44px,13%,64px));
     grid-template-rows:auto;
     padding:3px;
     border:0;
