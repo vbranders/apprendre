@@ -1,0 +1,862 @@
+/* Le dossier garde les mêmes encres sur la lettre, les fiches et le plan. */
+.mention{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;gap:.22em;line-height:1.15;margin:1px 0}
+.mention .word,.fileName,.person b{color:var(--who);text-decoration-color:currentColor}
+.mention .word{font:700 1em var(--serif);padding:.13em 0;user-select:none;-webkit-user-select:none}
+.halves{display:inline-flex;flex:none;width:1.85em;height:1.85em;background:#fff9e9;border-radius:50%;box-shadow:0 0 0 1.4px var(--who),0 1px 3px #46372066;position:relative}
+.halves button{flex:none;display:block;width:50%;min-height:0;height:100%;padding:0;border:0;cursor:grab;overflow:hidden;border-radius:100% 0 0 100% / 50% 0 0 50%;position:relative}
+.halves button+button{border-radius:0 100% 100% 0 / 0 50% 50% 0}
+.halves img{display:block;width:200%;height:100%;max-width:none;object-fit:cover;pointer-events:none}
+.halves button+button img{transform:translateX(-50%);filter:grayscale(1) contrast(.88)}
+.halves:after{content:'';position:absolute;inset:2% 50% 2% auto;width:1px;background:#fff9ee;pointer-events:none}
+.mention.spent{--who:#696661!important}
+.spent .halves{filter:grayscale(1);opacity:.69}
+.spent .halves:is(:hover,:focus-within){filter:none;opacity:1}
+.halves button:hover{outline:2px solid #aa5a1b;outline-offset:1px;z-index:1}
+.mention .word:hover{background:#e8e1cd}
+.colourPhoto,.marks .token,#drag:not(.guess){border-color:var(--who)}
+:is(.token,.ghost,.photo),#drag{container-type:inline-size}
+.marks .token b,.marks .ghost b,.photo b,#drag b{
+ position:absolute;bottom:-4%;right:-4%;width:43%;aspect-ratio:1;display:grid;place-items:center;
+ font:700 clamp(9px,35cqw,18px)/1 var(--serif);border-radius:50%;pointer-events:none;
+ color:white;background:var(--who,#454543);box-shadow:0 0 0 1px #fff9e8
+}
+.marks .ghost b,.draftPhoto b,#drag.guess b{background:#484844}
+.marks .ghost{opacity:1}
+.marks .token img,.marks .ghost img{display:block}
+.bubble{display:none;position:absolute;top:9%;width:40%;aspect-ratio:1;place-items:center;cursor:pointer;border-radius:50%;color:#fffdf7;box-shadow:0 0 0 1px #fff9e8,0 1px 2px #241b18}
+.bubble svg{width:77%;height:77%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.bubble.remove{left:8%;background:#913822}
+.bubble.swap{right:8%;background:#205444}
+.bubble:hover{background:#151e1a}
+@media (hover:hover) and (pointer:fine){
+ #game:is(.draft,.pen):not(.dragging) .marks [data-cell]:hover .bubble{display:grid}
+}
+#rubTool{position:relative;min-width:0}
+#rubTool>button{width:100%}
+#rubMenu{position:absolute;z-index:31;left:50%;transform:translateX(-50%);top:100%;width:max(100%,150px);padding:5px;border:1px solid #947d5b;background:#fffaee;box-shadow:0 5px 16px #2817084d;border-radius:7px}
+.tools #rubMenu button{width:100%;min-height:42px;font-size:1rem;font-weight:500;justify-content:start;padding:7px;gap:6px;border:0}
+#rubMenu button:before{content:'';width:1em}
+#rubMenu button[aria-pressed=true]:before{content:'✓'}
+.tools #rubMenu button[aria-pressed=true]{color:white;background:#23554a}
+.tools #rubMenu button:hover{background:#e5d7b6;color:#242218}
+#erase[aria-expanded=true]{border-radius:6px 6px 0 0}
+#erase:after{content:'';border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
+.srOnly{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+#modal.scratch{width:min(535px,95vw);padding:22px}
+.scratch p{font:1.14rem/1.35 var(--serif)}
+.ticket{clear:both;border:3px double #956637;padding:6px;background:#f9ecd4;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.stripHint{position:relative;display:grid;place-items:center;text-align:center;padding:9px 10px;min-height:4rem;font:bold 1.21rem/1.24 var(--serif);color:#322417}
+.stripHint+.stripHint{border-top:1px dashed #957240}
+.stripHint canvas{position:absolute;inset:0;width:100%;height:100%;background:#c9ae80}
+.hintCommands{display:flex;justify-content:space-between;margin-top:12px;gap:6px}
+#unseal{text-decoration:underline;text-underline-offset:4px}
+@media(max-height:505px){
+ #modal.scratch{padding:10px 18px;max-height:98dvh}
+ .scratch h2{font-size:1.38rem;margin:5px 0}
+ .scratch p{font-size:1rem;margin:5px 0}
+ .stripHint{min-height:2.86rem;font-size:1.08rem;padding:4px}
+ .hintCommands{margin-top:5px}
+}
+
+/* Le récit prend tout le champ de vision. On peut remonter jusqu’au menu. */
+#arrival{min-height:100vh;min-height:100dvh}
+#paper{min-width:0}
+#prose{overscroll-behavior:contain;scrollbar-color:#ad9371 transparent;scrollbar-width:thin}
+@media(min-width:888px),(orientation:landscape) and (min-width:520px){
+ #arrival{display:grid;grid-template-columns:1fr minmax(0,51%);height:100dvh;padding:2.5dvh max(3.5vw,calc((100vw - 1300px)/2));gap:3vw}
+ #scene,#arrival:after{height:100%}
+ #arrival:after{background:linear-gradient(0deg,#081813db,transparent 30%),linear-gradient(90deg,transparent 40%,#14231e42 85%)}
+ .caption{padding:0 0 2dvh;margin:0}
+ #paper{display:flex;flex-direction:column;padding:clamp(17px,3.3dvh,34px) clamp(22px,3vw,44px);max-height:94dvh;width:100%;margin:auto}
+ #prose{overflow-y:auto;min-height:0;padding:5px 6px 6px 0}
+ #paper h2{margin:5px 0 10px;font-size:clamp(1.7rem,4dvh,2.4rem)}
+ .read{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #arrival{grid-template-columns:35% minmax(0,1fr);padding:2dvh 2.5vw;gap:2vw}
+ #paper{outline-offset:-6px;padding:14px 18px;max-height:96dvh}
+ .ornament{display:none}
+ #paper h2{margin:1px 0 3px;font-size:1.35rem}
+ #prose{font-size:1.07rem;line-height:1.31}
+ .caption h1{font-size:1.82rem}
+ .caption .meta{font-size:.77rem}
+ .read{gap:4px;margin-top:3px}
+ #instant,#enter{font-size:.9rem;min-height:36px;padding:4px 6px}
+}
+#forecourt{overflow:visible;position:relative;z-index:15}
+.gate{border-radius:9px 0 0 9px}
+.tools{position:relative;top:auto;display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-content:center;padding:8px 12px;border-left:1px solid #cbb490}
+.tools h2{grid-column:1/-1;color:#744029;font:bold .94rem var(--serif);text-align:center;text-transform:uppercase;letter-spacing:1.4px;margin-bottom:4px}
+.tools button{min-width:0;gap:5px;padding:5px;flex-direction:row;min-height:41px;font-size:.95rem}
+.history{display:flex;gap:4px}
+.history button{flex:1}
+#undo,#redo{min-width:0}
+.paperScroll{scrollbar-color:#b8a47f transparent;scrollbar-width:thin;overflow-anchor:none}
+#folder{min-height:100%}
+#letter{font-size:1.17rem;line-height:1.42;padding:14px 3px}
+#letter h2{font-size:1.5rem;margin-bottom:10px}
+#letter p+p{margin-top:.64em}
+#letter .gloss{font-size:.96rem}
+.person img{width:clamp(43px,6.2dvh,60px);height:auto;aspect-ratio:1}
+.person>button:first-child{padding:7px 4px;gap:10px;font-size:1.03rem}
+.person b{font-size:1.23rem}
+#task{padding:10px 0;font-size:.94rem}
+#game aside{overflow:hidden}
+@media (max-width:887px){
+ .gate{border-radius:9px 9px 0 0}
+ .tools{border:0;border-top:1px solid #cbb490}
+ .tools h2{display:none}
+}
+@media (min-width:760px),(orientation:landscape) and (min-width:520px){
+ :root{--head:clamp(48px,6.5dvh,63px);--spread:clamp(8px,1.2dvh,15px);--page:min(97%,max(1060px,151dvh),1450px)}
+ nav{min-height:0;height:var(--head);width:var(--page);padding:0;flex-wrap:nowrap;gap:5px}
+ nav strong{font-size:clamp(1.24rem,2vw,1.62rem)}
+ nav strong svg{width:28px;height:28px}
+ nav button,#settings,#fresh{font-size:.95rem;padding:5px 10px;min-height:39px}
+ .new{width:auto;margin-left:4px}
+ #game{width:var(--page);max-width:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--spread);padding:var(--spread) 0;height:calc(100vh - var(--head) - 1px);height:calc(100dvh - var(--head) - 1px)}
+ #forecourt{display:grid;grid-template-columns:24% minmax(0,1fr) 30%;margin:0}
+ .gate{min-height:0;padding:6px 6px 7px 31%;border-radius:9px 0 0 9px}
+ #inspector{width:31%;height:100%}
+ .address{display:block;padding:0}
+ .address h1{font-size:clamp(1.08rem,1.7vw,1.55rem);margin:3px 0}
+ #chapter{font-size:.76rem;letter-spacing:.25px}
+ #forecourt #replay{min-height:31px;font-size:.88rem}
+ .ledger{padding:6px 9px}
+ .ledger h2{font-size:.82rem;margin-bottom:3px}
+ #lineup{grid-template-columns:4.7rem repeat(var(--count),minmax(0,1fr));gap:2px 3px}
+ .rowTitle{font-size:.94rem}
+ .rowTitle small{font-size:.76rem}
+ .photo,.vacancy{width:min(95%,clamp(34px,4.7dvh,50px));max-width:none}
+ .fileName{font-size:.91rem}
+ .tools{border:0;border-left:1px solid #cbb490;padding:7px 9px}
+ .tools button{font-size:.91rem;min-height:clamp(36px,4.8dvh,46px)}
+ .desk{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);align-items:stretch;gap:clamp(12px,1.9vw,29px);min-height:0}
+ .left{grid-area:1/2;position:static;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-items:center;min-height:0}
+ .mapArea{align-self:stretch;display:grid;place-items:center;container-type:size}
+ #board{margin:0;width:min(calc(100cqw - 19px),calc(100cqh - 19px));scroll-margin:0}
+ #msg{min-height:0;line-height:1.21;font-size:.94rem;text-wrap:pretty;padding:2px 0 4px}
+ .guide{margin:0 auto;width:min(100%,72dvh);flex-wrap:nowrap}
+ .guide button,.north{font-size:.94rem;white-space:nowrap;min-height:37px;padding:4px 8px;gap:5px}
+ aside{grid-area:1/1;min-height:0;padding:0 clamp(8px,1.22vw,19px);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+ .paperScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:4px;scroll-padding-block:5px}
+ .tabs button{min-height:45px;padding:4px 2px;font-size:1rem}
+ footer{padding:6px 0 8px;border-top:1px solid var(--line)}
+ footer button{font-size:1rem;min-height:40px;padding:6px}
+ #pad{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr}
+ textarea{height:100%;min-height:0;resize:none}
+}
+@media (min-width:760px) and (max-width:1120px){
+ #forecourt{grid-template-columns:23% minmax(0,1fr) 29%}
+ .tools{padding:5px 6px;gap:4px}
+ .tools>button>i,#erase i{display:none}
+ .tools button{font-size:.88rem}
+ #lineup{grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+ .rowTitle,.spacer{display:none}
+ .gate{padding-left:27%}
+ #inspector{width:26%}
+ .address h1{font-size:1.1rem}
+ .tabs button i,.north{display:none}
+}
+@media (min-width:760px) and (max-width:950px){
+ nav strong{font-size:1.18rem;gap:5px}
+ nav button,#fresh{padding-inline:6px;font-size:.88rem}
+ #forecourt{grid-template-columns:21% minmax(0,1fr) 30%}
+ #chapter{display:none}
+ .tools button{font-size:.81rem;padding:3px}
+ .tools h2{display:none}
+ .tools #erase:after{display:none}
+ #forecourt #replay{font-size:.83rem;gap:3px}
+ #replay i{display:none}
+ .tabs button{font-size:.91rem}
+ .tabs{gap:1px}
+}
+@media (min-width:760px) and (max-height:720px){
+ #chapter,.tools h2,.ledger h2{display:none}
+ .ledger{padding-block:5px}
+ .photo,.vacancy{width:min(95%,34px)}
+ .address h1{font-size:1.15rem}
+ .guide button{min-height:33px}
+ #msg{font-size:.89rem}
+ .tabs button,footer button{min-height:38px}
+}
+@media (max-width:759px) and (orientation:portrait){
+ .tools{gap:4px;padding:6px}
+ .tools button{font-size:.9rem}
+ .tools #erase:after{display:none}
+ #rubMenu{top:auto;bottom:100%}
+ #letter{font-size:1.12rem}
+ .tabs{gap:1px}
+ .tabs button{font-size:.86rem}
+}
+
+/* Sur un téléphone à l’horizontale, la carte conserve toute la hauteur disponible. */
+@media (orientation:landscape) and (max-height:575px) and (min-width:520px), (orientation:landscape) and (max-width:759px) and (min-width:520px){
+ :root{--head:40px;--spread:5px;--page:calc(100% - 18px)}
+ body{min-height:100dvh}
+ nav{padding-left:45px;gap:4px}
+ nav strong{display:none}
+ nav button,#settings,#fresh{min-height:33px;padding:4px 7px;font-size:.88rem;gap:3px}
+ #settings{min-width:35px}
+ nav .new{margin-left:auto}
+ #game{grid-template-columns:min(46%,calc(100dvh - 65px)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:9px}
+ .desk{display:contents}
+ .left{grid-area:1/1/3/2;grid-template-rows:minmax(0,1fr) auto}
+ #board{border-width:3px;width:min(calc(100cqw - 14px),calc(100cqh - 16px))}
+ .label{font-size:clamp(8px,2.85cqw,12px);padding:1px 3px}
+ #msg{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #msg.notice{clip-path:none;position:fixed;bottom:5px;left:50%;transform:translateX(-50%);height:auto;width:max-content;max-width:94vw;background:#152e27;color:white;padding:7px 12px;border-radius:6px;z-index:88;pointer-events:none}
+ .guide{gap:4px}
+ .guide button{flex:1;min-height:31px;padding:3px;font-size:.79rem;gap:3px}
+ .guide button i,.north{display:none}
+ #forecourt{grid-area:1/2;position:static;grid-template-columns:minmax(0,1fr) min(32%,158px);border-radius:6px}
+ .gate{position:absolute;top:3px;left:9px;width:39px;height:34px;background:#1f463a;display:block;padding:0;border-radius:5px;z-index:5}
+ .gate #front,.gate #inspector,.gate h1,.gate #chapter,.cordon,.gate:before,.ledger h2,.rowTitle,.spacer,.fileName,.tools h2{display:none}
+ .gate .address{display:block}
+ #forecourt #replay{display:flex;width:39px;min-width:0;height:34px;min-height:0;font-size:0;gap:0;padding:0}
+ #replay i{display:inline-flex}
+ .ledger{padding:4px}
+ #lineup{grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:4px 3px}
+ .photo,.vacancy{width:min(100%,clamp(27px,8.35dvh,42px));max-width:none;border-width:1px}
+ .tools{padding:4px;gap:3px;grid-template-columns:1fr 1fr 1fr}
+ .tools>button,.tools #erase{font-size:0;padding:0;gap:0}
+ .tools button{min-height:clamp(29px,8.5dvh,40px);padding:0}
+ .tools>button>i,.tools #erase i{display:inline-flex}
+ #erase:after{display:none}
+ .tools button svg{width:18px;height:18px}
+ .history{gap:0}
+ #undo,#redo{padding:0;border-radius:4px}
+ .history button svg{width:14px}
+ #rubMenu{left:auto;right:-20px;transform:none}
+ #game aside{grid-area:2/2;padding:0 7px;border-radius:6px}
+ .tabs{gap:0}
+ .tabs button{font-size:.84rem;min-height:33px;padding:3px}
+ .tabs button i{display:none}
+ #letter{font-size:1.04rem;line-height:1.31;padding:9px 2px}
+ #letter h2{font-size:1.19rem;margin-bottom:6px}
+ #letter .gloss,#task{font-size:.88rem}
+ .person>button:first-child{font-size:.9rem;gap:7px;padding:4px 2px}
+ .person b{font-size:1.07rem}
+ .person>button:last-child{padding:4px}
+ .person img{width:40px}
+ #pad label{padding:5px 0}
+ footer{padding:4px 0}
+ footer button{font-size:.9rem;padding:3px;min-height:31px}
+}
+@media (orientation:landscape) and (max-width:650px){
+ .tabs button{font-size:.79rem;letter-spacing:-.3px}
+ #fresh i,#help i{display:none}
+ .guide button{font-size:.72rem}
+}
+.books{--size:96%}
+.teaChest{--size:91%}
+
+/* Un seul éclairage pour l’affaire. Aucun changement quand on tourne la page. */
+/* ─── Atmosphère lumineuse de l'enquête ─── */
+@property --torche-intensite {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --voile {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lampe {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --soleil {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* JOURNÉE */
+:root{
+  --voile: rgba(0,0,0,0);
+  --lampe: rgba(255,210,120,0);
+  --soleil: 1;
+
+  --dureeLumiere: 1.3s;
+
+  transition:
+    --voile var(--dureeLumiere) ease-in-out,
+    --lampe var(--dureeLumiere) ease-in-out,
+    --soleil var(--dureeLumiere) ease-in-out,
+    --brume var(--dureeLumiere) ease-in-out,
+    --torche-intensite var(--dureeLumiere) ease-in-out;
+}
+
+/* PETIT MATIN */
+:root[data-light="dawn"]{
+  --voile: rgba(76,68,124,.32);
+  --lampe: rgba(255,221,193,.045);
+  --soleil: 0;
+  --dureeLumiere: 4s;
+}
+
+/* COUCHER DE SOLEIL */
+:root[data-light="evening"]{
+  --voile: rgba(73,32,12,.53);
+  --lampe: rgba(255,213,147,.075);
+  --soleil: 0;
+  --dureeLumiere: 3s;
+}
+
+/* NUIT */
+:root[data-light="night"]{
+  --voile: rgba(4,12,21,.85);
+  --lampe: rgba(255,211,145,.13);
+  --soleil: 0;
+  --dureeLumiere: 3.5s;
+}
+/* Brume caractéristique du petit matin */
+
+@property --brume {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root{
+  --brume:0;
+}
+
+:root[data-light="dawn"]{
+  --brume:1;
+}
+
+body::before,
+#arrival::before{
+
+  background:
+
+    /* Première lumière pêche à l'horizon */
+    radial-gradient(
+      ellipse 70% 45% at 18% 55%,
+      rgba(255,211,163,calc(.48 * var(--brume))),
+      transparent 100%
+    ),
+
+    /* Ciel rose poudré */
+    linear-gradient(
+      to bottom,
+
+      rgba(126,147,207,calc(.24 * var(--brume))) 0%,
+
+      rgba(224,161,193,calc(.34 * var(--brume))) 25%,
+
+      rgba(255,157,154,calc(.39 * var(--brume))) 48%,
+
+      rgba(255,208,175,calc(.24 * var(--brume))) 68%,
+
+      transparent 100%
+    ),
+
+    /* Brume qui flotte au ras du sol */
+    linear-gradient(
+      to top,
+      rgba(226,223,246,calc(.28 * var(--brume))),
+      transparent 42%
+    ),
+
+    var(--voile);
+}
+/* Lumière naturelle des fenêtres */
+
+.window{
+  --masque-fenetre: linear-gradient(
+    to bottom,
+    black 0%,
+    black 13%,
+    rgba(0,0,0,var(--soleil)) 13%,
+    rgba(0,0,0,var(--soleil)) 100%
+  );
+
+  -webkit-mask-image:var(--masque-fenetre);
+  mask-image:var(--masque-fenetre);
+}
+
+/* Fond d'écran de la page de résolution */
+
+body{
+  isolation:isolate;
+}
+
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+}
+
+/* Illustration d'arrivée */
+
+#arrival::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+}
+
+/* Plan du bâtiment */
+/* Éclairage intérieur du bâtiment */
+
+/* Éclairage intérieur du bâtiment */
+
+#grid .cell::before{
+
+  background:
+
+    /* Chaleur très discrète de l'ampoule */
+    radial-gradient(
+      ellipse
+      var(--lampe-rayon,200%)
+      var(--lampe-rayon,200%)
+      at
+      var(--lampe-x,50%)
+      var(--lampe-y,50%),
+
+      color-mix(
+  in srgb,
+  var(--lampe) calc(75% * var(--lampe-intensite,1)),
+  transparent
+) 0%,
+      transparent 72%
+    ),
+
+    /* Obscurité progressive vers les murs */
+    radial-gradient(
+      ellipse
+      var(--lampe-rayon,200%)
+      var(--lampe-rayon,200%)
+      at
+      var(--lampe-x,50%)
+      var(--lampe-y,50%),
+
+      color-mix(
+        in srgb,
+        var(--voile) 10%,
+        transparent
+      ) 0%,
+
+      color-mix(
+        in srgb,
+        var(--voile) 15%,
+        transparent
+      ) 25%,
+
+      color-mix(
+        in srgb,
+        var(--voile) 32%,
+        transparent
+      ) 55%,
+
+      color-mix(
+        in srgb,
+        var(--voile) 52%,
+        transparent
+      ) 80%,
+
+      color-mix(
+        in srgb,
+        var(--voile) 65%,
+        transparent
+      ) 100%
+    );
+
+  background-origin:border-box;
+  background-clip:padding-box;
+}
+
+/* Respect des préférences d'accessibilité */
+
+@media(prefers-reduced-motion:reduce){
+  :root{
+    transition:none;
+  }
+}
+@media(min-width:760px) and (max-width:1120px) and (min-height:576px){
+ #msg{min-height:calc(2.42em + 6px);display:grid;align-items:center}
+}
+@media(pointer:coarse){
+ .person>button:first-child{touch-action:pan-y}
+ .person>button:first-child img{pointer-events:auto;touch-action:none}
+ .halves{width:2.1em;height:2.1em}
+}
+/* Le vinyle du tourne-disque */
+
+.recordLayer {
+  position: absolute;
+  inset: 7.5%;
+  pointer-events: none;
+  transform: rotate(var(--turn));
+}
+
+.rotatingRecord {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+
+  clip-path: circle(29% at 42.2% 46.7%);
+  transform-origin: 42.2% 46.7%;
+
+  animation: vinylRotation 1.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.disc.playing .rotatingRecord {
+  animation-play-state: running;
+}
+
+@keyframes vinylRotation {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* ─── Dénouement de l'enquête ─── */
+
+.revelation{
+  margin:22px 0;
+  text-align:center;
+  font-family:var(--serif);
+}
+
+/* Portrait principal */
+
+.guiltyPortrait{
+  animation:revealCulprit 1.1s ease-out both;
+}
+
+.verdictLabel{
+  font-size:1rem;
+  font-weight:bold;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:#873e2c;
+  margin-bottom:16px;
+}
+
+.guiltyPortrait img{
+  display:block;
+  width:clamp(115px,20vh,170px);
+  aspect-ratio:1;
+  object-fit:cover;
+  margin:auto;
+  border-radius:50%;
+  background:#f7ecd5;
+
+  border:3px solid #79502d;
+
+  box-shadow:
+    0 0 0 4px #f4e5c8,
+    0 0 0 6px #a88750,
+    0 8px 24px #37200d40;
+}
+
+.verdictName{
+  margin-top:17px;
+  font-size:2.2rem;
+  font-weight:bold;
+  color:#702e20;
+}
+
+/* Portrait secondaire */
+
+.victimPortrait{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:15px;
+
+  margin:20px auto 0;
+  padding-top:16px;
+
+  border-top:1px solid #c9b895;
+  width:75%;
+
+  text-align:left;
+  color:#655d51;
+
+  animation:revealVictim .8s .65s both;
+}
+
+.victimPortrait img{
+  width:65px;
+  aspect-ratio:1;
+  object-fit:cover;
+  border-radius:50%;
+
+  filter:grayscale(1) sepia(.18);
+  opacity:.78;
+
+  border:2px solid #998c79;
+}
+
+.victimLabel{
+  font-size:.85rem;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+.victimName{
+  font-size:1.35rem;
+  font-weight:bold;
+}
+
+/* Apparition progressive */
+
+@keyframes revealCulprit{
+  from{
+    opacity:0;
+    transform:scale(.88);
+    filter:blur(4px);
+  }
+
+  to{
+    opacity:1;
+    transform:scale(1);
+    filter:blur(0);
+  }
+}
+
+@keyframes revealVictim{
+  from{
+    opacity:0;
+    transform:translateY(6px);
+  }
+
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+#modal:has(.revelation){
+  scrollbar-color:#b8a47f transparent;
+  scrollbar-width:thin;
+}
+/* ─── Lampe de poche de l'inspecteur ─── */
+
+:root{
+  --torche-intensite:0;
+}
+
+:root[data-light="dawn"]{
+  --torche-intensite:.25;
+}
+
+:root[data-light="evening"]{
+  --torche-intensite:.60;
+}
+
+:root[data-light="night"]{
+  --torche-intensite:1;
+}
+
+/* Le faisceau suit la souris dans toute la fenêtre de résolution. */
+#faisceauJeu {
+  position:fixed;
+  top:0;
+  left:0;
+  width:calc(2 * var(--rayon,100px));
+  aspect-ratio:1;
+  border-radius:50%;
+  z-index:20;
+  pointer-events:none;
+  opacity:0;
+  filter:opacity(var(--torche-intensite,0));
+  background:rgba(255,224,160,.075);
+  --optique:brightness(1.80) saturate(1.09);
+  -webkit-backdrop-filter:var(--optique);
+  backdrop-filter:var(--optique);
+  --halo:radial-gradient(circle closest-side,
+    #000 0%,rgba(0,0,0,.92) 15%,rgba(0,0,0,.68) 35%,
+    rgba(0,0,0,.38) 55%,rgba(0,0,0,.12) 78%,transparent 100%);
+  -webkit-mask-image:var(--halo);
+  mask-image:var(--halo);
+  transition:opacity .45s ease;
+}
+#faisceauJeu.allume {
+  opacity:1;
+  transition-duration:.23s;
+}
+
+/* Le papier protège le texte. La lampe dissipe l’ombre de sa marge. */
+#game aside { position:relative; z-index:21 }
+#forecourt:has(#rubMenu:not([hidden])) { z-index:32 }
+@property --puissance-marge {
+  syntax:'<number>';
+  inherits:false;
+  initial-value:0;
+}
+#game aside::before {
+  --puissance-marge:0;
+  --eclaircie:radial-gradient(
+    circle var(--rayon,100px) at var(--fx,-500px) var(--fy,-500px),
+    rgba(0,0,0,calc(1 - .86 * var(--puissance-marge))) 0%,
+    rgba(0,0,0,calc(1 - .58 * var(--puissance-marge))) 35%,
+    rgba(0,0,0,calc(1 - .15 * var(--puissance-marge))) 75%,black 100%);
+  -webkit-mask-image:var(--eclaircie);
+  mask-image:var(--eclaircie);
+  transition:--puissance-marge .45s ease;
+}
+#game aside.eclaire::before {
+  --puissance-marge:var(--torche-intensite,0);
+  transition-duration:.23s;
+}
+body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
+@media(prefers-reduced-motion:reduce) {
+  #faisceauJeu, #game aside::before { transition:none }
+}
+
+/* Lumière ambiante de l'aube sur le bâtiment */
+
+#grid::before{
+  content:'';
+  position:absolute;
+  inset:0;
+
+  pointer-events:none;
+  z-index:3;
+
+  background:
+
+    /* Lueur rose provenant de la gauche */
+    radial-gradient(
+      ellipse 90% 110% at 0% 40%,
+      rgba(255,163,154,.35),
+      transparent 85%
+    ),
+
+    /* Reflets pêche */
+    linear-gradient(
+      115deg,
+      rgba(255,220,171,.13),
+      transparent 55%
+    ),
+
+    /* Ombres encore froides */
+    linear-gradient(
+      115deg,
+      transparent 45%,
+      rgba(115,120,187,.14)
+    );
+
+  opacity:var(--brume);
+}
+:root.reset-light{
+  transition:none !important;
+}
+/* Nuit plus douce sur l'illustration du scénario */
+
+:root[data-light="night"] #arrival::before{
+  opacity:.50;
+}
+
+
+/* ─── Réglages du fond d'écran ─── */
+
+/* JOURNÉE */
+:root{
+  --fond-creme-bords: .60;
+  --fond-creme-centre: .60;
+  --fond-flou: 5px;
+  --fond-saturation: .90;
+}
+
+/* PETIT MATIN */
+:root[data-light="dawn"]{
+  --fond-creme-bords: .50;
+  --fond-creme-centre: .50;
+  --fond-flou: 5px;
+  --fond-saturation: .78;
+}
+
+/* SOIRÉE */
+:root[data-light="evening"]{
+  --fond-creme-bords: .50;
+  --fond-creme-centre: .50;
+  --fond-flou: 5px;
+  --fond-saturation: .90;
+}
+
+/* NUIT */
+:root[data-light="night"]{
+  --fond-creme-bords: .10;
+  --fond-creme-centre: .10;
+  --fond-flou: 5px;
+  --fond-saturation: .80;
+}
+:root[data-light="night"] body::before{
+  opacity:.85;
+}
+/* ─── Décor extérieur du lieu d'enquête ─── */
+
+body:has(#game:not([hidden]))::after{
+
+  content:'';
+  position:fixed;
+  inset:-25px;
+
+  z-index:-2;
+  pointer-events:none;
+
+  background:
+
+    linear-gradient(
+      90deg,
+      rgba(246,235,214,var(--fond-creme-bords)) 0%,
+      rgba(246,235,214,var(--fond-creme-centre)) 35%,
+      rgba(246,235,214,var(--fond-creme-centre)) 65%,
+      rgba(246,235,214,var(--fond-creme-bords)) 100%
+    ),
+
+    var(--fond-lieu);
+
+  background-size:cover;
+  background-position:center;
+
+  filter:
+    blur(var(--fond-flou))
+    saturate(var(--fond-saturation));
+
+  transition:
+    filter var(--dureeLumiere) ease-in-out;
+}
+/* Interrupteur des bruits du manoir */
+
+.record .ambianceSon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+
+  cursor:pointer;
+  padding:12px 0;
+  margin:16px 0;
+
+  border-top:1px solid #e4c47f77;
+  border-bottom:1px solid #e4c47f77;
+
+  font-family:var(--serif);
+  font-size:1.15rem;
+}
+
+.ambianceSon input{
+  margin:0;
+  accent-color:#e4c47f;
+  cursor:pointer;
+}
+
+.record #volume{
+  font-variant-numeric:tabular-nums;
+}

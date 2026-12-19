@@ -1,0 +1,83 @@
+
+/* Uniquement dans Enquêteur. Les fiches se partagent la hauteur libre. */
+#people.fiches {
+  --taille:1;
+  --air:7px;
+  --portrait:clamp(43px,6.2dvh,60px);
+  --texte:1.03rem;
+  --nom:1.23rem;
+  --minimum:38px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-height:var(--espace,0px);
+  align-content:stretch;
+}
+#people.fiches .person {
+  padding:var(--air) 3px;
+  gap:clamp(5px,.7vw,10px);
+  min-width:0;
+}
+#people.fiches .halves {
+  width:max(var(--minimum),calc(var(--portrait) * var(--taille)));
+  height:auto;
+  aspect-ratio:1;
+}
+#people.fiches .halves button {
+  width:50%;
+  height:100%;
+  min-width:0;
+  touch-action:none;
+}
+#people.fiches .halves img {
+  display:block;
+  width:200%;
+  height:100%;
+  max-width:none;
+  object-fit:cover;
+  border-radius:0;
+  mix-blend-mode:normal;
+  pointer-events:none;
+}
+#people.fiches .halves button:focus-visible {
+  outline:3px solid #aa5a1b;
+  outline-offset:1px;
+  z-index:2;
+}
+#people.fiches .person > button[data-who] {
+  flex:1;
+  justify-content:flex-start;
+  min-width:0;
+  min-height:38px;
+  text-align:left;
+  font-size:max(.875rem,calc(var(--texte) * var(--taille)));
+  font-weight:400;
+  line-height:1.29;
+  padding:1px 2px;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
+}
+#people.fiches .person > button[data-who][aria-pressed=true] {
+  background:#e3eedb;
+  box-shadow:inset 0 0 0 2px #2d5d42;
+}
+#people.fiches b {
+  font-size:max(1rem,calc(var(--nom) * var(--taille)));
+  line-height:1.12;
+  margin-bottom:2px;
+}
+#people.fiches em { font-size:.8em; margin-left:6px }
+#people.fiches .person > button:last-child {
+  min-height:40px;
+  min-width:40px;
+  padding:4px;
+  flex:none;
+}
+#people.fiches.court b { display:inline; margin-right:.4em }
+@media (orientation:landscape) and (max-height:575px), (max-width:759px) {
+  #people.fiches { --portrait:40px; --texte:.95rem; --nom:1.1rem }
+  #people.fiches .person { gap:4px }
+}
+@media (pointer:coarse) {
+  #people.fiches { --minimum:44px }
+  #people.fiches .person > button:last-child { min-height:44px; min-width:44px }
+}

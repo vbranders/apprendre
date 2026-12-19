@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="lueur">
+      <stop stop-color="#fffad6" stop-opacity=".68"/>
+      <stop offset=".48" stop-color="#ffe8a6" stop-opacity=".36"/>
+      <stop offset=".82" stop-color="#ffdf91" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#ffdf91" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="reflet">
+      <stop stop-color="#ffffea" stop-opacity=".67"/>
+      <stop offset=".46" stop-color="#fff7cf" stop-opacity=".43"/>
+      <stop offset=".78" stop-color="#fff4b8" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#fff4b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="verre" x2="0" y2="1">
+      <stop stop-color="#85b1b8"/>
+      <stop offset=".54" stop-color="#d5efea"/>
+      <stop offset="1" stop-color="#fff9cd"/>
+    </linearGradient>
+    <linearGradient id="bois" x2="0" y2="1">
+      <stop stop-color="#6b422c"/>
+      <stop offset=".42" stop-color="#b77c43"/>
+      <stop offset=".85" stop-color="#805030"/>
+      <stop offset="1" stop-color="#edc182"/>
+    </linearGradient>
+  </defs>
+  <!-- Le halo et les deux reflets se fondent dans le parquet avant la limite de la case. -->
+  <ellipse cx="50" cy="10" rx="47" ry="50" fill="url(#lueur)"/>
+  <g transform="skewX(7)" fill="url(#reflet)">
+    <ellipse cx="33" cy="12" rx="19" ry="46"/>
+    <ellipse cx="64" cy="12" rx="19" ry="46"/>
+  </g>
+  <!-- Deux vitrages et un appui de bois vus à l'aplomb du mur. -->
+  <rect x="16" y="2" width="68" height="10" rx="1" fill="url(#bois)" stroke="#4b3021" stroke-width="1.2"/>
+  <path d="M19 3.4h29.5v6H19z M51.5 3.4H81v6H51.5z" fill="url(#verre)" stroke="#563b2c"/>
+  <path d="M26 9l5-5h5l-5 5z M57 9l5-5h5l-5 5z" fill="#fffffb" opacity=".8"/>
+  <path d="M15 11.5h70" stroke="#67472f" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M15 11h70" stroke="#f4ce90" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

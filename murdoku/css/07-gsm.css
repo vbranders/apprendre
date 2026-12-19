@@ -1,0 +1,360 @@
+
+/* Vue centrée sur téléphone. Le carnet garde sa propre zone de défilement. */
+html.vue-jeu #game[data-gsm] {
+  --bord:4px;
+  --bas:max(var(--bord),env(safe-area-inset-bottom,0px));
+  --cote:max(var(--bord),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --haut:max(var(--bord),env(safe-area-inset-top,0px));
+  --plan-gsm:min(calc(100vw - 2 * var(--cote)),max(196px,calc(100dvh - 294px - var(--bas) - var(--haut))));
+  width:100%;
+  max-width:none;
+  margin:0 auto;
+  height:100vh;
+  height:100dvh;
+  min-height:490px;
+  padding:var(--haut) var(--cote) var(--bas);
+  display:grid;
+  gap:4px;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto var(--plan-gsm) minmax(0,1fr);
+  grid-template-areas:"outils" "plan" "carnet";
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+
+/* Les portraits sont accessibles dans le texte et les fiches. */
+#game[data-gsm] #forecourt {
+  grid-area:outils;
+  display:block;
+  min-width:0;
+  overflow:visible;
+  background:none;
+  box-shadow:none;
+  margin:0;
+  border:0;
+}
+#game[data-gsm] #forecourt :is(.gate,.ledger,h2) { display:none }
+#game[data-gsm] #forecourt .tools {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-template-rows:auto;
+  gap:clamp(2px, .85vw, 5px);
+  padding:0;
+  border:0;
+  align-items:stretch;
+}
+#game[data-gsm] #forecourt .history { display:contents }
+#game[data-gsm] #forecourt .tools > button,
+#game[data-gsm] #forecourt :is(#erase,#undo,#redo) {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:0;
+  font-size:0;
+  gap:0;
+}
+#game[data-gsm] #forecourt .tools i { display:inline-flex }
+#game[data-gsm] #forecourt .tools svg { width:21px; height:21px }
+#game[data-gsm] #forecourt .history svg { width:18px; height:18px }
+#game[data-gsm] #rubMenu {
+  left:auto;
+  right:0;
+  top:100%;
+  transform:none;
+  width:max-content;
+  min-width:152px;
+}
+#game[data-gsm] #rubMenu button { min-height:44px; padding:6px; font-size:1rem }
+#game[data-gsm] #erase::after { display:none }
+
+/* Le cadre doré est compris dans l’espace réservé au plan. */
+html.vue-jeu #game[data-gsm] .left { grid-area:plan; display:grid; grid-template:100% / 100% }
+#game[data-gsm] .mapArea {
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  aspect-ratio:auto;
+  display:grid;
+  place-items:center;
+  container-type:size;
+}
+#game[data-gsm] #board {
+  margin:0;
+  border-width:3px;
+  width:calc(100% - 14px);
+  width:min(calc(100cqw - 14px),calc(100cqh - 14px));
+}
+#game[data-gsm] .label { font-size:clamp(9px,2.95cqw,14px); padding:1px 3px }
+#game[data-gsm] #msg.notice { bottom:calc(50px + var(--bas)); font-size:.94rem }
+
+/* On lit juste sous le plan. Les commandes restent à portée de pouce. */
+html.vue-jeu #game[data-gsm] aside {
+  grid-area:carnet;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto auto;
+  min-width:0;
+  min-height:0;
+  padding:0 6px;
+  border-radius:8px;
+}
+#game[data-gsm] #paperScroll {
+  grid-row:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:auto;
+  overflow-wrap:anywhere;
+  padding:0 3px;
+  scroll-padding:0;
+}
+#game[data-gsm] #letter { font-size:1rem; line-height:1.38; padding:8px 2px 12px }
+#game[data-gsm] #letter h2 { font-size:1.21rem; margin:0 0 6px }
+#game[data-gsm] #letter p+p { margin-top:.56em }
+#game[data-gsm] :is(#letter .gloss,#task) { font-size:.94rem; line-height:1.36; padding-top:8px }
+#game[data-gsm] #pad label { font-size:.94rem; padding:6px 0 }
+#game[data-gsm] #notes { font-size:max(16px,1rem); line-height:32px; min-width:0 }
+#game[data-gsm] #pad { grid-template-rows:auto minmax(0,1fr) }
+#game[data-gsm] #people.fiches {
+  --texte:.96rem;
+  --nom:1.08rem;
+}
+#game[data-gsm] #people.fiches .person { gap:1px; padding:4px 0 }
+#game[data-gsm] #people.fiches .person > button[data-who] {
+  font-size:.94rem;
+  min-height:44px;
+  line-height:1.3;
+  touch-action:pan-y;
+}
+#game[data-gsm] #people.fiches b { font-size:1.08rem }
+#game[data-gsm] #people.fiches .person > button:last-child { min-width:44px; min-height:44px; padding:3px }
+
+/* Deux cibles de 44 px côte à côte. Chaque image reste un disque de taille fixe.
+   Les boutons coupent l’image au milieu et laissent de l’air autour du portrait. */
+#game[data-gsm] #letter .mention { gap:0; margin:2px 0 }
+#game[data-gsm] #letter .word { min-height:44px; touch-action:pan-y }
+#game[data-gsm] :is(#letter,#people.fiches) .halves {
+  --diametre:54px;
+  display:inline-flex;
+  position:relative;
+  flex:0 0 88px;
+  width:88px;
+  height:var(--diametre);
+  aspect-ratio:auto;
+  background:none;
+  box-shadow:none;
+  border:0;
+  border-radius:0;
+}
+#game[data-gsm] #people.fiches .halves { --diametre:62px }
+#game[data-gsm] :is(#letter,#people.fiches) .halves::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  margin:auto;
+  width:var(--diametre);
+  height:var(--diametre);
+  border-radius:50%;
+  background:#fffaf0;
+  box-shadow:0 0 0 1.5px var(--who),0 1px 3px #46372066;
+  pointer-events:none;
+}
+#game[data-gsm] :is(#letter,#people.fiches) .halves button {
+  display:block;
+  position:relative;
+  width:44px;
+  flex:none;
+  height:100%;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:4px;
+  overflow:hidden;
+  background:transparent;
+  touch-action:none;
+  -webkit-touch-callout:none;
+}
+#game[data-gsm] :is(#letter,#people.fiches) .halves button img {
+  position:absolute;
+  top:0;
+  left:100%;
+  width:var(--diametre);
+  height:var(--diametre);
+  max-width:none;
+  border-radius:50%;
+  transform:translateX(-50%);
+  mix-blend-mode:normal;
+  object-fit:cover;
+  pointer-events:none;
+}
+#game[data-gsm] :is(#letter,#people.fiches) .halves button+button img { left:0; filter:grayscale(1) contrast(.88) }
+#game[data-gsm] :is(#letter,#people.fiches) .halves button:active { background:#204d4022 }
+@media(hover:none) {
+  #game[data-gsm] .halves button:hover:not(:focus-visible) { outline:none }
+}
+
+/* Onglets puis trois actions dans la même rangée. */
+#game[data-gsm] .tabs, #game[data-gsm] aside footer {
+  display:grid;
+  grid-template-columns:1fr 1.28fr 1.1fr;
+  gap:3px;
+  padding:0;
+  margin:0;
+  border-top:1px solid var(--line);
+  border-bottom:0;
+}
+#game[data-gsm] .tabs { grid-row:2 }
+#game[data-gsm] aside footer { grid-row:3; padding:4px 0 }
+#game[data-gsm] aside footer .guide { display:contents }
+#game[data-gsm] aside footer .north, #game[data-gsm] :is(.tabs,footer) i { display:none }
+#game[data-gsm] aside :is(.tabs,footer) button {
+  min-width:0;
+  min-height:44px;
+  padding:3px 1px;
+  font-size:.91rem;
+  line-height:1.13;
+  white-space:normal;
+  overflow-wrap:normal;
+  gap:0;
+}
+#game[data-gsm] .tabs button[aria-pressed=true] {
+  background:#204d400b;
+  border-bottom:3px solid var(--green);
+}
+
+/* En paysage, le plan prend toute la hauteur à gauche. */
+@media(orientation:landscape) and (min-width:540px) {
+  html.vue-jeu #game[data-gsm] {
+    min-height:286px;
+    grid-template-columns: min(
+       calc(100dvh - var(--haut) - var(--bas)),
+       calc(100% - 266px)
+     )
+     minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"plan outils" "plan carnet";
+    column-gap:6px;
+  }
+}
+/* Paysage avec peu de largeur disponible */
+@media (orientation:landscape)
+  and (min-width:540px)
+  and (max-aspect-ratio:9/5) {
+
+  html.vue-jeu #game[data-gsm] {
+    grid-template-columns:
+      min(53%,calc(100dvh - var(--haut) - var(--bas) - 48px))
+      minmax(0,1fr);
+
+    grid-template-rows:44px minmax(0,1fr);
+
+    grid-template-areas:
+      "outils carnet"
+      "plan   carnet";
+
+    row-gap:4px;
+    column-gap:6px;
+  }
+
+  /* PORTRAITS — Largeur réelle de l'image */
+#game[data-gsm] :is(#letter,#people.fiches) .halves {
+  width:var(--diametre);
+  flex:0 0 var(--diametre);
+  margin:0;
+}
+
+#game[data-gsm] :is(#letter,#people.fiches) .halves button {
+  width:50%;
+}
+
+
+/* LETTRE — Portrait intégré au texte */
+#game[data-gsm] #letter .mention {
+  gap:4px;
+  margin:1px 0;
+}
+
+#game[data-gsm] #letter {
+  line-height:1.29;
+}
+
+#game[data-gsm] #letter p+p {
+  margin-top:.4em;
+}
+
+
+/* ENQUÊTEUR — Fiches plus denses */
+#game[data-gsm] #people.fiches .person {
+  gap:0;
+  padding:2px 0;
+}
+
+/* Espace autour du texte de l'indice */
+#game[data-gsm] #people.fiches .person > button[data-who] {
+  padding:0 1px 0 4px;
+  line-height:1.22;
+}
+
+/* Espace réservé à la case à cocher */
+#game[data-gsm] #people.fiches .person > button:last-child {
+  min-width:31px;
+  width:31px;
+  flex:0 0 31px;
+  padding:0;
+  min-height:44px;
+}
+
+/* Espace à droite de la case à cocher */
+#game[data-gsm] #people.fiches {
+  margin-right:-3px;
+}
+
+/* Lettre */
+#game[data-gsm] #letter .mention .halves {
+  --diametre:46px;
+}
+
+/* Enquêteur */
+#game[data-gsm] #people.fiches .halves {
+  --diametre:54px;
+}
+
+}
+/* ───── Cadrage du jeu sur téléphone ───── */
+
+html.vue-jeu:has(#game[data-gsm]:not([hidden])) {
+  overflow:hidden;
+}
+
+html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+  position:fixed;
+  inset:0;
+  height:100dvh;
+  min-height:0;
+
+  overflow-x:hidden;
+  overflow-y:auto;
+
+  scroll-snap-type:y mandatory;
+  overscroll-behavior-y:none;
+}
+
+/* Deux positions de défilement */
+html.vue-jeu:has(#game[data-gsm]:not([hidden])) header,
+html.vue-jeu #game[data-gsm] {
+  scroll-snap-align:start;
+}
+
+/* Protection de la barre d'état */
+html.vue-jeu:has(#game[data-gsm]:not([hidden])) header {
+  padding-top:env(safe-area-inset-top,0px);
+}
+
+/* Le décor continue derrière les zones de sécurité */
+html.vue-jeu #game[data-gsm] {
+  --haut:calc(4px + env(safe-area-inset-top,0px));
+  --bas:calc(4px + env(safe-area-inset-bottom,0px));
+
+  height:100dvh;
+  background:transparent;
+}

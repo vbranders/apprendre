@@ -1,0 +1,222 @@
+
+/* Le bouton et la relecture restent dans la barre du haut. */
+#vueJeu, nav > #replay {
+  border:1px solid var(--line);
+  padding:6px 10px;
+  min-width:38px;
+  gap:7px;
+}
+#vueJeu[aria-pressed="true"], nav > #replay {
+  color:var(--ivory);
+  background:var(--green);
+}
+nav > #replay { font-size:0; gap:0 }
+nav > #replay i { display:inline-flex }
+body:has(#game[hidden]) nav > :is(#vueJeu,#replay) { display:none }
+@media(max-width:1130px) {
+  #vueJeu span { display:none }
+  .vue-jeu body:has(#game:not([hidden])) nav strong { display:none }
+  body:has(#game:not([hidden])) nav .new { margin-left:auto }
+}
+@media(max-width:940px) {
+  body:has(#game:not([hidden])) nav strong { display:none }
+}
+@media(max-width:759px) {
+  body:has(#game:not([hidden])) nav { height:auto; flex-wrap:wrap }
+}
+@media(max-width:620px) {
+  body:has(#game:not([hidden])) nav { justify-content:center; padding:5px 0 }
+  body:has(#game:not([hidden])) nav .new { width:100%; margin:0; justify-content:center }
+  body:has(#game:not([hidden])) nav .new button { flex:1; padding-inline:4px }
+}
+@media(max-width:360px) {
+  body:has(#game:not([hidden])) nav .new { flex-wrap:wrap }
+  body:has(#game:not([hidden])) nav .new button { font-size:.86rem }
+}
+
+/* La vue classique conserve sa grille. */
+html.vue-jeu body:has(#game:not([hidden])) nav { padding-left:0 }
+html.vue-jeu #game {
+  --air:clamp(7px, min(2.6vw, 2.4dvh), 40px);
+  --intervalle:clamp(7px, 1.45vmin, 22px);
+  --plan:min(47%, calc(100dvh - 2 * var(--air) - 44px));
+  display:grid;
+  grid-template-columns:var(--plan) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:var(--intervalle);
+  width:min(calc(100% - 2 * var(--air)),max(960px,178dvh),1860px);
+  max-width:none;
+  height:100dvh;
+  min-height:300px;
+  padding:var(--air) 0;
+  margin:auto;
+  overflow-anchor:none;
+}
+.vue-jeu #game .desk { display:contents }
+.vue-jeu #game .left, .vue-jeu #game aside { min-width:0 }
+.vue-jeu #game .left {
+  grid-area:1/1/3/2;
+  min-height:0;
+  position:static;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.vue-jeu .mapArea {
+  display:grid;
+  place-items:center;
+  container-type:size;
+  align-self:center;
+  width:100%;
+  aspect-ratio:1;
+  min-height:0;
+  flex:0 1 auto;
+}
+.vue-jeu #board {
+  margin:0;
+  width:min(calc(100cqw - 16px),calc(100cqh - 16px));
+}
+.vue-jeu .guide {
+  display:flex;
+  flex:none;
+  gap:6px;
+  width:91%;
+  margin:0;
+  flex-wrap:nowrap;
+}
+.vue-jeu .guide button { flex:1; padding-inline:3px; white-space:normal }
+.vue-jeu .north { display:none }
+.vue-jeu #msg {
+  position:absolute;
+  width:1px;
+  height:1px;
+  min-height:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.vue-jeu #msg.notice {
+  position:fixed;
+  bottom:8px;
+  left:50%;
+  transform:translateX(-50%);
+  clip-path:none;
+  z-index:88;
+  background:#173b32;
+  color:white;
+  width:max-content;
+  max-width:94vw;
+  height:auto;
+  padding:8px 14px;
+  border-radius:7px;
+  pointer-events:none;
+}
+
+/* Deux rangées de portraits, puis les six emplacements d’outils. */
+.vue-jeu #forecourt {
+  display:grid;
+  grid-area:1/2;
+  grid-template-columns:minmax(0,1fr) clamp(130px,31%,228px);
+  min-width:0;
+  margin:0;
+  position:relative;
+}
+.vue-jeu #forecourt :is(.gate,h2,.rowTitle,.spacer,.fileName) { display:none }
+.vue-jeu .ledger { padding:clamp(5px,1dvh,12px) 7px }
+.vue-jeu #lineup {
+  grid-template-columns:repeat(var(--count),minmax(0,1fr));
+  gap:6px 4px;
+}
+.vue-jeu #lineup :is(.photo,.vacancy) {
+  width:min(94%,clamp(28px,6.6dvh,67px));
+  max-width:none;
+}
+.vue-jeu #forecourt .tools {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-content:stretch;
+  grid-template-rows:1fr 1fr;
+  gap:4px;
+  padding:6px;
+  min-width:0;
+  border:0;
+  border-left:1px solid #cbb490;
+}
+.vue-jeu #forecourt .tools > button,
+.vue-jeu #forecourt #erase {
+  padding:0;
+  font-size:0;
+  gap:0;
+}
+.vue-jeu #forecourt .tools button { min-height:clamp(29px,5dvh,48px) }
+.vue-jeu #forecourt .tools button i { display:inline-flex }
+.vue-jeu #erase { height:100% }
+.vue-jeu #erase::after { display:none }
+.vue-jeu .history { gap:1px }
+.vue-jeu :is(#undo,#redo) { padding:0; min-width:0 }
+.vue-jeu .history svg { width:15px }
+.vue-jeu #rubMenu { top:100%; bottom:auto; left:auto; right:-28px; transform:none }
+
+/* Le corps de la lettre défile entre les onglets et le bouton Vérifier. */
+.vue-jeu #game aside {
+  grid-area:2/2;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  min-height:0;
+  min-width:0;
+}
+.vue-jeu .paperScroll { min-height:0; overflow:auto; overflow-wrap:anywhere }
+.vue-jeu #pad { position:absolute; inset:0; display:grid; grid-template-rows:auto 1fr }
+.vue-jeu #notes { height:100%; min-height:0; resize:none }
+.vue-jeu .tabs button { min-width:0; white-space:normal }
+@media(max-width:1000px) {
+  .vue-jeu .tabs button i, .vue-jeu .guide button i { display:none }
+  .vue-jeu .guide { width:100% }
+  .vue-jeu .tabs { gap:0 }
+}
+@media(max-height:575px) {
+  html.vue-jeu #game { --air:6px; --intervalle:6px }
+  .vue-jeu #forecourt .tools { padding:4px; gap:3px }
+  .vue-jeu #lineup { gap:4px 2px }
+  .vue-jeu .ledger { padding:4px }
+  .vue-jeu #lineup :is(.photo,.vacancy) { width:min(97%,8.6dvh) }
+}
+
+/* Sur un téléphone vertical, les trois zones se suivent de haut en bas. */
+@media(max-width:519px), (orientation:portrait) and (max-width:899px) {
+  html.vue-jeu #game {
+    --air:6px;
+    --intervalle:6px;
+    min-height:550px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto max(165px,30%);
+    max-width:680px;
+  }
+  .vue-jeu #game .left { grid-area:1/1; gap:2px }
+  .vue-jeu #forecourt { grid-area:2/1 }
+  .vue-jeu .ledger { padding:4px 7px }
+  .vue-jeu #lineup { gap:4px 3px }
+  .vue-jeu #lineup :is(.photo,.vacancy) { width:min(94%,clamp(27px,4.6dvh,49px)) }
+  .vue-jeu #game aside { grid-area:3/1 }
+  .vue-jeu .tabs button, .vue-jeu .guide button, .vue-jeu footer button {
+    min-height:34px;
+    padding:4px 2px;
+  }
+  .vue-jeu footer { padding:4px 0 }
+  .vue-jeu .label { font-size:clamp(8px,2.85cqw,13px); padding:1px 3px }
+}
+/* Quand huit portraits et les outils ne tiennent plus côte à côte. */
+@media(max-width:729px), (orientation:portrait) and (max-width:899px) {
+  .vue-jeu #forecourt { grid-template-columns:minmax(0,1fr) }
+  .vue-jeu #forecourt .tools {
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    grid-template-rows:auto;
+    padding:3px;
+    border:0;
+    border-top:1px solid #cbb490;
+  }
+  .vue-jeu .history { display:contents }
+  .vue-jeu #forecourt .tools button { min-height:35px }
+  .vue-jeu #rubMenu { right:-44px }
+}

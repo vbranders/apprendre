@@ -1,0 +1,43 @@
+
+/* Au début de la lettre, continuer à remonter fait apparaître la barre. */
+.vue-jeu #game .paperScroll { overscroll-behavior-y:auto }
+
+/* Exploration nocturne à la lampe de poche */
+
+@keyframes disparitionCurseur {
+  to { --curseur-nuit: url("../images/interface/curseur-nuit.svg") 8 8, crosshair; }
+}
+
+@media (hover:hover) and (pointer:fine) {
+
+  /* Attendre que la lampe soit suffisamment allumée */
+  :root[data-light="night"] {
+    animation: disparitionCurseur
+      0s
+      calc(var(--dureeLumiere, 3.5s) * .5)
+      forwards;
+  }
+
+  :root[data-light="night"]
+  body:has(#faisceauJeu.allume):has(#game:is(.pen,.draft):not([hidden],.dragging)):not(:has(#modal[open])) {
+
+    /* Décor extérieur */
+    cursor:var(--curseur-nuit,auto);
+
+    /* Cases du plan */
+    & #grid .cell:not(.disc) {
+      cursor:var(--curseur-nuit,pointer);
+    }
+
+    /* Zones de commande et de lecture */
+    & :is(header,aside,#forecourt,.guide) {
+      cursor:auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  :root[data-light="night"] {
+    --curseur-nuit: url("../images/interface/curseur-nuit.svg") 8 8, crosshair;
+  }
+}

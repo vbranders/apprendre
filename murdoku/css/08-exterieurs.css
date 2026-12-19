@@ -1,0 +1,174 @@
+
+/* Le Carnet des mystères · Le balcon, le jardin et la cour */
+@property --pa-ombre {syntax:'<color>';inherits:true;initial-value:transparent}
+@property --pa-feu {syntax:'<color>';inherits:true;initial-value:transparent}
+@property --pa-reflet {syntax:'<color>';inherits:true;initial-value:transparent}
+@property --pa-rase {syntax:'<length>';inherits:true;initial-value:2px}
+@property --pa-eclat {syntax:'<number>';inherits:true;initial-value:0}
+@property --pa-jour {syntax:'<number>';inherits:true;initial-value:1}
+@property --pa-rosee {syntax:'<number>';inherits:true;initial-value:0}
+/* Les propriétés sont animées sur la grille, qui survit à la pose des portraits. */
+#grid:has(.pa-sol){
+ --pa-ombre:rgba(251,218,156,.035);--pa-feu:transparent;--pa-reflet:transparent;
+ --pa-rase:2px;--pa-eclat:0;--pa-jour:1;--pa-rosee:0;
+ --pa-duree:var(--dureeLumiere,var(--fade,1.3s));
+ transition:--pa-ombre var(--pa-duree) ease-in-out,--pa-feu var(--pa-duree) ease-in-out,
+ --pa-reflet var(--pa-duree) ease-in-out,--pa-rase var(--pa-duree) ease-in-out,
+ --pa-eclat var(--pa-duree) ease-in-out,--pa-jour var(--pa-duree) ease-in-out,
+ --pa-rosee var(--pa-duree) ease-in-out
+}
+:root[data-light=dawn] #grid:has(.pa-sol){
+ --pa-ombre:rgba(75,65,123,.23);--pa-rosee:1;--pa-jour:0;--pa-rase:1px;
+ --pa-feu:rgba(253,222,178,.09);--pa-eclat:.09
+}
+:root[data-light=evening] #grid:has(.pa-sol){
+ --pa-ombre:rgba(83,38,12,.37);--pa-jour:0;--pa-rase:6px;--pa-eclat:.63;
+ --pa-feu:rgba(255,215,148,.33);--pa-reflet:rgba(255,190,103,.13)
+}
+:root[data-light=night] #grid:has(.pa-sol){
+ --pa-ombre:rgba(6,19,44,.53);--pa-jour:0;--pa-rase:1px;--pa-eclat:1;
+ --pa-feu:rgba(255,222,153,.48);--pa-reflet:rgba(255,188,95,.21)
+}
+:root.reset-light #grid:has(.pa-sol){transition:none!important}
+@media (prefers-reduced-motion:reduce){#grid:has(.pa-sol){transition:none!important}}
+/* L'image d'une pièce continue d'une case à l'autre. */
+#grid .pa-sol{
+ background-size:calc(var(--n) * 100%) calc(var(--n) * 100%);
+ background-position:var(--px) var(--py)
+}
+.pa-jardin{background-image:linear-gradient(#abc48431,#4b87492a),var(--pa-grass)}
+.pa-cour{background-image:linear-gradient(#e9dbc131,#d5caac29),var(--pa-stones)}
+.pa-balcon{background-image:linear-gradient(#fff4d114,#d89a6012),var(--pa-lime)}
+/* Le fond et les meubles reçoivent la lumière. Les marques et le cadre restent lisibles. */
+#grid .cell:has(> .pa-sol)::before{
+ background:var(--pa-halos),
+ linear-gradient(117deg,rgba(255,178,150,calc(.32 * var(--pa-rosee))),rgba(216,210,239,calc(.12 * var(--pa-rosee)))),
+ var(--pa-ombre);
+ background-origin:border-box;background-clip:padding-box;
+ box-shadow:inset 0 0 0 .78px #37230ec2,inset 0 0 0 1.24px #fff1c43d;
+ z-index:3;pointer-events:none
+}
+#grid .cell:has(> .pa-sol):is(:hover,.aim)::after{
+ box-shadow:inset 0 0 0 2px #fffae0,inset 0 0 0 4px #154a37
+}
+.pa-usure,.pa-axe,.pa-vitre,.pa-image,.pa-axe *{pointer-events:none;user-select:none}
+.pa-usure,.pa-axe{position:absolute;inset:0;width:100%;height:100%}
+.pa-usure{opacity:.68}
+.pa-axe{transform:rotate(var(--pa-a));z-index:1}
+.pa-mobilier{
+ filter:drop-shadow(.6px 1.5px 1px #301c10bb) drop-shadow(var(--pa-rase) calc(var(--pa-rase) * 1.25) 2px #331d1669)
+}
+.pa-image{display:block;background:var(--pa-fabric) center/contain no-repeat}
+.pa-mobilier .pa-image{width:var(--size,84%);height:var(--size,84%);transform:rotate(var(--turn))}
+.plant .pa-mobilier .pa-image{width:80%;height:80%}
+.chair .pa-mobilier .pa-image{width:95%;height:95%}
+.pa-exemples{display:flex;align-items:center;justify-content:center;gap:3px;height:66px;width:100%;max-width:170px}
+.pa-exemples :is(img,.pa-image){display:block;flex:1;min-width:0;width:0;height:64px;object-fit:contain;mix-blend-mode:normal}
+.pa-exemples .pa-image:only-child{max-width:105px}
+.runner.pa-img-jonc,.runner.pa-img-tresse{--fabric:var(--pa-fabric)}
+.banquet.pa-table{
+ border:0;background:none;box-shadow:none;border-radius:4% / 10%;
+ filter:drop-shadow(1px 3px 1.9px #28190da0)
+}
+.banquet.pa-table:before{
+ content:'';position:absolute;inset:0;background:none;border:0;
+ border-image:var(--pa-table) 56 105 fill / 24% calc(24% / var(--cells)) stretch
+}
+/* Les rives s'arrêtent aux coins et à la naissance d'une façade. */
+.pa-rive,.pa-pilier,.pa-rive>i{position:absolute;display:block}
+.pa-rive{left:0;right:0;top:0;height:8%;box-shadow:0 2px 2px #26160a6e}
+.pa-balustre{
+ height:7.5%;
+ background:linear-gradient(#241f1b 0 17%,#866b48 20% 29%,transparent 31% 67%,#241c18 68% 88%,#584935 90%),
+ repeating-radial-gradient(ellipse at 50% 50%,transparent 0 31%,#1e2d27 35% 58%,transparent 62% 100%) 0 0 / 16.6667% 100%;
+ box-shadow:0 var(--pa-rase) 2px #2e1d145c
+}
+.pa-muret,.pa-pierre{
+ background:linear-gradient(#2c221a 0 10%,#f7d8a797 13% 26%,#554c405e 28% 58%,#38241796 85%,#362c21 100%),
+ repeating-linear-gradient(86deg,transparent 0 21%,#433220c9 21.3% 22.8%,#f5e1bc7d 23% 24%),
+ var(--pa-stones) var(--pa-decal) 60% / 275% auto;
+ height:10%
+}
+.pa-pierre{height:6%;filter:sepia(.13)}
+.pa-pilier{
+ width:11%;aspect-ratio:1;left:0;top:0;
+ background:linear-gradient(130deg,#fff1ce,#aa9679 60%,#735738);
+ box-shadow:inset 0 0 0 1px #443122, inset 0 0 0 2px #f7ddb78c,1px 2px 2px #3422137d;
+ border-radius:12%;z-index:2
+}
+.pa-balustre .pa-pilier{background:radial-gradient(circle at 42% 42%,#c7a773,#60543a 33%,#172b21 43%,#4c4434 52%,#24221c 75%)}
+.pa-fin{left:auto;right:0}
+.pa-rive .pa-haie,.pa-rive .pa-lierre,.pa-rive .pa-fleurs{
+ left:5%;top:0;width:89%;height:190%;
+ background:var(--pa-hedge) var(--pa-decal) center / 100% auto;
+ clip-path:polygon(0 5%,96% 1%,100% 59%,95% 85%,88% 73%,76% 93%,65% 80%,57% 96%,43% 79%,34% 100%,19% 73%,7% 96%,1% 72%);
+ box-shadow:inset 0 -2px 2px #29311393
+}
+.pa-rive .pa-lierre{width:37%;height:135%;left:var(--pa-decal);max-width:calc(100% - var(--pa-decal))}
+.pa-rive .pa-fleurs{
+ width:45%;height:115%;left:27%;top:0;
+ background:radial-gradient(circle,#cd5556 0 14%,transparent 21%) 0 1px / 21% 100%,var(--pa-hedge) var(--pa-decal) 60% / 100% auto
+}
+#grid .pa-vitre{
+ --pa-masque:linear-gradient(black 13%,rgba(0,0,0,var(--pa-jour)) 13%);
+ -webkit-mask-image:var(--pa-masque);mask-image:var(--pa-masque)
+}
+.pa-seuil,.pa-lanterne{position:absolute;display:block}
+.pa-seuil{
+ left:22%;width:56%;height:5%;top:1%;
+ background:linear-gradient(90deg,#544632 0 4%,#98aca4 5% 47%,#32241a 48% 52%,#98aca4 53% 95%,#55432a 96%);
+ box-shadow:0 1px 2px #281c13aa
+}
+.pa-seuil:after,.pa-lanterne:after{
+ content:'';position:absolute;pointer-events:none;opacity:var(--pa-eclat)
+}
+.pa-seuil:after{
+ top:26%;left:-24%;width:148%;height:900%;
+ background:radial-gradient(ellipse 52% 96% at 50% 0%,#ffe8a6c4 0%,#ffb85b44 52%,transparent 100%)
+}
+.pa-lanterne{
+ top:1%;width:18%;left:41%;aspect-ratio:1;
+ background:var(--pa-lanterne) 50% 0 / contain no-repeat;
+ filter:drop-shadow(1px 1px 1px #261406b8)
+}
+.pa-lanterne:after{
+ inset:10% -15% -22%;border-radius:50%;
+ background:radial-gradient(circle,#fff6c1 0 8%,#ffc855a1 24%,#ffaf471c 56%,transparent 70%)
+}
+.pa-balcon-lampe{filter:sepia(.22) saturate(1.3) drop-shadow(0 1px 1px #392308)}
+.pa-cour-lampe{filter:grayscale(.45) contrast(1.36) drop-shadow(0 1px 1px #251807)}
+.pa-jardin-lampe{filter:hue-rotate(15deg) drop-shadow(0 1px 1px #261406)}
+:root{
+ --pa-citron:url("../images/exterieurs/citron.webp");
+ --pa-fer:url("../images/exterieurs/fer.webp");
+ --pa-geranium:url("../images/exterieurs/geranium.webp");
+ --pa-grass:url("../images/exterieurs/grass.webp");
+ --pa-hedge:url("../images/exterieurs/hedge.webp");
+ --pa-hortensia:url("../images/exterieurs/hortensia.webp");
+ --pa-jonc:url("../images/exterieurs/jonc.webp");
+ --pa-lanterne:url("../images/exterieurs/lanterne.webp");
+ --pa-laurier:url("../images/exterieurs/laurier.webp");
+ --pa-lime:url("../images/exterieurs/lime.webp");
+ --pa-osier:url("../images/exterieurs/osier.webp");
+ --pa-rayures:url("../images/exterieurs/rayures.webp");
+ --pa-service:url("../images/exterieurs/service.webp");
+ --pa-stones:url("../images/exterieurs/stones.webp");
+ --pa-table:url("../images/exterieurs/table.webp");
+ --pa-tresse:url("../images/exterieurs/tresse.webp");
+}
+.pa-img-citron{--pa-fabric:var(--pa-citron)}
+.pa-img-fer{--pa-fabric:var(--pa-fer)}
+.pa-img-geranium{--pa-fabric:var(--pa-geranium)}
+.pa-img-grass{--pa-fabric:var(--pa-grass)}
+.pa-img-hedge{--pa-fabric:var(--pa-hedge)}
+.pa-img-hortensia{--pa-fabric:var(--pa-hortensia)}
+.pa-img-jonc{--pa-fabric:var(--pa-jonc)}
+.pa-img-lanterne{--pa-fabric:var(--pa-lanterne)}
+.pa-img-laurier{--pa-fabric:var(--pa-laurier)}
+.pa-img-lime{--pa-fabric:var(--pa-lime)}
+.pa-img-osier{--pa-fabric:var(--pa-osier)}
+.pa-img-rayures{--pa-fabric:var(--pa-rayures)}
+.pa-img-service{--pa-fabric:var(--pa-service)}
+.pa-img-stones{--pa-fabric:var(--pa-stones)}
+.pa-img-table{--pa-fabric:var(--pa-table)}
+.pa-img-tresse{--pa-fabric:var(--pa-tresse)}
