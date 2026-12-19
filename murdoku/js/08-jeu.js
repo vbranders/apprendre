@@ -285,6 +285,7 @@ function boardMarkup(){
   html+='<span class="label" aria-hidden="true" style="top:'+100*Math.floor(start/N)/N+'%;left:'+100*centre/N+'%">'+roomLabel(start)+'</span>'
  }
  grid.innerHTML=html
+ PleinAir.ciel(g,grid)
 // Éclairage adapté à l'architecture et au mobilier
 
 for(const m of new Set(rooms)){

@@ -178,7 +178,7 @@ const PleinAir=(()=>{
     return '<svg class="pa-usure" viewBox="0 0 100 100" aria-hidden="true" style="transform:rotate('+90*(k%4)+'deg)">'+motif+'</svg>'
   }
   function bandeau(cls,d){
-    return '<span class="pa-axe" style="--pa-a:'+d*90+'deg"><span class="'+cls+'"></span></span>'
+    return '<span class="pa-axe'+(d===0?' pa-sud':'')+'" style="--pa-a:'+d*90+'deg"><span class="'+cls+'"></span></span>'
   }
   function lumieres(p,x,n){
     const col=x%n,row=Math.floor(x/n)
@@ -244,5 +244,339 @@ const PleinAir=(()=>{
       }
     }
   }
-  return {noms,situer,recits,texte,legende,plan}
+  function ciel(g,grid){
+    const choix=exterieur(g)
+    CielOuvert.installer(g,grid,choix?preparer(g):null,choix)
+  }
+  return {ciel,noms,situer,recits,texte,legende,plan}
+})()
+
+/* Le Carnet des mystères · Le ciel à travers les arbres.
+   Les calques sont dessinés une seule fois par plan. Le CSS se charge du fondu.
+   Une case vaut 100 unités, même quand la fenêtre change de taille. */
+const CielOuvert=(()=>{
+  'use strict'
+  const cache=new WeakMap()
+  const bord=13
+  const heures={
+    day:     {ombre:'#c2d9cf',soleil:'#ffffbc',arbre:.40,rayon:.14,lampe:0},
+    dawn:    {ombre:'#8499d7',soleil:'#ff8786',arbre:.27,rayon:.54,lampe:.04},
+    evening: {ombre:'#915978',soleil:'#ff8419',arbre:.38,rayon:.59,lampe:.43},
+    night:   {ombre:'#374f8b',soleil:'#65b8ff',arbre:.25,rayon:.36,lampe:1}
+  }
+  function contour(plan,n){
+    // Le filet en or suit les côtés du bâtiment. Les ouvertures peuvent être disjointes.
+    const points=[]
+    for(let d=0;d<4;d++){
+      const point=(k,r)=>{
+        const u=(k*100/n)+'%',v=((n-k)*100/n)+'%'
+        const a=r?'-26px':'0%',b=r?'calc(100% + 26px)':'100%'
+        return [u+' '+a,b+' '+u,v+' '+b,a+' '+v][d]
+      }
+      const ouvert=k=>plan.bords[[k,k*n+n-1,n*n-1-k,(n-k-1)*n][d]]?.includes(d)
+      for(let k=0;k<n;k++){
+        if(k===0&&!ouvert(k)){
+          const a='-26px',b='calc(100% + 26px)'
+          points.push([a+' '+a,b+' '+a,b+' '+b,a+' '+b][d])
+        }
+        points.push(point(k,!ouvert(k)),point(k+1,!ouvert(k)))
+      }
+    }
+    return 'polygon('+points.join(',')+')'
+  }
+  function dedans(p,n){
+    // Le voile de l'aube à l'intérieur ne se cumule pas avec celui du ciel.
+    const a=['0% 0%','100% 0%','100% 100%','0% 100%','0% 0%']
+    for(const x of p.cases){
+      const u=x%n,v=Math.floor(x/n)
+      for(const [i,j] of [[0,0],[1,0],[1,1],[0,1],[0,0]])a.push((u+i)*100/n+'% '+(v+j)*100/n+'%')
+      a.push('0% 0%')
+    }
+    return 'polygon(evenodd,'+a.join(',')+')'
+  }
+  function site(g,p,type){
+    const {n}=g.map
+    const cases=p.cases.map(x=>[100*(x%n),100*Math.floor(x/n)])
+    const xs=cases.map(a=>a[0]),ys=cases.map(a=>a[1])
+    const x=Math.min(...xs),y=Math.min(...ys)
+    const w=100+Math.max(...xs)-x,h=100+Math.max(...ys)-y
+    const rives=p.bords.flatMap((ds,x)=>ds.map(d=>({d,x})))
+    return {n,x,y,w,h,cases,rives,type,p,g}
+  }
+  function toile(s,classe){
+    const c=document.createElement('canvas'),{x,y,w,h,n}=s
+    c.className='pa-toile '+classe
+    c.setAttribute('aria-hidden','true')
+    const definition=Math.min(1.44,720/(Math.max(w,h)+2*bord))
+    c.width=Math.round((w+2*bord)*definition)
+    c.height=Math.round((h+2*bord)*definition)
+    c.style.cssText='left:'+(x-bord)/n+'%;top:'+(y-bord)/n+'%;width:'+(w+2*bord)/n+'%;height:'+(h+2*bord)/n+'%'
+    const ctx=c.getContext('2d')
+    ctx.scale(c.width/(w+2*bord),c.height/(h+2*bord))
+    ctx.translate(bord-x,bord-y)
+    return ctx
+  }
+  function orienter(c,s,{x,d}){
+    c.translate(100*(x%s.n)+50,100*Math.floor(x/s.n)+50)
+    c.rotate(d*Math.PI/2)
+    c.translate(-50,-50)
+  }
+  function decoupe(c,s){
+    c.beginPath()
+    for(const [x,y] of s.cases)c.rect(x,y,100,100)
+    for(const a of s.rives){
+      const x=a.x%s.n*100,y=Math.floor(a.x/s.n)*100
+      const largeur=s.type==='balcon'?6:8
+      if(a.d===0)c.rect(x,y-largeur,100,largeur+1)
+      if(a.d===1)c.rect(x+99,y,largeur+1,100)
+      if(a.d===2)c.rect(x,y+99,100,largeur+1)
+      if(a.d===3)c.rect(x-largeur,y,largeur+1,100)
+    }
+    c.clip()
+  }
+  function ellipse(c,x,y,rx,ry,r,couleur){
+    c.fillStyle=couleur
+    c.beginPath();c.ellipse(x,y,rx,ry,r,0,Math.PI*2);c.fill()
+  }
+  function halo(c,x,y,rx,ry,teintes){
+    c.save();c.translate(x,y);c.scale(1,ry/rx)
+    const gr=c.createRadialGradient(0,0,0,0,0,rx)
+    for(const [t,col] of teintes)gr.addColorStop(t,col)
+    c.fillStyle=gr;c.beginPath();c.arc(0,0,rx,0,2*Math.PI);c.fill()
+    c.restore()
+  }
+  function feuille(c,x,y,r,angle,ton){
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(r,r)
+    c.fillStyle=ton
+    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.3,-.48,.46,-.65,1,0)
+    c.bezierCurveTo(.36,.54,-.22,.47,0,0);c.fill()
+    c.restore()
+  }
+  function feuillage(s){
+    const c=toile(s,'pa-feuillage')
+    const jardin=s.type==='jardin', balcon=s.type==='balcon'
+    const tons=['#203827','#42532b','#53662e','#677935','#809347','#9ca957','#b7b551']
+    // Le lierre vient du dehors. Ses feuilles sont bien plus petites que les plantes en pot.
+    function touffe(x,y,rayon,r,fleurs){
+      ellipse(c,x,y+1,rayon*.99,rayon*.66,0,'#1b281dc7')
+      for(let i=0;i<38;i++){
+        const a=r()*Math.PI*2,l=Math.sqrt(r())*rayon
+        const u=x+Math.cos(a)*l,v=y+Math.sin(a)*l*.67
+        const taille=2+r()*3.8,angle=a+r()*1.8-1
+        const k=Math.max(0,Math.min(6,Math.floor(r()*4.6+(y-v)*.25+1)))
+        feuille(c,u+.35,v+1,taille,angle,'#14231fc4')
+        feuille(c,u,v,taille,angle,tons[k])
+        if(i>22)feuille(c,u,v,taille*.64,angle,'#dbe68d46')
+      }
+      if(fleurs)for(let k=0;k<3;k++){
+        const u=x+(r()-.5)*8,v=y+(r()-.5)*6
+        for(let i=0;i<5;i++){
+          const a=i*Math.PI*.4
+          ellipse(c,u+1.15*Math.cos(a),v+1.15*Math.sin(a),1.25,1,a,balcon?'#db7860':'#fff5ce')
+        }
+        ellipse(c,u,v,.89,.89,0,'#c88a25')
+      }
+    }
+    for(const a of s.rives){
+      const r=Enquete.rng(s.g.seed+a.x*1031+a.d*157+471)
+      c.save();orienter(c,s,a)
+      const x=23+r()*53
+      const nb=jardin?9:balcon?3:5
+      const etendue=jardin?85:balcon?23:46
+      const debut=Math.max(7,Math.min(93-etendue,x-etendue/2))
+      for(let j=0;j<nb;j++){
+        const u=debut+etendue*j/(nb-1)
+        touffe(u,2+Math.sin(j*.96)*4+r()*2,5+r()*4+(jardin?2:0),r,j===1||j===6)
+      }
+      // Vrille sans pot, couchée sur la première rangée de pierres.
+      if(!balcon){
+        c.beginPath();c.moveTo(x,4);c.quadraticCurveTo(x+4,18,x+23,21)
+        c.strokeStyle='#555432';c.lineWidth=.85;c.stroke()
+        for(let k=1;k<11;k++){
+          const t=k/11
+          feuille(c,x+t*(8+15*t),4+t*(28-11*t),7-3*t,k%2?-1.03:1.55,tons[1+Math.floor(r()*5)])
+        }
+      }
+      c.restore()
+    }
+    // Une vigne le long du mur distingue aussi les cours sans bord libre.
+    const recoins=s.p.facade.filter(a=>!s.g.map.tiles[a.x]||!s.rives.length)
+    const visites=new Set()
+    for(const a of recoins){
+      if(visites.size>=2||visites.has(a.x))continue
+      const r=Enquete.rng(s.g.seed+561+a.x*631)
+      const voisin=s.p.facade.find(b=>b.x===a.x&&b.d!==a.d)
+      const sens=voisin?(voisin.d===(a.d+1)%4?-1:1):(r()>.5?1:-1)
+      c.save();orienter(c,s,a)
+      if(sens<0){c.translate(100,0);c.scale(-1,1)}
+      for(let j=0;j<4;j++)touffe(8+j*6,7+r()*2,6-j*.45,r,j===2)
+      if(voisin)for(let j=1;j<5;j++)touffe(7+r()*2,8+j*5.7,6-j*.32,r,j===3)
+      c.restore()
+      visites.add(a.x)
+    }
+    return c.canvas
+  }
+  // Ramures projetées. Une silhouette continue pour toute la pièce, jamais un motif par case.
+  function ramure(c,s,heure){
+    const {w,h,x,y}=s,r=Enquete.rng(s.g.seed+3487)
+    const inverse=heure==='evening'
+    c.save()
+    c.translate(x+(inverse?w:0),y+h)
+    c.scale(inverse?-1:1,-1)
+    c.fillStyle=c.strokeStyle='#142343'
+    c.lineCap='round'
+    const taille=Math.min(w,h,325)
+    function branche(u,v,angle,longueur,epaisseur){
+      const du=longueur*Math.cos(angle),dv=longueur*Math.sin(angle)
+      const a=u+du,b=v+dv
+      c.lineWidth=epaisseur
+      c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+du*.62+3,v+dv*.36,a,b);c.stroke()
+      if(epaisseur>1.45){
+        branche(a,b,angle-.48+r()*.24,longueur*(.62+r()*.21),epaisseur*.65)
+        branche(a,b,angle+.23+r()*.43,longueur*(.66+r()*.16),epaisseur*.62)
+      }else{
+        for(let j=0;j<12;j++){
+          const d=r()*Math.PI*2,l=r()*14
+          feuille(c,a+Math.cos(d)*l,b+Math.sin(d)*l,4+r()*8,d,'#142343')
+        }
+      }
+    }
+    branche(-9,taille*.01,.8,taille*.22,5.1)
+    branche(-6,taille*.51,1.15,taille*.15,3.8)
+    branche(w*.92,h+4,4.14,taille*.16,3.6)
+    branche(taille*.47,-15,.52,taille*.18,4.2)
+    c.restore()
+  }
+  function lumiere(s,heure){
+    const profil=heures[heure],{x,y,w,h,p}=s
+    const ombre=toile(s,'pa-ombre pa-'+heure),clair=toile(s,'pa-clair pa-'+heure)
+    const reserves=toile(s,'')
+    const nuit=heure==='night',soir=heure==='evening',matin=heure==='dawn'
+    const rect=[x-bord,y-bord,w+2*bord,h+2*bord]
+    for(const c of [ombre,clair])decoupe(c,s)
+    ombre.fillStyle=profil.ombre;ombre.fillRect(...rect)
+    // Deux passages du soleil, de sens opposé. Une lumière plus rasante le soir.
+    const axe=soir?[x+w,y+h*.94,x,y+h*.06]:[x,y+h*.2,x+w,y+h*.83]
+    const bande=nuit?[[0,.02],[.2,.09],[.32,.57],[.56,.32],[.75,.09],[1,.04]]:
+      soir?[[0,.33],[.14,.86],[.33,.84],[.45,.64],[.49,.15],[.67,.09],[1,.03]]:
+      matin?[[0,.26],[.18,.71],[.38,.69],[.51,.34],[.74,0],[1,.04]]:
+      [[0,.5],[.55,.97],[1,.57]]
+    function pente(c,couleur,force,mode){
+      const gr=c.createLinearGradient(...axe)
+      for(const [t,z] of bande)gr.addColorStop(t,couleur+Math.round(255*force*z).toString(16).padStart(2,'0'))
+      c.save();c.globalCompositeOperation=mode;c.fillStyle=gr;c.fillRect(...rect);c.restore()
+    }
+    pente(ombre,'#000000',nuit ? .31 : soir ? .84 : .74,'destination-out')
+    pente(clair,profil.soleil,profil.rayon,'source-over')
+    if(matin)halo(clair,x+w*.27,y+h*.17,w*.6,h*.64,[[0,'#ffe6a941'],[1,'#ffe8af00']])
+    // Un reflet froid reste dans les coins à l'aube et sous la lune.
+    if(matin)halo(clair,x+w*.84,y+h*.94,w*.87,h*.74,[[0,'#90c8ff6d'],[1,'#789cef00']])
+    if(nuit){
+      halo(clair,x+w*.17,y+h*.89,w*.65,h*.5,[[0,'#72bdfc2e'],[1,'#213d7e00']])
+      halo(clair,x+w*.97,y+h*.48,w*.52,h*.5,[[0,'#92c4ff24'],[1,'#6392cc00']])
+    }
+    if(soir)halo(clair,x,y+h*.81,w*.63,h*.7,[[0,'#a595d42d'],[1,'#736fc900']])
+    // Ombre portée de la façade. Elle tombe uniquement du côté de la cour.
+    for(const a of p.facade){
+      ombre.save();orienter(ombre,s,a)
+      const taille=[soir?44:22,soir?40:19,matin?32:17,matin?43:25][a.d]
+      const gr=ombre.createLinearGradient(0,0,0,taille)
+      gr.addColorStop(0,'#12162c7e');gr.addColorStop(.71,'#13193836');gr.addColorStop(1,'#191a3200')
+      ombre.fillStyle=gr;ombre.fillRect(0,0,100,taille)
+      ombre.restore()
+    }
+    const arbre=reserves
+    ramure(arbre,s,heure)
+    for(const c of [ombre,clair]){
+      c.save()
+      c.filter='blur('+(matin?2:soir?1.3:1.55)+'px)'
+      if(c===clair)c.globalCompositeOperation='destination-out'
+      c.globalAlpha=c===clair ? .78 : profil.arbre
+      c.drawImage(arbre.canvas,...rect);c.restore()
+    }
+    arbre.clearRect(...rect)
+    // Une fenêtre allumée projette deux raies et l'ombre du montant.
+    if(profil.lampe>0){
+      for(const a of p.vitrages){
+        clair.save();orienter(clair,s,a)
+        clair.globalAlpha=profil.lampe
+        halo(clair,50,5,64,96,[[0,'#ffb247ac'],[.47,'#ffa34144'],[1,'#ffc17700']])
+        const gr=clair.createLinearGradient(0,4,0,84)
+        gr.addColorStop(0,'#ffdd8dda');gr.addColorStop(.72,'#ffb55273');gr.addColorStop(1,'#ffbd6500')
+        clair.fillStyle=gr;clair.filter='blur(1.35px)'
+        for(const [u,v] of [[24,48],[52,76]]){
+          const dx=k=>(k-50)*.5+13
+          clair.beginPath();clair.moveTo(u,3);clair.lineTo(v,3)
+          clair.lineTo(v+dx(v),84);clair.lineTo(u+dx(u),84);clair.closePath();clair.fill()
+        }
+        clair.restore()
+      }
+      for(const a of p.lampes){
+        const v=a.d===0?23:12
+        for(const c of [reserves,clair]){
+          c.save();orienter(c,s,a);c.globalAlpha=profil.lampe
+          if(c===reserves){
+            halo(c,50,v,92,115,[[0,'#000000ee'],[.52,'#00000052'],[1,'#00000000']])
+          }else{
+            halo(c,50,v,95,120,[[0,'#fff2abed'],[.21,'#ffb73c94'],[.53,'#fc762339'],[1,'#ff8e1e00']])
+          }
+          c.restore()
+        }
+      }
+    }
+    if(matin||soir){
+      // Liseré de lumière rasante et trouées dans la frondaison.
+      const rayon=clair.createLinearGradient(...axe)
+      for(const [t,col] of (matin?
+        [[0,'#ffe89800'],[.14,'#ffc79412'],[.19,'#ffecb78f'],[.25,'#ffc5724d'],[.41,'#ffab7500']]:
+        [[.22,'#ff950000'],[.31,'#ffb43838'],[.40,'#ffab3756'],[.45,'#ff960000']])){
+        rayon.addColorStop(t,col)
+      }
+      clair.fillStyle=rayon;clair.fillRect(...rect)
+    }
+    // Réserver les détails du mobilier sans faire apparaître de pastille autour.
+    const retirer=(c,masque,force)=>{
+      c.save();c.globalCompositeOperation='destination-out'
+      c.globalAlpha=force
+      c.drawImage(masque.canvas,...rect);c.restore()
+    }
+    if(profil.lampe)retirer(ombre,reserves,1)
+    reserves.clearRect(...rect)
+    for(const [u,v] of s.cases){
+      if(!s.g.map.tiles[v/100*s.n+u/100])continue
+      halo(reserves,u+50,v+50,64,64,[[0,'#000'],[.4,'#000'],[1,'#00000000']])
+    }
+    retirer(ombre,reserves,nuit ? .29 : soir ? .19 : .08)
+    retirer(clair,reserves,nuit ? .29 : .45)
+    return [ombre.canvas,clair.canvas]
+  }
+  function installer(g,grid,p,choix){
+    const cadre=grid.parentElement
+    cadre.classList.remove('pa-ouvert')
+    grid.classList.remove('pa-ciel','pa-rives')
+    if(!choix)return
+    let decor=cache.get(g)
+    if(!decor){
+      const s=site(g,p,choix.type)
+      // Garder le dessin CSS si la mémoire graphique du navigateur est épuisée.
+      try{
+        decor={cadre:s.rives.length?contour(p,s.n):null,masque:dedans(p,s.n),
+          calques:[feuillage(s),...Object.keys(heures).flatMap(h=>lumiere(s,h))]}
+      }catch(erreur){
+        console.warn('Le dessin du ciel est indisponible.',erreur)
+        return
+      }
+      cache.set(g,decor)
+    }
+    if(decor.cadre){
+      cadre.style.setProperty('--pa-cadre',decor.cadre)
+      cadre.classList.add('pa-ouvert')
+    }
+    grid.style.setProperty('--pa-interieur',decor.masque)
+    grid.classList.add('pa-ciel','pa-rives')
+    const index=[...new Set(g.map.rooms)].indexOf(choix.m)
+    grid.querySelectorAll('.label')[index]?.classList.add('pa-etiquette')
+    grid.append(...decor.calques)
+  }
+  return {installer}
 })()

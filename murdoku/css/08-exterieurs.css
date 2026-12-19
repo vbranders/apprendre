@@ -172,3 +172,81 @@
 .pa-img-stones{--pa-fabric:var(--pa-stones)}
 .pa-img-table{--pa-fabric:var(--pa-table)}
 .pa-img-tresse{--pa-fabric:var(--pa-tresse)}
+
+/* Le ciel à travers les arbres. Les portraits et le crayon restent au-dessus.
+   Intensité par heure, de 0 à 1. Par exemple .80 pour atténuer la nuit de 20 %. */
+:root{
+ --pa-dose-matin:.85;
+ --pa-dose-jour:1;
+ --pa-dose-soir:.65;
+ --pa-dose-nuit:.85;
+}
+@property --pa-soir {syntax:'<number>';inherits:true;initial-value:0}
+@property --pa-nuit {syntax:'<number>';inherits:true;initial-value:0}
+#grid.pa-ciel:has(.pa-sol){
+ --pa-soir:0; --pa-nuit:0;
+ transition:--pa-jour var(--pa-duree) ease-in-out,--pa-rosee var(--pa-duree) ease-in-out,
+ --pa-soir var(--pa-duree) ease-in-out,--pa-nuit var(--pa-duree) ease-in-out,
+ --pa-rase var(--pa-duree) ease-in-out,--pa-eclat var(--pa-duree) ease-in-out;
+}
+:root[data-light=night] #grid.pa-ciel {--pa-nuit:1}
+:root[data-light=evening] #grid.pa-ciel {--pa-soir:1}
+#grid.pa-ciel::before{clip-path:var(--pa-interieur)}
+#grid.pa-ciel .cell:has(> .pa-sol)::before{
+ background:none;
+ box-shadow:inset 0 0 0 .76px #241e19b8,inset 0 0 0 1.4px #fff3cc54
+}
+#grid.pa-ciel .cell:has(> .pa-sol)::after{z-index:3}
+#grid.pa-ciel .pa-sol{filter:contrast(1.11) saturate(1.18) brightness(1.1)}
+#grid.pa-ciel .pa-cour{background-image:var(--pa-stones)}
+#grid.pa-ciel .pa-mobilier{
+ filter:drop-shadow(.6px 1.5px 1px #301c10bb)
+ drop-shadow(calc((var(--pa-jour) * 2 + var(--pa-rosee) * 4 - var(--pa-soir) * 6) * 1px) var(--pa-rase) 2px #1e173a8c)
+}
+#grid.pa-ciel .pa-sol~.strip{filter:contrast(1.06) saturate(1.12)}
+.pa-toile{position:absolute;z-index:2;display:block;max-width:none;user-select:none;pointer-events:none}
+#grid:not(.pa-rives) .pa-feuillage,
+#grid:not(.pa-ciel) :is(.pa-ombre,.pa-clair){display:none}
+.pa-toile.pa-ombre{mix-blend-mode:multiply}
+.pa-toile.pa-clair{mix-blend-mode:screen}
+.pa-toile.pa-day{opacity:calc(var(--pa-jour) * var(--pa-dose-jour))}
+.pa-toile.pa-dawn{opacity:calc(var(--pa-rosee) * var(--pa-dose-matin))}
+.pa-toile.pa-evening{opacity:calc(var(--pa-soir) * var(--pa-dose-soir))}
+.pa-toile.pa-night{opacity:calc(var(--pa-nuit) * var(--pa-dose-nuit))}
+#grid.pa-rives .label.pa-etiquette{
+ background:linear-gradient(#415d4b,#203e35);
+ border-color:#eed098;box-shadow:0 0 0 1px #132f28,0 2px 4px #1c271c80
+}
+/* Seule la moulure est découpée. Les angles habités gardent leur arrondi. */
+#board.pa-ouvert{border-color:transparent;box-shadow:none}
+#board.pa-ouvert::before{
+ content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ box-shadow:0 0 0 5px #34231d,0 0 0 6px #bc9155,0 0 0 8px #553820,
+   0 0 0 9px #b58d50,0 0 0 11px #49311d,0 7px 17px 5px #44241450;
+ clip-path:var(--pa-cadre)
+}
+#game[data-gsm] #board.pa-ouvert::before{
+ box-shadow:0 0 0 3px #34231d,0 0 0 4px #bc9155,0 0 0 6px #553820,
+   0 0 0 7px #b58d50,0 0 0 9px #49311d,0 4px 11px 3px #44241450
+}
+#grid.pa-rives .pa-rive{
+ top:-8%;height:14%;
+ box-shadow:0 2px 2px #231d1694,0 -1px 1px #241e1b9c
+}
+#grid.pa-rives .pa-balustre{height:12%;top:-6%}
+#grid.pa-rives .pa-pilier{width:15%;left:-6%;top:-3%}
+#grid.pa-rives .pa-pilier.pa-fin{left:auto;right:-6%}
+#grid.pa-rives .pa-rive>i:not(.pa-pilier){display:none}
+#grid.pa-ciel .pa-axe:has(.pa-lanterne){z-index:3}
+#grid.pa-ciel .pa-lanterne{
+ width:20%;left:40%;top:2%;filter:drop-shadow(1px 2px 1px #221600aa)
+}
+#grid.pa-ciel .pa-sud .pa-lanterne{top:max(13%,10px)}
+#grid.pa-ciel .pa-sud .pa-lanterne::before{
+ content:'';position:absolute;top:-62%;height:69%;left:44%;width:12%;
+ background:linear-gradient(to right,#482819,#e8ba72,#65472c);z-index:-1
+}
+#grid.pa-ciel .pa-lanterne::after{
+ inset:6% -33% -35%;background:radial-gradient(circle,#fffbd6 0 9%,#ffe490cf 19%,#ffb34057 33%,transparent 68%)
+}
+#grid.pa-ciel .pa-seuil::after{top:10%;left:6%;width:88%;height:115%;background:#ffde9e}
