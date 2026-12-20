@@ -141,6 +141,62 @@ function transitionLumiere(attendreImage=false){
     lancer()
   }
 }
+let planPret = null
+
+function actualiserPlan(){
+  planPret = null
+
+  if(!data.intro) return draw()
+
+  const affaire = g
+
+  function preparer(){
+    if(!data.intro || pending || g !== affaire || planPret === g) return
+
+    // Construction du jeu pendant le récit
+    draw()
+    planPret = g
+
+    prechargerImages()
+  }
+
+  if(window.requestIdleCallback){
+    window.requestIdleCallback(preparer, {timeout:600})
+  }else{
+    setTimeout(preparer, 80)
+  }
+}
+
+function prechargerImages(){
+  const images = new Map()
+
+  // Portraits, mobilier et illustrations
+  for(const img of $('game').querySelectorAll('img[src]')){
+    images.set(img.src, img)
+  }
+
+  // Sols, tapis, fenêtres et décors extérieurs
+  const decors = '.planks,.window,.runner .first,.pa-image,.pa-rive,.pa-rive i,.pa-lanterne,.pa-table'
+
+  for(const el of $('grid').querySelectorAll(decors)){
+    const fond = el.matches('.pa-table')
+      ? getComputedStyle(el, '::before').borderImageSource
+      : getComputedStyle(el).backgroundImage
+
+    for(const [,src] of fond.matchAll(/url\("([^"]+)"\)/g)){
+      if(images.has(src)) continue
+
+      const img = new Image()
+      img.src = src
+      images.set(src, img)
+    }
+  }
+
+  // Décodage anticipé des images
+  for(const img of images.values()){
+    img.decode?.().catch(()=>{})
+  }
+}
 function showCase(replay=false){
  $('rubber').hidden=true
  rubMenu(false)
@@ -170,7 +226,7 @@ function showCase(replay=false){
  if(flow)historyTimer=setTimeout(complete,narr.paras.join('').length*18+800)
  $('arrival').hidden=!data.intro;$('game').hidden=data.intro
  document.documentElement.classList.toggle('big',!!data.big)
- if(!data.intro)draw()
+ actualiserPlan()
  transitionLumiere(data.intro)
  window.scrollTo(0,0)
  if(data.intro)$('arrival').scrollIntoView?.({block:'start'})
@@ -190,8 +246,9 @@ $('arrival').onclick=()=>{
   data.intro=false
   $('arrival').hidden=true
   $('game').hidden=false
-
-  draw()
+  
+  if(planPret === g) save()
+  else draw()
 
   // Nouvelle transition à l'entrée dans le bâtiment
   transitionLumiere()
@@ -578,6 +635,7 @@ if(mode!=='erase')rubMenu(false)
  $('letter').innerHTML='<h2>'+story.title+'</h2>'+paragraphs(story.paras,'letter')+'<p class="gloss">Une personne par ligne et par colonne, victime comprise. « À côté » signifie sur une case voisine par un côté, dans la même pièce, jamais en diagonale.</p>'
  refreshLines()
  say(advice(),true)
+ if(data.intro)return
  if(focus&&$(focus))$(focus).focus({preventScroll:true})
  save()
 }
@@ -1202,7 +1260,7 @@ $('settings').onclick=()=>{
  ajouterLumiere()
  for(const [k] of options){
   $(k).checked=data[k]
-  $(k).onchange=e=>{data[k]=e.target.checked;document.documentElement.classList.toggle('big',!!data.big);if(k==='autoCross')p.skips=[];if(data.fast)complete();if(!data.intro)draw();save()}
+  $(k).onchange=e=>{data[k]=e.target.checked;document.documentElement.classList.toggle('big',!!data.big);if(k==='autoCross')p.skips=[];if(data.fast)complete();actualiserPlan();save()}
  }
 }
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)
