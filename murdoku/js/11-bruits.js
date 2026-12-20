@@ -1,8 +1,8 @@
 
 ;(() => {
-const VOLUME = 1.40   // Volume relatif au disque
-const CHANCE = 0.10   // Une chance sur cinq par placement pertinent
-const DELAI = 20      // Secondes entre deux gestes
+const VOLUME = 2.40   // Volume relatif au disque
+const CHANCE = .5   // Une chance sur cinq par placement pertinent
+const DELAI = 5      // Secondes entre deux gestes
 // Cinq gestes, synthétisés à la demande sans piste sonore supplémentaire.
 function jouerDetail(ctx,type,volume,position) {
   const t=ctx.currentTime+.018
@@ -292,7 +292,7 @@ function maj(){
 
     const choix=effets(x).filter(t=>
       !precedents.includes(t) &&
-      instant-(historique.get(t)??-Infinity)>=60
+      instant-(historique.get(t)??-Infinity)>=15
     )
 
     if(!choix.length || Math.random()>=CHANCE){
