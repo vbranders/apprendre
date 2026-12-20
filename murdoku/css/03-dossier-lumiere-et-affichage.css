@@ -670,7 +670,7 @@ body::before{
   width:calc(2 * var(--rayon,100px));
   aspect-ratio:1;
   border-radius:50%;
-  z-index:20;
+  z-index:14; /* 20 pour tout couvrir, 14 pour être sous l'interrogatoire*/
   pointer-events:none;
   opacity:0;
   filter:opacity(var(--torche-intensite,0));
@@ -709,10 +709,10 @@ body::before{
   mask-image:var(--eclaircie);
   transition:--puissance-marge .45s ease;
 }
-#game aside.eclaire::before {
+/*#game aside.eclaire::before {
   --puissance-marge:var(--torche-intensite,0);
   transition-duration:.23s;
-}
+}*/ /* Pour éclairage des bords du carnet */
 body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
 @media(prefers-reduced-motion:reduce) {
   #faisceauJeu, #game aside::before { transition:none }

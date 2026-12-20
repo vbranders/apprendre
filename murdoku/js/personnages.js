@@ -45,14 +45,15 @@ const Personnages = (() => {
     { id: 35, nom: 'Françoise', genre: 'F', couleur: '#187813', image: '35-portrait.webp' },
     { id: 36, nom: 'Louis', genre: 'M', couleur: '#63340F', image: '36-portrait.webp' },
     { id: 37, nom: 'Ellie', genre: 'F', couleur: '#8237BC', image: '37-portrait.webp' },
-    { id: 38, nom: 'Vincent', genre: 'M', couleur: '#8A6200', image: '38-portrait.webp' },
+    { id: 38, nom: 'Vincent', genre: 'M', couleur: '#1C1917', image: '38-portrait.webp' },
     { id: 39, nom: 'Pascale', genre: 'F', couleur: '#374055', image: '39-portrait.webp' },
     { id: 40, nom: 'Hestia', genre: 'F', couleur: '#BD0C80', image: '40-portrait.webp' },
     { id: 41, nom: 'Marius', genre: 'M', couleur: '#C21512', image: '41-portrait.webp' },
     { id: 42, nom: 'Gabin', genre: 'M', couleur: '#184FCA', image: '42-portrait.webp' },
     { id: 43, nom: 'Manu', genre: 'M', couleur: '#530E59', image: '43-portrait.webp' },
     { id: 44, nom: 'Oscar', genre: 'M', couleur: '#647000', image: '44-portrait.webp' },
-    { id: 45, nom: 'Lucien', genre: 'M', couleur: '#AE4900', image: '45-portrait.webp' }
+    { id: 45, nom: 'Lucien', genre: 'M', couleur: '#AE4900', image: '45-portrait.webp' },
+    { id: 46, nom: 'Elphias', genre: 'M', couleur: '#416B83', image: '46-portrait.webp' }
 
   ]
 
