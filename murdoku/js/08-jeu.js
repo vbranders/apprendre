@@ -557,7 +557,7 @@ function advice(){
 function draw(){
  const focus=document.activeElement?.id
  if(selected==null||mode!=='draft')movingFrom=null
- if(mode!=='erase'){rubMenu(false);$('rubLabel').textContent='Gomme';$('erase').setAttribute('aria-label','Gomme')}
+if(mode!=='erase')rubMenu(false)
  document.documentElement.classList.toggle('big',!!data.big)
  for(const k of modes){pressed($(k),mode===k);$(k).classList.toggle('active',mode===k)}
  $('game').className=mode
@@ -705,16 +705,57 @@ function eraser(only,open=false){
 }
 $('eraseAll').onclick=()=>eraser(false)
 $('eraseInk').onclick=()=>eraser(true)
-$('rubTool').onpointerleave=e=>{if(e.pointerType!=='touch')rubMenu(false)}
-$('rubTool').onfocusout=e=>{if(e.relatedTarget&&!$('rubTool').contains(e.relatedTarget))rubMenu(false)}
-window.addEventListener('pointerdown',e=>{
- if(!$('rubMenu').hidden&&!$('rubTool').contains(e.target))rubMenu(false)
+
+let rubPointer=null
+
+// Afficher les choix dès l'appui
+$('erase').onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ rubPointer=e.pointerId
+ rubMenu(true)
+}
+
+// Valider le choix au relâchement
+window.addEventListener('pointerup',e=>{
+ if(e.pointerId!==rubPointer)return
+ rubPointer=null
+
+ const cible=document.elementFromPoint(e.clientX,e.clientY)
+
+ if(cible?.closest('#eraseInk'))eraser(true)
+ else if(cible?.closest('#eraseAll'))eraser(false)
+ else if(cible?.closest('#erase'))eraser(inkOnly)
+ else rubMenu(false)
 },true)
-for(const k of modes)$(k).onclick=()=>{
- if(k==='erase'&&$('rubMenu').hidden)return eraser(false,true)
+
+// Annuler en cas d'interruption
+function cancelRub(){
+ rubPointer=null
+ rubMenu(false)
+}
+
+window.addEventListener('pointercancel',cancelRub)
+window.addEventListener('blur',cancelRub)
+
+$('rubTool').onfocusout=e=>{
+ if(e.relatedTarget&&!$('rubTool').contains(e.relatedTarget))
+  cancelRub()
+}
+
+window.addEventListener('pointerdown',e=>{
+ if(!$('rubMenu').hidden&&!$('rubTool').contains(e.target))
+  cancelRub()
+},true)
+
+for(const k of ['pencil','cross'])$(k).onclick=()=>{
  selected=null
  mode=mode===k?placement:k
  draw()
+}
+
+// Gomme : clic clavier uniquement
+$('erase').onclick=e=>{
+ if(e.detail===0)rubMenu($('rubMenu').hidden)
 }
 for(const k of views)$(k+'Tab').onclick=()=>{if(data.view!==k)$('paperScroll').scrollTop=0;data.view=k;if(k==='note'&&['pencil','erase'].includes(mode))usePlacement();draw();if(k==='note')$('notes').focus()}
 $('undo').onclick=()=>historyStep(past,future);$('redo').onclick=()=>historyStep(future,past)
