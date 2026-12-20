@@ -613,7 +613,7 @@ function advice(){
 }
 function draw(){
  const focus=document.activeElement?.id
- if(selected==null||mode!=='draft')movingFrom=null
+ if(mode!=='draft'||!p.draft[movingFrom]?.includes(selected))movingFrom=null
 if(mode!=='erase')rubMenu(false)
  document.documentElement.classList.toggle('big',!!data.big)
  for(const k of modes){pressed($(k),mode===k);$(k).classList.toggle('active',mode===k)}
@@ -663,7 +663,7 @@ function forgetDraft(x,i){
  else delete p.draft[x]
  delete p.pins[x]
 }
-function setPiece(i,pos,kind=mode,from=null,byDrag=false){
+function setPiece(i,pos,kind=mode,from=null,byDrag=false,keepSelection=false){
  const {x,u,v}=pos
  if(!E.free(item(x)))return say('Ce meuble occupe la case. Choisissez le sol, un fauteuil ou un tapis.')
  if(kind==='draft'){
@@ -688,26 +688,26 @@ function setPiece(i,pos,kind=mode,from=null,byDrag=false){
   for(const key of Object.keys(p.draft))if(p.draft[key].includes(i))forgetDraft(key,i)
   p.board[x]={id:i,u,v}
   p.skips=[];delete p.draft[x];delete p.pins[x]
-  selected=null;p.done=false
+  if(!keepSelection)selected=null;p.done=false
  }
- usePlacement()
+ if(!keepSelection)usePlacement()
  p.cross=p.cross.filter(j=>j!==x)
  draw()
 }
-function takeOff(d){
+function takeOff(d,keepSelection=false){
  if(d.from==null)return
  remember()
  if(d.kind==='draft')forgetDraft(d.from,d.id)
  else{delete p.board[d.from];p.skips=[];p.done=false}
- selected=null;draw()
+ if(!keepSelection)selected=null;draw()
  say(d.kind==='draft'?'Brouillon retiré.':nameOf(d.id)+' est de retour à l’interrogatoire.')
 }
 function editPiece(d,action){
  const {from:x,id:i}=d
- if(action==='remove')return takeOff(d)
+ if(action==='remove')return takeOff(d,d.kind==='draft')
  if(d.kind==='draft'){
   const list=p.draft[x],spot=Gestures.portraits(list.length,p.pins[x])[list.indexOf(i)]
-  return setPiece(i,{x,u:spot.x,v:spot.y},'pen')
+  return setPiece(i,{x,u:spot.x,v:spot.y},'pen',null,false,true)
  }
  const {u,v}=p.board[x]
  remember()
