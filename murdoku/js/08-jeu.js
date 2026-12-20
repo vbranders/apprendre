@@ -755,6 +755,12 @@ function rubMenu(open){
  $('erase').setAttribute('aria-expanded',String(open))
 }
 function eraser(only,open=false){
+  if(mode==='erase' && inkOnly===only){
+   rubMenu(false)
+   usePlacement()
+   draw()
+   return
+  }
  mode='erase';selected=null;inkOnly=only
  pressed($('eraseAll'),!only);pressed($('eraseInk'),only)
  $('rubLabel').textContent=only?'Traits':'Gomme'
