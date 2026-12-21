@@ -93,7 +93,7 @@ html.vue-jeu #game[data-gsm] aside {
   grid-area:carnet;
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) auto auto;
+  grid-template-rows:minmax(0,1fr) auto;
   min-width:0;
   min-height:0;
   padding:0 6px;
@@ -191,35 +191,6 @@ html.vue-jeu #game[data-gsm] aside {
 #game[data-gsm] :is(#letter,#people.fiches) .halves button:active { background:#204d4022 }
 @media(hover:none) {
   #game[data-gsm] .halves button:hover:not(:focus-visible) { outline:none }
-}
-
-/* Onglets puis trois actions dans la même rangée. */
-#game[data-gsm] .tabs, #game[data-gsm] aside footer {
-  display:grid;
-  grid-template-columns:1fr 1.28fr 1.1fr;
-  gap:3px;
-  padding:0;
-  margin:0;
-  border-top:1px solid var(--line);
-  border-bottom:0;
-}
-#game[data-gsm] .tabs { grid-row:2 }
-#game[data-gsm] aside footer { grid-row:3; padding:4px 0 }
-#game[data-gsm] aside footer .guide { display:contents }
-#game[data-gsm] aside footer .north, #game[data-gsm] :is(.tabs,footer) i { display:none }
-#game[data-gsm] aside :is(.tabs,footer) button {
-  min-width:0;
-  min-height:44px;
-  padding:3px 1px;
-  font-size:.91rem;
-  line-height:1.13;
-  white-space:normal;
-  overflow-wrap:normal;
-  gap:0;
-}
-#game[data-gsm] .tabs button[aria-pressed=true] {
-  background:#204d400b;
-  border-bottom:3px solid var(--green);
 }
 
 /* En paysage, le plan prend toute la hauteur à gauche. */
@@ -339,12 +310,6 @@ html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
   overscroll-behavior-y:none;
 }
 
-/* Deux positions de défilement */
-html.vue-jeu:has(#game[data-gsm]:not([hidden])) header,
-html.vue-jeu #game[data-gsm] {
-  scroll-snap-align:start;
-}
-
 /* Protection de la barre d'état */
 html.vue-jeu:has(#game[data-gsm]:not([hidden])) header {
   padding-top:env(safe-area-inset-top,0px);
@@ -397,4 +362,87 @@ html.vue-jeu #game[data-gsm] {
   user-select:none;
   -webkit-user-select:none;
   -webkit-touch-callout:none;
+}
+/* Menu, jeu plein écran, puis deux rangées sous le carnet.
+   Sur téléphone, le conteneur de défilement est body. Ailleurs c'est la page. */
+html.vue-jeu:has(#game:not([hidden],[data-gsm])) {
+  scroll-snap-type:y mandatory;
+  overscroll-behavior-y:none;
+}
+html.vue-jeu:has(#game:not([hidden])) header,
+html.vue-jeu #game:not([hidden]) {
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+}
+html.vue-jeu #game:not([hidden]) aside {
+  position:relative;
+  grid-template-rows:minmax(0,1fr);
+}
+html.vue-jeu #game:not([hidden]) #paperScroll {
+  grid-row:1;
+  min-height:0;
+}
+/* Hors du flux, pour garder la hauteur et le défilement du carnet intacts. */
+#verifierCarnet { display:none }
+html.vue-jeu #game aside > #verifierCarnet:not([hidden]) {
+  display:inline-flex;
+  position:absolute;
+  bottom:6px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:12;
+  width:max-content;
+  max-width:calc(100% - 16px);
+  min-height:44px;
+  padding:6px 17px;
+  border:1px solid #d4bb88;
+  border-radius:10px;
+  box-shadow:0 2px 6px #38291542;
+  font-size:1rem;
+}
+#commandesJeu { display:none }
+html.vue-jeu #game:not([hidden]) + #commandesJeu {
+  --bord-commandes:max(4px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  display:block;
+  position:relative;
+  z-index:21;
+  width:min(660px,100% - 2 * var(--bord-commandes));
+  margin:0 auto;
+  padding:0 clamp(4px,1vw,12px) calc(6px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,#fffdf5,#f7efdc);
+  border:1px solid #b8ac95;
+  border-radius:11px 11px 0 0;
+  scroll-snap-align:end;
+  scroll-snap-stop:always;
+  overflow-anchor:none;
+}
+#commandesJeu :is(.tabs,footer) {
+  display:grid;
+  grid-template-columns:1fr 1.28fr 1.1fr;
+  gap:4px;
+  padding:0;
+  margin:0;
+  border:0;
+}
+#commandesJeu .tabs {
+  border-bottom:1px solid var(--line);
+  margin-bottom:5px;
+}
+#commandesJeu .tabs button[aria-pressed=true] {
+  background:#204d400b;
+  border-bottom:3px solid var(--green);
+}
+#commandesJeu footer .guide {display:contents}
+#commandesJeu .north {display:none}
+#commandesJeu button {
+  min-width:0;
+  min-height:44px;
+  padding:4px 2px;
+  font-size:1rem;
+  line-height:1.15;
+  white-space:normal;
+}
+@media (max-width:540px), (max-height:575px){
+  #commandesJeu button {font-size:.91rem;gap:0}
+  #commandesJeu i {display:none}
 }

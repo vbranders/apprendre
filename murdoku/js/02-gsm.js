@@ -1,35 +1,98 @@
-
+/* Trois positions en vue centrée. Le carnet garde son défilement propre. */
 document.addEventListener('DOMContentLoaded',()=>{
+  const page=document.documentElement
   const jeu=document.getElementById('game')
-  const guide=jeu?.querySelector('.left .guide')
-  const pied=jeu?.querySelector('aside footer')
-  const onglets=jeu?.querySelector('aside .tabs')
+  const guide=jeu.querySelector('.left .guide')
+  const carnet=jeu.querySelector('aside')
+  const onglets=carnet.querySelector('.tabs')
+  const pied=carnet.querySelector('footer')
   const volet=document.getElementById('paperScroll')
-  if(!guide || !pied || !onglets || !volet)return
+  const verifier=document.getElementById('check')
   const telephone=matchMedia('(max-width:699px), (max-width:1024px) and (max-height:575px) and (orientation:landscape)')
+  const paysage=matchMedia('(orientation:landscape)')
   const origine=document.createComment('Emplacement de la légende')
   guide.before(origine)
-  function disposer(){
-    const actif=telephone.matches && document.documentElement.classList.contains('vue-jeu')
-    if(actif===jeu.hasAttribute('data-gsm'))return
-    jeu.toggleAttribute('data-gsm',actif)
-    // Déplacer les boutons existants conserve les actions et l’ordre de tabulation.
-    if(actif){
-      volet.after(onglets)
-      pied.prepend(guide)
-    }else{
-      volet.before(onglets)
-      origine.after(guide)
-    }
+  const commandes=document.createElement('section')
+  commandes.id='commandesJeu'
+  commandes.setAttribute('aria-label','Carnet et outils de résolution')
+  jeu.after(commandes)
+
+  // Le choix de lecture appartient au joueur. Les notes ne le remplacent pas.
+  data.lecture??=data.view==='clue'?'clue':'letter'
+  for(const mode of ['letter','clue']){
+    // draw() sauvegarde ensuite le choix avec le reste de la partie.
+    document.getElementById(mode+'Tab').addEventListener('click',()=>{
+      data.lecture=mode
+    },true)
   }
-  // Après rotation, la barre du menu peut avoir changé de hauteur.
-  const paysage=matchMedia('(orientation:landscape) and (min-width:540px)')
+  let affaire
+  function reprendreLecture(){
+    if(affaire===g)return
+    affaire=g
+    if(data.view===data.lecture)return
+    data.view=data.lecture
+    volet.scrollTop=0
+    // Le récit précède le dessin du carnet pour une nouvelle enquête.
+    // Mettre également à jour un dossier déjà ouvert (reprise, échange).
+    if(!jeu.hidden)draw()
+    else save()
+  }
+  new MutationObserver(reprendreLecture).observe(document.getElementById('storyTitle'),{childList:true})
+  reprendreLecture()
+
+  // L'original reste accessible dans les commandes, même avec un plan vide.
+  // Le raccourci est superposé au carnet et déclenche la même vérification.
+  const raccourci=verifier.cloneNode(true)
+  raccourci.id='verifierCarnet'
+  raccourci.type='button'
+  raccourci.hidden=true
+  raccourci.addEventListener('click',()=>verifier.click())
+  carnet.append(raccourci)
+  let enBas=false
+  const centre=()=>page.classList.contains('vue-jeu')
+  function validation(){
+    const complet=Object.keys(p.board).length===g.map.n
+    raccourci.hidden=!centre()||jeu.hidden||enBas||!complet
+    raccourci.disabled=verifier.disabled
+  }
+  // Éviter d'afficher deux fois Vérifier quand on dévoile la dernière ligne.
+  new IntersectionObserver(entrees=>{
+    enBas=entrees[entrees.length-1].intersectionRatio>=.01
+    validation()
+  },{threshold:.01}).observe(verifier)
+  const miseAJour=new MutationObserver(validation)
+  miseAJour.observe(document.getElementById('grid'),{childList:true})
+  miseAJour.observe(verifier,{attributes:true,attributeFilter:['disabled']})
+  miseAJour.observe(jeu,{attributes:true,attributeFilter:['hidden']})
+
+  function disposer(){
+    const actif=centre()
+    jeu.toggleAttribute('data-gsm',actif&&telephone.matches)
+    if(actif){
+      if(pied.parentElement!==commandes){
+        pied.prepend(guide)
+        commandes.append(onglets,pied)
+      }
+    }else if(pied.parentElement===commandes){
+      origine.after(guide)
+      volet.before(onglets)
+      carnet.append(pied)
+      enBas=false
+    }
+    validation()
+  }
+  // Si la navigation au clavier atteint une commande hors écran, dévoiler les deux rangées.
+  commandes.addEventListener('focusin',e=>{
+    if(e.target.matches(':focus-visible')&&commandes.getBoundingClientRect().bottom>innerHeight+1)
+      commandes.scrollIntoView({block:'end',behavior:'instant'})
+  })
   paysage.addEventListener('change',()=>{
-    if(jeu.hidden || !jeu.hasAttribute('data-gsm') || window.scrollY<2)return
-    if(document.activeElement===document.getElementById('notes'))return
+    if(jeu.hidden||!centre()||document.activeElement===document.getElementById('notes'))return
+    const bas=enBas
     requestAnimationFrame(()=>{
-      if(!jeu.hidden && jeu.hasAttribute('data-gsm'))
-        jeu.scrollIntoView({block:'start',behavior:'instant'})
+      if(jeu.hidden||!centre())return
+      if(bas)commandes.scrollIntoView({block:'end',behavior:'instant'})
+      else jeu.scrollIntoView({block:'start',behavior:'instant'})
     })
   })
   telephone.addEventListener('change',disposer)
