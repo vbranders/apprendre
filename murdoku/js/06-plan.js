@@ -176,5 +176,21 @@ const Plan=(()=>{
   }
   return pic(kind==='rug'?'rug0':kind==='table'?'tea':kind)
  }
- return PleinAir.plan({cell,references,sample})
+ // Les deux cases de part et d'autre d'une cloison en dessinent chacune
+ // la moitié. Dans un coude, le quart extérieur est dans la case diagonale.
+ // Examiner chaque jonction une seule fois, depuis sa case en haut à gauche.
+ const plan=PleinAir.plan({cell,references,sample})
+ function avecRaccord(g,x,keys){
+  const rendu=plan.cell(g,x,keys)
+  const {rooms,n}=g.map
+  if(g.place===3||x%n===n-1||x+n>=rooms.length)return rendu
+  const a=rooms[x],b=rooms[x+1],c=rooms[x+n],d=rooms[x+n+1]
+  const nord=a!==b,sud=c!==d,ouest=a!==c,est=b!==d
+  // Un seul segment vertical et un seul horizontal. Ni T, ni croisement.
+  if(nord===sud||ouest===est)return rendu
+  // Même épaisseur CSS que les demi-murs, même à un zoom fractionnaire.
+  const coin='<span aria-hidden="true" class="raccord-mur" style="position:absolute;bottom:0;right:0;width:0;height:0;transform:translate(50%,50%);border:var(--wall) solid #372219;border-radius:50%;pointer-events:none;z-index:3"></span>'
+  return {...rendu,art:rendu.art+coin}
+ }
+ return {...plan,cell:avecRaccord}
 })()
