@@ -4,9 +4,10 @@
    Seul le lieu et son dessin interviennent ici. */
 const PleinAir=(()=>{
   'use strict'
+  // Ces anciens taux servent uniquement à restituer les plans déjà sauvegardés.
+  // Les nouveaux tirages dépendent de frequences dans 04-moteur.js.
   const lieux={
     1:{type:'balcon',nom:'le balcon',chance:.45,remplace:3},
-    3:{type:'jardin',nom:'le jardin',chance:.55,remplace:2},
     4:{type:'cour',nom:'la cour',chance:.40,remplace:2}
   }
   const autorise=new Set(['','chair','plant','table','rug','teaChest'])
@@ -40,6 +41,9 @@ const PleinAir=(()=>{
     return {cases,rive,facade,w:xmax-xmin+1,h:ymax-ymin+1}
   }
   function choisir(g){
+    // Les nouveaux plans connaissent déjà leur extérieur, y compris son absence.
+    if('exterieur' in g.map)return g.map.exterieur
+    // Compatibilité avec les anciens dossiers de l'hôtel et du château.
     const l=lieux[g.place]
     if(!l || alea(g,113)>=l.chance) return null
     const {tiles,rooms}=g.map
@@ -65,6 +69,7 @@ const PleinAir=(()=>{
     return choixParPlan.get(g)
   }
   function noms(g,places){
+    if(g.map.noms)return [places[g.place][0],...g.map.noms]
     const old=places[g.place],a=exterieur(g)
     if(!a)return old
     const list=old.slice(), lieu=lieux[g.place]
@@ -448,6 +453,8 @@ const CielOuvert=(()=>{
     c.restore()
   }
   function lumiere(s,heure){
+    // Aux Serres, la carte de lumière locale remplace entièrement la lune directionnelle.
+    if(heure==='night'&&s.p.reverberes)return []
     const profil=heures[heure],{x,y,w,h,p}=s
     const ombre=toile(s,'pa-ombre pa-'+heure),clair=toile(s,'pa-clair pa-'+heure)
     const reserves=toile(s,'')
@@ -456,9 +463,10 @@ const CielOuvert=(()=>{
     for(const c of [ombre,clair])decoupe(c,s)
     ombre.fillStyle=profil.ombre;ombre.fillRect(...rect)
     // Deux passages du soleil, de sens opposé. Une lumière plus rasante le soir.
-    const axe=soir?[x+w,y+h*.94,x,y+h*.06]:[x,y+h*.2,x+w,y+h*.83]
+    const axe=p.soleil?p.soleil(s.n,heure):soir?[x+w,y+h*.94,x,y+h*.06]:[x,y+h*.2,x+w,y+h*.83]
     const bande=nuit?[[0,.02],[.2,.09],[.32,.57],[.56,.32],[.75,.09],[1,.04]]:
       soir?[[0,.33],[.14,.86],[.33,.84],[.45,.64],[.49,.15],[.67,.09],[1,.03]]:
+      matin&&p.arbres?[[0,.8],[.4,.51],[.72,.23],[1,.08]]:
       matin?[[0,.26],[.18,.71],[.38,.69],[.51,.34],[.74,0],[1,.04]]:
       [[0,.5],[.55,.97],[1,.57]]
     function pente(c,couleur,force,mode){
@@ -467,26 +475,42 @@ const CielOuvert=(()=>{
       c.save();c.globalCompositeOperation=mode;c.fillStyle=gr;c.fillRect(...rect);c.restore()
     }
     pente(ombre,'#000000',nuit ? .31 : soir ? .84 : .74,'destination-out')
-    pente(clair,profil.soleil,profil.rayon,'source-over')
-    if(matin)halo(clair,x+w*.27,y+h*.17,w*.6,h*.64,[[0,'#ffe6a941'],[1,'#ffe8af00']])
+    if(matin&&p.arbres){
+      pente(clair,'#ffb19a',.47,'source-over')
+      const r=Enquete.rng(s.g.seed^45988)
+      for(const [u,v] of s.cases){
+        if(s.g.map.tiles[v/100*s.n+u/100]||p.genre(v/100*s.n+u/100)==='kiosque')continue
+        if(r()<.34)halo(clair,u+50,v+60,108,49,[[0,'#c7e5ff29'],[1,'#bad9ff00']])
+        for(let i=0;i<8;i++)ellipse(clair,u+r()*100,v+r()*100,r()+.25,.56,-.52,'#fffada8a')
+      }
+    }else pente(clair,profil.soleil,profil.rayon,'source-over')
+    if(matin)halo(clair,x+w*(p.soleil ? .73 : .27),y+h*.17,w*.6,h*.64,[[0,'#ffe6a941'],[1,'#ffe8af00']])
     // Un reflet froid reste dans les coins à l'aube et sous la lune.
-    if(matin)halo(clair,x+w*.84,y+h*.94,w*.87,h*.74,[[0,'#90c8ff6d'],[1,'#789cef00']])
+    if(matin)halo(clair,x+w*(p.soleil ? .16 : .84),y+h*.94,w*.87,h*.74,[[0,'#90c8ff6d'],[1,'#789cef00']])
     if(nuit){
       halo(clair,x+w*.17,y+h*.89,w*.65,h*.5,[[0,'#72bdfc2e'],[1,'#213d7e00']])
       halo(clair,x+w*.97,y+h*.48,w*.52,h*.5,[[0,'#92c4ff24'],[1,'#6392cc00']])
     }
-    if(soir)halo(clair,x,y+h*.81,w*.63,h*.7,[[0,'#a595d42d'],[1,'#736fc900']])
+    if(soir)halo(clair,p.soleil?x+w:x,y+h*.81,w*.63,h*.7,[[0,'#a595d42d'],[1,'#736fc900']])
     // Ombre portée de la façade. Elle tombe uniquement du côté de la cour.
     for(const a of p.facade){
       ombre.save();orienter(ombre,s,a)
-      const taille=[soir?44:22,soir?40:19,matin?32:17,matin?43:25][a.d]
+      const taille=p.projeter?16:[soir?44:22,soir?40:19,matin?32:17,matin?43:25][a.d]
       const gr=ombre.createLinearGradient(0,0,0,taille)
       gr.addColorStop(0,'#12162c7e');gr.addColorStop(.71,'#13193836');gr.addColorStop(1,'#191a3200')
       ombre.fillStyle=gr;ombre.fillRect(0,0,100,taille)
       ombre.restore()
     }
     const arbre=reserves
-    ramure(arbre,s,heure)
+    if(p.projeter)p.projeter(arbre,p,heure)
+    else ramure(arbre,s,heure)
+    if(p.arbres){
+      // La canopée qui produit l'ombre reçoit elle-même la lumière.
+      arbre.save();arbre.globalCompositeOperation='destination-out'
+      for(const i of p.arbres)halo(arbre,(i%s.n+.5)*100,(Math.floor(i/s.n)+.5)*100,47,47,[[0,'#000'],[.7,'#000'],[1,'#0000']])
+      for(const a of p.bois||[])if(a.image)halo(arbre,a.u,a.v,a.rayon,a.rayon,[[0,'#000'],[.7,'#000'],[1,'#0000']])
+      arbre.restore()
+    }
     for(const c of [ombre,clair]){
       c.save()
       c.filter='blur('+(matin?2:soir?1.3:1.55)+'px)'
@@ -498,7 +522,7 @@ const CielOuvert=(()=>{
     // Une fenêtre allumée projette deux raies et l'ombre du montant.
     if(profil.lampe>0){
       for(const a of p.vitrages){
-        clair.save();orienter(clair,s,a)
+        clair.save();p.visible?.(clair,p,a,4);orienter(clair,s,a)
         clair.globalAlpha=profil.lampe
         halo(clair,50,5,64,96,[[0,'#ffb247ac'],[.47,'#ffa34144'],[1,'#ffc17700']])
         const gr=clair.createLinearGradient(0,4,0,84)
@@ -514,7 +538,7 @@ const CielOuvert=(()=>{
       for(const a of p.lampes){
         const v=a.d===0?23:12
         for(const c of [reserves,clair]){
-          c.save();orienter(c,s,a);c.globalAlpha=profil.lampe
+          c.save();p.visible?.(c,p,a,v);orienter(c,s,a);c.globalAlpha=profil.lampe
           if(c===reserves){
             halo(c,50,v,92,115,[[0,'#000000ee'],[.52,'#00000052'],[1,'#00000000']])
           }else{
@@ -524,7 +548,7 @@ const CielOuvert=(()=>{
         }
       }
     }
-    if(matin||soir){
+    if((matin&&!p.arbres)||soir){
       // Liseré de lumière rasante et trouées dans la frondaison.
       const rayon=clair.createLinearGradient(...axe)
       for(const [t,col] of (matin?
@@ -560,7 +584,7 @@ const CielOuvert=(()=>{
       const s=site(g,p,choix.type)
       // Garder le dessin CSS si la mémoire graphique du navigateur est épuisée.
       try{
-        decor={cadre:s.rives.length?contour(p,s.n):null,masque:dedans(p,s.n),
+        decor={zone:[s.x-bord,s.y-bord,s.w+2*bord,s.h+2*bord],cadre:s.rives.length?contour(p,s.n):null,masque:dedans(p,s.n),
           calques:[feuillage(s),...Object.keys(heures).flatMap(h=>lumiere(s,h))]}
       }catch(erreur){
         console.warn('Le dessin du ciel est indisponible.',erreur)
@@ -577,6 +601,7 @@ const CielOuvert=(()=>{
     const index=[...new Set(g.map.rooms)].indexOf(choix.m)
     grid.querySelectorAll('.label')[index]?.classList.add('pa-etiquette')
     grid.append(...decor.calques)
+    return {image:decor.calques[0],zone:decor.zone}
   }
   return {installer}
 })()

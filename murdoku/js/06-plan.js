@@ -3,6 +3,25 @@
 const embeddedArt={
 
   ...Personnages.portraits,
+  "malle.webp": "images/mobilier/malle.webp",
+  "coiffeuse.webp": "images/mobilier/coiffeuse.webp",
+  "brouette.webp": "images/mobilier/brouette.webp",
+  "armure.webp": "images/mobilier/armure.webp",
+  "divan.webp": "images/mobilier/divan.webp",
+  "buissons.webp": "images/jardins/buissons.webp",
+  "lavandes.webp": "images/jardins/lavandes.webp",
+  "hortensias.webp": "images/jardins/hortensias.webp",
+  "tulipes.webp": "images/jardins/tulipes.webp",
+  "cadran.webp": "images/jardins/cadran.webp",
+  "erable.webp": "images/jardins/erable.webp",
+  "etabli.webp": "images/jardins/etabli.webp",
+  "fleurs.webp": "images/jardins/fleurs.webp",
+  "fontaine.webp": "images/jardins/fontaine.webp",
+  "gazon.webp": "images/jardins/gazon.webp",
+  "iris.webp": "images/jardins/iris.webp",
+  "magnolia.webp": "images/jardins/magnolia.webp",
+  "pommier.webp": "images/jardins/pommier.webp",
+  "roses.webp": "images/jardins/roses.webp",
   
   "rug0.webp": "images/mobilier/tapis-0.webp",
   "arrivee2.webp": "images/lieux/arrivee-theatre.webp",
@@ -80,9 +99,17 @@ const Plan=(()=>{
   const kinds=new Set()
   for(const list of g.clues)for(const clue of list){
    if(clue.t)kinds.add(clue.t)
-   if(clue.k==='bare'){kinds.add('rug');kinds.add('chair')}
+   if(clue.k==='bare'){kinds.add('divan');kinds.add('rug');kinds.add('path');kinds.add('chair')}
   }
   return kinds
+ }
+ function botanique(g,x){
+  const t=g.map.tiles[x]
+  if(t==='tree'){
+   if(g.map.types[g.map.rooms[x]]==='verger')return 'pommier'
+   return ['erable','magnolia','pommier'][(g.seed+g.map.tiles.slice(0,x).filter(v=>v===t).length)%3]
+  }
+  return {dial:'cadran',fountain:'fontaine',bench:'etabli'}[t]
  }
  function cell(g,x,keys=references(g)){
   const {n,rooms,tiles,rugs,table:area}=g.map,m=rooms[x],t=tiles[x],col=x%n,row=Math.floor(x/n)
@@ -90,7 +117,20 @@ const Plan=(()=>{
   const walls=sides.filter(j=>rooms[adj[j]]!==m),outer=walls.filter(j=>rooms[adj[j]]==null)
   const seed=(Math.imul(x+41,2654435761)^(g.seed+Math.imul(x,131071)))>>>0
   let art=''
-  if(t==='rug'){
+  if(t==='divan'){
+   const a=g.map.divan
+   if(x===a[0]){
+    const horizontal=a[1]===x+1
+    const mur=(k,d)=>adjacent(k,d)!==m
+    function adjacent(k,d){
+     if(!horizontal&&((d===1&&k%n===n-1)||(d===-1&&k%n===0)))return null
+     return rooms[k+d]
+    }
+    const dos=horizontal?-n:1
+    const inverse=a.every(k=>mur(k,-dos))&&!a.every(k=>mur(k,dos))
+    art=span(a,pic('divan','coussins'+(inverse?' retourne':'')))
+   }
+  }else if(t==='path'){art=''}else if(t==='rug'){
    const k=rugs.findIndex(a=>a[0]===x)
    if(k!==-1)art=carpet(rugs[k],k%2)
   }else if(t==='table'&&area){
@@ -98,10 +138,15 @@ const Plan=(()=>{
   }else if(t){
    const variations={plant:'fern',chair:'armchair'}
    const alt=tiles.slice(0,x).filter(k=>k===t).length%2
-   const asset=t==='table'?'tea':(alt&&variations[t])||t
+   const asset=botanique(g,x)||(t==='table'?'tea':(alt&&variations[t])||t)
    const wall=walls.length?walls[0]:0
    const face=wall*90
-   const angle={plant:seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   // Adosser le meuble au mur en privilégiant une case libre devant lui.
+   const dos=walls.find(d=>{
+    const y=adj[(d+2)%4]
+    return rooms[y]===m&&Enquete.free(tiles[y])
+   })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
     pic(asset,'furn')+
     (t==='disc'
@@ -120,6 +165,11 @@ const Plan=(()=>{
   }
  }
  function sample(g,kind){
+  if(kind==='divan')return pic('divan','exemple-divan')
+  if(['tree','bench','fountain','dial'].includes(kind)){
+   const images=new Set(g.map.tiles.flatMap((t,x)=>t===kind?[botanique(g,x)]:[]))
+   return '<span class="pa-exemples">'+[...images].map(i=>pic(i)).join('')+'</span>'
+  }
   if(kind==='table'&&g.map.table){
    const count=g.map.table.length
    return '<span class="sample"><span style="width:'+100/count+'%">'+table(Array.from({length:count},(_,i)=>i),g.seed)+'</span></span>'

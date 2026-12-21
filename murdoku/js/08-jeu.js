@@ -302,12 +302,19 @@ function fresh(){
  if(diff.length)ids=diff
  let id=ids[Math.floor(Math.random()*ids.length)]
  let seed=crypto.getRandomValues(new Uint32Array(1))[0],level=data.level,r=E.rng(seed)
+ // Choisir le plan avant de générer les témoignages. Ailleurs, aucun changement.
+ const lieu=Math.floor(id/10)
+ // Reprendre l’historique des anciennes sauvegardes. Le prologue ne compte pas.
+ const total=data.total||data.n
+ const cycles=Math.max(0,Math.floor((total-data.seen.length)/50))
+ const visites=cycles*10+data.seen.filter(i=>Math.floor(i/10)===lieu).length
+ const parc=E.domaine(level,seed,id,Math.max(0,visites-Number(lieu===0)))
  $('fresh').lastChild.textContent='Préparation…'
  const preview=new Image();preview.src=media('arrivee'+Math.floor(id/10)+'.webp')
  function batch(){
   let candidate
   const t=performance.now()
-  do {candidate=E.tryPlan(level,r)}while(!candidate&&performance.now()-t<25)
+  do {candidate=E.tryPlan(level,r,parc)}while(!candidate&&performance.now()-t<25)
   if(!candidate)return setTimeout(batch,1)
   data.previous={g,play:p,n:data.n,intro:data.intro,view:data.view}
   g=data.g=Recits.casting(
@@ -617,7 +624,9 @@ function draw(){
 if(mode!=='erase')rubMenu(false)
  document.documentElement.classList.toggle('big',!!data.big)
  for(const k of modes){pressed($(k),mode===k);$(k).classList.toggle('active',mode===k)}
+ document.documentElement.classList.toggle('grille-jardin',!!data.grilleJardin)
  $('game').className=mode
+ $('game').classList.toggle('placement-jardin',g.place===3&&selected!=null&&(mode==='draft'||mode==='pen'))
  if(mode!=='erase')$('rubber').hidden=true
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
  for(const k of views)pressed($(k+'Tab'),data.view===k)
@@ -665,7 +674,7 @@ function forgetDraft(x,i){
 }
 function setPiece(i,pos,kind=mode,from=null,byDrag=false,keepSelection=false){
  const {x,u,v}=pos
- if(!E.free(item(x)))return say('Ce meuble occupe la case. Choisissez le sol, un fauteuil ou un tapis.')
+ if(!E.free(item(x)))return say(g.map.divan?'Cet emplacement est occupé. Choisissez le sol, un fauteuil, le divan ou un tapis.':g.map.types?'Cet emplacement est occupé. Choisissez le sol, une allée fleurie ou un fauteuil.':'Ce meuble occupe la case. Choisissez le sol, un fauteuil ou un tapis.')
  if(kind==='draft'){
   if(at(x)!=null)return say('Un portrait en couleur est déjà posé ici.')
   const present=p.draft[x]?.includes(i)
@@ -1065,8 +1074,6 @@ function appliquerVolume(){
   if(gainGeneral){
     gainGeneral.gain.value=niveau
   }
-
-  if(!niveau)arreterBruit()
 }
 
 // Contexte partagé par les sons synthétisés
@@ -1163,13 +1170,8 @@ function record(){
     La valse du soir · ${roomLabel(x)}
   </p>
 
-  <label class="ambianceSon">
-    <input id="bruitsManoir" type="checkbox">
-    Bruits du manoir
-  </label>
-
   <label for="vol">
-    Volume général · <output id="volume"></output>
+    Volume de la musique · <output id="volume"></output>
   </label>
 
   <input id="vol" type="range"
@@ -1177,17 +1179,7 @@ function record(){
 
   <div id="audioStatus" role="status"></div>
 `,[],'record')
- const bruits=$('bruitsManoir')
 
-bruits.checked=data.bruits
-
-bruits.onchange=()=>{
-  data.bruits=bruits.checked
-
-  if(!data.bruits)arreterBruit()
-
-  save()
-}
  const knob=$('knob'),range=$('vol')
  function updateVolume(v){
   data.volume=Math.round(Math.max(0,Math.min(100,v)))
@@ -1213,14 +1205,28 @@ bruits.onchange=()=>{
 }
 $('help').onclick=()=>dialog('Comment jouer ?',`
  <p><b>Le but.</b> Retrouvez la place de chaque personne. La victime était seule dans une pièce avec le coupable. Les autres pièces peuvent être vides ou accueillir plusieurs personnes.</p>
- <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper le sol nu, un tapis ou un fauteuil. Tous les autres objets prennent la case.</p>
- <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.</p>
+ <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper le sol nu, ${g.map.divan?'le divan, un tapis':g.map.types?'une allée fleurie':'un tapis'} ou un fauteuil. Tous les autres objets prennent la case.</p>
+ <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.divan?'Le divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur le divan ne compte pas comme étant à côté de celui-ci.':g.map.types?'Une allée fleurie ou une table de jardin peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.'}</p>
  <p><b>Au sud</b> signifie plus bas, même de plusieurs cases ou dans une autre pièce. Nord en haut, est à droite, ouest à gauche.</p>
  <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
  <p><b>Déplacer.</b> Glissez un portrait déjà posé pour le déplacer. Survolez-le pour le retirer ou changer son statut. Sur un écran tactile, touchez-le pour ouvrir le menu. Sortez-le du plan pour supprimer cette copie grise ou rendre le portrait en couleur à l’interrogatoire.</p>
  <p><b>Annoter.</b> La gomme efface tout ce qu’elle touche, sauf si vous choisissez « Crayon seul » à l’ouverture. Le brouillon pose un ou plusieurs portraits gris. Le crayon écrit à main levée. Maintenez et glissez pour gommer ou tracer une série de croix. Partez d’une croix pour en retirer. Chaque geste s’annule en une fois. Touchez un rond pour barrer un indice.</p>
  <p><b>Musique.</b> Touchez le tourne-disque du plan pour régler ou éteindre la musique. Le navigateur peut attendre un premier clic pour lancer la valse. Le bouton de niveau à côté de « Nouvelle enquête » règle la prochaine partie.</p>`,[['Retour à l’enquête',()=>{}]])
-$('legend').onclick=()=>dialog('Légende du plan',PleinAir.legende(g)+'<p>On peut se tenir sur le sol nu, un fauteuil ou un tapis.</p><div class="choices">'+Object.entries(E.thing).filter(([k])=>g.map.tiles.includes(k)).map(([k,t])=>'<div class="key">'+Plan.sample(g,k)+'<span>'+label(PleinAir.texte(g,t))+'</span></div>').join('')+'</div><p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')
+$('legend').onclick=()=>{
+ const present=k=>g.map.tiles.includes(k)
+ const divan=present('divan')
+ const assises=divan?'<div class="sieges-legende">'+
+   '<div class="key">'+Plan.sample(g,'chair')+'<span>Fauteuil · 1 case</span></div>'+
+   '<div class="key">'+Plan.sample(g,'divan')+'<span>Divan · 2 cases</span></div></div>'+
+   '<p>Chaque coussin du divan occupe une case. Si un indice dit « dans un fauteuil », le divan est exclu. « À côté du divan » désigne une case voisine de l’un des deux coussins, dans la même pièce.</p>':''
+ const objets=Object.entries(E.thing).filter(([k])=>present(k)&&!(divan&&['divan','chair'].includes(k)))
+ const vignettes=objets.map(([k,t])=>'<div class="key">'+Plan.sample(g,k)+'<span>'+label(PleinAir.texte(g,t))+'</span></div>').join('')
+ const sol=['le sol nu',...['rug','path','chair','divan'].filter(present).map(k=>E.thing[k])]
+ const positions=sol.length===1?sol[0]:sol.slice(0,-1).join(', ')+' ou '+sol.at(-1)
+ dialog('Légende du plan',assises+'<p>On peut se tenir sur '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
+  PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')
+ PleinAir.illustrerAllee?.(g,$('body').querySelector('.bv-exemple-allee'))
+}
 function lumiereChoisie(){
   return ['dawn','day','evening','night'].includes(data.ambiance)
     ? data.ambiance : Recits.light(g)
@@ -1250,14 +1256,16 @@ function ajouterLumiere(){
 }
 $('settings').onclick=()=>{
  const options=[
-  ['famille','Famille — uniquement les proches dès la prochaine enquête'],
   ['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],
   ['auto','Barrer les indices à la pose du portrait'],
   ['big','Agrandir le texte'],
-  ['fast','Afficher le récit sans animation']
+  ['grilleJardin','Quadrillage permanent aux Serres'],
+  ['famille','Famille — uniquement les proches dès la prochaine enquête'],
+  ['fast','Afficher le récit sans animation'],
+  ['bruits','Bruits du manoir']
  ]
  let actions=[[
-   'Réglages du son<small>Tourne-disque, bruits du manoir et volume général</small>',
+   'Tourne-disque<small>Musique et volume</small>',
    record
  ]]
  if(!data.intro)actions.push(['Recommencer cette enquête<small>Le plan sera vidé. Vos notes écrites seront conservées.</small>',()=>{remember();p=data.play={...blank(),notes:p.notes};selected=null;usePlacement('draft');draw()}])
@@ -1266,7 +1274,7 @@ $('settings').onclick=()=>{
  ajouterLumiere()
  for(const [k] of options){
   $(k).checked=data[k]
-  $(k).onchange=e=>{data[k]=e.target.checked;document.documentElement.classList.toggle('big',!!data.big);if(k==='autoCross')p.skips=[];if(data.fast)complete();actualiserPlan();save()}
+  $(k).onchange=e=>{data[k]=e.target.checked;if(k==='bruits'&&!data.bruits)arreterBruit();document.documentElement.classList.toggle('big',!!data.big);if(k==='grilleJardin')document.documentElement.classList.toggle('grille-jardin',!!data.grilleJardin);if(k==='autoCross')p.skips=[];if(data.fast)complete();actualiserPlan();save()}
  }
 }
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)

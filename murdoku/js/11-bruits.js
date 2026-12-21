@@ -1,6 +1,6 @@
 
 ;(() => {
-const VOLUME = 2.40   // Volume relatif au disque
+const VOLUME = 1.5  // Volume indépendant des bruitages
 const CHANCE = .5   // Une chance sur cinq par placement pertinent
 const DELAI = 5      // Secondes entre deux gestes
 // Cinq gestes, synthétisés à la demande sans piste sonore supplémentaire.
@@ -8,7 +8,7 @@ function jouerDetail(ctx,type,volume,position) {
   const t=ctx.currentTime+.018
   const sortie=ctx.createGain()
   sortie.gain.value=volume
-  sortie.connect(gainGeneral)
+  sortie.connect(ctx.destination)
   const hasard=(a,b)=>a+Math.random()*(b-a)
   const variation=hasard(.95,1.05)
   const fin=()=>{sortie.gain.setTargetAtTime(0,ctx.currentTime,.009)}
@@ -209,7 +209,6 @@ const historique=new Map()
 function audible(){
   return (
     data.bruits &&
-    data.volume>0 &&
     !jeu.hidden &&
     !document.hidden &&
     !suspenseEnCours

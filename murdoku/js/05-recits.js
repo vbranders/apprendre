@@ -92,6 +92,16 @@ function light(g){
   return 'day'
 }
 const nearby={
+ malle:['pour en resserrer une sangle','pour lire le nom sur l’étiquette','pour en vérifier les fermoirs','pour en essayer la petite clef de cuivre'],
+ coiffeuse:['pour y reprendre un poudrier','pour y chercher une épingle à cheveux','pour reboucher un flacon de parfum','pour y déposer une brosse à cheveux'],
+ brouette:['pour y reprendre ses gants de jardinage','pour y déposer une pelle à main','pour vérifier si la roue était bien gonflée','pour y prendre un peu de terreau'],
+ armure:['pour examiner le blason du bouclier','pour redresser la plume du casque','pour observer les gravures de la cuirasse'],
+ divan:['pour y reprendre une écharpe','pour chercher une clef entre les coussins','pour y poser le journal'],
+ tree:['pour examiner son écorce','pour ramasser une branche cassée','pour dénouer le ruban attaché au tronc'],
+ path:['pour y cueillir quelques fleurs','pour récupérer un gant tombé dans l’herbe','pour en admirer les fleurs'],
+ fountain:['pour y rincer un sécateur','pour repêcher une feuille dans le bassin','pour y remplir un arrosoir'],
+ dial:['pour déchiffrer la devise gravée sur le socle','pour retirer une feuille du cadran','pour recopier une inscription'],
+ bench:['pour y reprendre une paire de gants','pour y poser un pot de terre cuite','pour y chercher une pelle à main'],
  plant:['pour l’arroser','pour en admirer les feuilles','pour en tailler les pousses','pour vérifier si la terre était sèche','pour y planter un tuteur','pour retirer une feuille jaunie'],
  table:['pour y poser une lettre','pour en ôter les miettes','pour en retirer un verre vide','pour y déposer ses gants','pour y reprendre son carnet'],
  wardrobe:['pour y suspendre un manteau','pour en refermer les portes','pour y prendre une veste','pour y chercher une écharpe','pour en essayer la clef'],
@@ -104,6 +114,47 @@ const nearby={
  rug:['pour en redresser la frange','pour en inspecter la bordure','pour en soulever un coin','pour en examiner une tache','pour en aplatir un pli']
 }
 // Les bruits ne remplacent jamais la comparaison de position.
+// Ces détails n'utilisent que le lieu et l'objet déjà nommé par l'indice.
+// Aucun accès à la solution, aucune pièce déduite d'un autre témoignage.
+const habitudes=[
+ {books:['pour retrouver le livre de famille','pour y ranger un album de photographies'],
+  piano:['pour déposer la partition du bal','pour retrouver la valse du dimanche'],
+  table:['pour y reprendre une lettre du notaire','pour y compter les invitations'],
+  disc:['pour retrouver un disque de famille','pour choisir la prochaine danse'],
+  plant:['pour redresser un tuteur','pour retirer une feuille jaunie']},
+ {clock:['pour le régler à l’heure du premier train','pour vérifier l’heure du départ'],
+  teaChest:['pour préparer le thé des pensionnaires','pour y reprendre une soucoupe'],
+  table:['pour y laisser la note d’un client','pour y reprendre un billet de train'],
+  chair:['pour y chercher une clef de chambre','pour y déposer un chapeau de paille'],
+  disc:['pour choisir un disque pour les pensionnaires','pour faire jouer la valse du bal'],
+  piano:['pour y répéter un air à la demande d’un client','pour retrouver la partition du pianiste']},
+ {wardrobe:['pour y chercher un costume','pour y remettre une cape de scène'],
+  books:['pour y ranger un livret','pour y chercher le texte du deuxième acte'],
+  piano:['pour reprendre les accords de l’ouverture','pour tourner la page de la partition'],
+  chair:['pour y récupérer un programme','pour y poser un costume'],
+  table:['pour y déposer un texte annoté','pour y reprendre la feuille de service'],
+  clock:['pour vérifier l’heure de la répétition','pour le régler avant la répétition'],
+  disc:['pour écouter la musique de scène','pour retrouver le début de l’ouverture']},
+ {wardrobe:['pour y prendre une cisaille','pour ranger des gants de jardinage'],
+  books:['pour y chercher un herbier','pour consulter un guide de botanique'],
+  table:['pour y trier des sachets de graines','pour y reprendre le carnet des semis'],
+  plant:['pour vérifier si la terre était sèche','pour en lire l’étiquette','pour en tailler les pousses'],
+  chair:['pour y chercher un chapeau de paille','pour en retirer une feuille morte'],
+  tree:['pour en observer l’écorce','pour ramasser une branche cassée']},
+ {books:['pour consulter un armorial','pour y chercher une chronique de Valmont'],
+  wardrobe:['pour y ranger une cape','pour y suspendre un manteau de voyage'],
+  table:['pour y examiner une lettre scellée','pour y déplier un plan du château'],
+  chair:['pour y récupérer le guide du château','pour y déposer un châle'],
+  clock:['pour comparer l’heure à celle du carillon','pour le remonter'],
+  piano:['pour reprendre une sarabande','pour y chercher la partition du récital']}
+]
+const gestesDeLieu=[
+ ['relisait un billet du notaire','pliait une invitation au bal'],
+ ['vérifiait un horaire de train','relisait une carte postale'],
+ ['répétait une réplique','feuilletait un programme'],
+ ['examinait un sachet de graines','classait des étiquettes de semis'],
+ ['étudiait le plan du château','feuilletait un guide de Valmont']
+]
 const sounds=[
  ['les chiens du chenil nord','les roues sur le gravier de l’allée sud','la grille qui grinçait à l’ouest','la fontaine du jardin est'],
  ['la sirène du port au nord','le ressac au sud','les vagues sur la digue ouest','les sabots des chevaux sur le quai est'],
@@ -149,6 +200,10 @@ function story(g){
  
  let [title,intro] = book[place][idx]
  
+ const nouveau=!!(map.noms||map.organisation)
+ if(map.organisation&&storyId===35&&['parc','kiosque'].includes(map.organisation)){
+  intro='Au petit matin, sur la vitre embuée de la voiture de {a}, une menace vise {v} qui vient de dénoncer un trafic de plantes rares. La buée a disparu quand la police arrive à Belvédère pour enquêter sur le meurtre de {v}.'
+ }
  const fill = s => s
    .replaceAll('de {v}',Personnages.de(v))
    .replaceAll('{v}',v)
@@ -156,20 +211,24 @@ function story(g){
    .replaceAll('{a}',name(0))
  const option=a=>a[Math.floor(r()*a.length)]
  const actions=E.shuffle(['cherchait ses lunettes','patientait','lisait une lettre','attendait des nouvelles','repliait un mouchoir','consultait sa montre','cherchait ses clefs','relisait un billet'],r)
+ if(nouveau)actions.push(...E.shuffle([...gestesDeLieu[place],actions.pop()],r))
  const de = Personnages.de
  let usedSound=false
  function part(i){
   const list=clues[i],base=list[0],who=name(i)
   let what='',suffix=''
   if(base.k==='near'){
-   const action=option(nearby[base.t])
+   const choix=nouveau&&habitudes[place][base.t]
+   const action=option(choix||nearby[base.t])
    what=option(['se tenait à côté ','se trouvait juste à côté ','était à côté '])+E.reference(map,base.t)+' '+action
   }
   if(base.k==='on'){
    const chair=base.t==='chair'
    what=chair?option(['lisait dans un fauteuil','se reposait dans un fauteuil','attendait dans un fauteuil','somnolait dans un fauteuil','feuilletait le journal dans un fauteuil']):
+    base.t==='divan'?option(['lisait sur le divan','se reposait sur le divan','était assis'+(f(i)?'e':'')+' sur le divan']):
+    base.t==='path'?option(['marchait sur une allée fleurie','s’était arrêté'+(f(i)?'e':'')+' sur une allée fleurie','faisait les cent pas sur une allée fleurie','attendait sur une allée fleurie']):
     option(['marchait sur un tapis','se tenait sur un tapis','faisait les cent pas sur un tapis','restait debout sur un tapis'])
-   if(base.only)what=option(['était','restait'])+' la seule personne '+(chair?'assise dans un fauteuil':'sur un tapis')
+   if(base.only)what=option(['était','restait'])+' la seule personne '+(chair?'assise dans un fauteuil':base.t==='divan'?'assise sur le divan':base.t==='path'?'sur une allée fleurie':'sur un tapis')
   }
   if(base.k==='in'){
    const room=PleinAir.noms(g,E.places)[base.m+1]
@@ -205,6 +264,7 @@ function story(g){
  const phrases=E.shuffle(groups,r).map(row=>{
   const [a,b,c]=E.shuffle(row,r)
   if(!b)return a
+  if(nouveau&&(a.length+b.length>155||a.endsWith(' '+b.split(/[ ,]/)[0])))return row.length===3?[a,b,c].join('. '):a+'. '+b
   if(c)return a+', tandis que '+b+' et que '+c
   return a+option([', tandis que ',', pendant que ',', alors que ',' et '])+b
  })

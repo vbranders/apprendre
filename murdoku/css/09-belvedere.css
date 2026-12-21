@@ -1,0 +1,80 @@
+/* Belvédère uniquement. La dose de nuit reste celle du fichier 08-exterieurs. */
+#grid.bv-parc{
+ --bv-eclat:.96;
+ --bv-dx:0px;--bv-dy:0px;
+}
+#grid.bv-parc .bv-serre{filter:hue-rotate(11deg) brightness(1.05)}
+#grid.bv-parc .bv-nom-kiosque{background:linear-gradient(#825324,#55321e);color:#fff4d8;border-color:#ffdc91}
+#grid.bv-parc .label{font-size:clamp(10px,2.47cqw,17px);padding-inline:clamp(3px,.64cqw,7px)}
+#grid.bv-parc :is(.bv-nom-ete,.bv-nom-tropical,.bv-nom-iris,.bv-nom-orangerie){
+ font-size:clamp(9px,2.17cqw,16px)
+}
+#grid.bv-parc .bv-axe{z-index:2}
+#grid.bv-parc .bv-toile{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;z-index:2
+}
+#grid.bv-parc .bv-terrain{z-index:-1}
+#grid.bv-parc .bv-nuit{
+ mix-blend-mode:multiply;
+ opacity:calc(var(--pa-nuit) * var(--pa-dose-nuit))
+}
+#grid.bv-parc .bv-lueur{
+ mix-blend-mode:screen;
+ opacity:calc(var(--bv-eclat) * (.04 * var(--pa-rosee) * var(--pa-dose-matin) + .55 * var(--pa-soir) * var(--pa-dose-soir) + var(--pa-nuit) * var(--pa-dose-nuit)))
+}
+/* Repli si le navigateur n'a pas assez de mémoire pour les toiles. */
+#grid.bv-parc:not(.bv-dessine) .bv-sol{background:#849561;box-shadow:inset 0 0 0 .65px #232b1d88}
+#grid.bv-parc:not(.bv-dessine) .bv-kiosque{background:#bc8350}
+#grid.bv-parc.bv-dessine .planks.bv-sol{background:none;filter:none}
+#grid.bv-parc.bv-dessine .cell:has(> .bv-sol)::before{
+ background:none;box-shadow:none;
+}
+/* De près, seule la case visée se précise. Une manipulation ou l'option
+   permanente révèle les alignements, y compris au-dessus du mobilier. */
+#grid.bv-parc .cell:has(> .bv-sol)::after{z-index:3}
+#grid.bv-parc .cell:has(> .bv-sol):is(:hover,.aim,:focus-visible)::after{
+ box-shadow:inset 0 0 0 2px #fff3cc,inset 0 0 0 4px #154a37
+}
+:is(.grille-jardin,#game.dragging,#game.placement-jardin,#game.cross) #grid.bv-parc .cell:has(> .bv-sol)::before,
+#grid.bv-parc:has(.cell:focus-visible) .cell:has(> .bv-sol)::before{
+ box-shadow:inset 0 0 0 .8px #13241dc9,inset 0 0 0 1.5px #fff1be78
+}
+#grid.bv-parc :is(.books,.wardrobe,.disc,.clock):has(.bv-sol) .object{transform:scale(.91)}
+#grid.bv-parc .cell:has(.bv-sol) .pa-mobilier{--size:84%}
+#grid.bv-parc :is(.chair,.plant) .pa-mobilier .pa-image{width:85%;height:85%}
+#grid.bv-parc .plant .pa-mobilier .pa-image{width:79%;height:79%}
+#grid.bv-parc .cell:has(.bv-kiosque) .object{transform:translate(var(--bv-x,0%),var(--bv-y,0%)) scale(.79)}
+#grid.bv-parc .cell:has(.bv-kiosque) .hint{bottom:8%;right:9%}
+#grid.bv-parc .cell:has(.pa-sol) .object{
+ filter:drop-shadow(0 0 1.6px #312514ad) drop-shadow(var(--bv-dx) var(--bv-dy) 2px #1a2539a6)
+}
+#grid.bv-parc .cell:has(.pa-sol) .pa-table{
+ filter:drop-shadow(var(--bv-table-u,var(--bv-dx)) var(--bv-table-v,var(--bv-dy)) 2px #261d16b8)
+}
+#grid.bv-parc .label.bv-bas{transform:translate(-50%,-68%)}
+#grid.bv-parc:not(.bv-dessine) .cell:has(> .bv-sol)::before{border-width:var(--bv-limites)}
+#grid.bv-parc .tree{--size:90%}
+#grid.bv-parc .dial{--size:64%}
+#grid.bv-parc .fountain{--size:84%}
+#grid.bv-parc .bench{--size:79%}
+#grid.bv-parc .cell.disc:has(> .pa-sol) .object::before{
+ content:"";position:absolute;inset:5%;border-radius:8%;background:#512d19;
+ border:2px solid #91663f;box-shadow:inset 0 0 0 2px #351e14,0 2px 3px #24140891
+}
+.key .bv-exemple-allee{display:block;width:min(100%,150px);height:auto;max-height:72px;border-radius:6px;box-shadow:0 1px 3px #33271147}
+.sieges-legende{display:grid;grid-template-columns:1fr 1.35fr;gap:6px;align-items:end;border-bottom:1px solid var(--line)}
+.sieges-legende .key img{height:62px;width:min(100%,64px);mix-blend-mode:normal}
+.sieges-legende .key img.exemple-divan{width:min(100%,124px)}
+#grid .armure .furn{transform:rotate(var(--turn)) translateY(-5%)}
+
+/* Manoir et château */
+#grid .strip>.coussins{
+ position:absolute;left:4%;top:3%;width:92%;height:94%;object-fit:contain;
+ filter:drop-shadow(1px 3px 2px #35190680)
+}
+#grid .strip>.coussins.retourne{transform:rotate(180deg)}
+#grid .cell.armure{--size:93%}
+#grid .cell.malle{--size:82%}
+#grid .cell.coiffeuse{--size:91%}
+#grid .cell.brouette{--size:87%}
+#grid .cell:is(.coiffeuse,.malle) .furn{transform:rotate(var(--turn)) translateY(-13%)}
