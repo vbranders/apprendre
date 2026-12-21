@@ -268,7 +268,7 @@ function fresh(){
   // Distribution disponible pour la prochaine enquête
  const distribution=data.famille
    ? E.cast.map((nom,id)=>
-       id>=32 && id<=45 ? nom : null
+       id>=32 && id<=46 ? nom : null
      )
    : E.cast
 
