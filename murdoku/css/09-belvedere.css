@@ -1,4 +1,4 @@
-/* Belvédère uniquement. La dose de nuit reste celle du fichier 08-exterieurs. */
+/* Belvédère et quadrillage des extérieurs. La dose de nuit reste celle du fichier 08-exterieurs. */
 #grid.bv-parc{
  --bv-eclat:.96;
  --bv-dx:0px;--bv-dy:0px;
@@ -23,21 +23,22 @@
  opacity:calc(var(--bv-eclat) * (.04 * var(--pa-rosee) * var(--pa-dose-matin) + .55 * var(--pa-soir) * var(--pa-dose-soir) + var(--pa-nuit) * var(--pa-dose-nuit)))
 }
 /* Repli si le navigateur n'a pas assez de mémoire pour les toiles. */
-#grid.bv-parc:not(.bv-dessine) .bv-sol{background:#849561;box-shadow:inset 0 0 0 .65px #232b1d88}
+#grid.bv-parc:not(.bv-dessine) .bv-sol{background:#849561}
 #grid.bv-parc:not(.bv-dessine) .bv-kiosque{background:#bc8350}
 #grid.bv-parc.bv-dessine .planks.bv-sol{background:none;filter:none}
-#grid.bv-parc.bv-dessine .cell:has(> .bv-sol)::before{
- background:none;box-shadow:none;
+#grid.bv-parc.bv-dessine .cell:has(> .bv-sol)::before{background:none}
+
+/* Les faces opposées d’une même ligne reçoivent un filet d’ombre
+   et un reflet ivoire. Le contraste reste lisible sur herbe et pierre.
+   Les bordures de murs et les ombres des intérieurs restent indépendantes. */
+#game #grid .cell:has(> :is(.pa-sol,.bv-sol))::before{
+ box-shadow:
+   inset -1px -1px 0 rgba(32,34,22,var(--grille-exterieure,.26)),
+   inset 1px 1px 0 rgba(255,244,208,calc(.60 * var(--grille-exterieure,.26)));
 }
-/* De près, seule la case visée se précise. Une manipulation ou l'option
-   permanente révèle les alignements, y compris au-dessus du mobilier. */
-#grid.bv-parc .cell:has(> .bv-sol)::after{z-index:3}
-#grid.bv-parc .cell:has(> .bv-sol):is(:hover,.aim,:focus-visible)::after{
+#game #grid .cell:has(> :is(.pa-sol,.bv-sol))::after{z-index:3}
+#game #grid .cell:has(> :is(.pa-sol,.bv-sol)):is(:hover,.aim,:focus-visible)::after{
  box-shadow:inset 0 0 0 2px #fff3cc,inset 0 0 0 4px #154a37
-}
-:is(.grille-jardin,#game.dragging,#game.placement-jardin,#game.cross) #grid.bv-parc .cell:has(> .bv-sol)::before,
-#grid.bv-parc:has(.cell:focus-visible) .cell:has(> .bv-sol)::before{
- box-shadow:inset 0 0 0 .8px #13241dc9,inset 0 0 0 1.5px #fff1be78
 }
 #grid.bv-parc :is(.books,.wardrobe,.disc,.clock):has(.bv-sol) .object{transform:scale(.91)}
 #grid.bv-parc .cell:has(.bv-sol) .pa-mobilier{--size:84%}

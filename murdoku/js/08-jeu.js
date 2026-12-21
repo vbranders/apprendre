@@ -1259,7 +1259,6 @@ $('settings').onclick=()=>{
   ['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],
   ['auto','Barrer les indices à la pose du portrait'],
   ['big','Agrandir le texte'],
-  ['grilleJardin','Quadrillage permanent aux Serres'],
   ['famille','Famille — uniquement les proches dès la prochaine enquête'],
   ['fast','Afficher le récit sans animation'],
   ['bruits','Bruits du manoir']

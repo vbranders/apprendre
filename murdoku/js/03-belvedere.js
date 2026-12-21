@@ -2,6 +2,10 @@
    Ce module décore le plan existant. Il n'examine ni la solution ni les portraits. */
 ;(()=>{
   'use strict'
+  // Réglage commun aux jardins, au kiosque, aux cours et aux balcons.
+  // Intensité en pourcentage, de 0 (invisible) à 100 (contraste maximal).
+  const QUADRILLAGE_EXTERIEUR = 26
+
   const original={...PleinAir}
   const cache=new WeakMap()
   const noms={
@@ -351,7 +355,7 @@
     if(!serre(g))return original.legende(g)
     const p=dessinerParc(g)
     const seuil=p.types.includes('kiosque')?' La rambarde délimite le kiosque, même là où sa lumière déborde.':''
-    return '<p><b>Les serres de Belvédère.</b> Chaque secteur nommé compte comme une pièce. Les haies, les murets et les murs séparent les secteurs.'+seuil+' Les passages permettent de circuler, mais deux cases de secteurs différents ne sont jamais voisines pour les indices.</p><p>Un arbre occupe une case entière. Les indices sur les plantes désignent les plantes en pot. Les fleurs au sol, les branches en bordure et les lampadaires sont décoratifs. Une allée fleurie se reconnaît aux deux rangées de fleurs qui encadrent le gazon. Les passages dans les massifs font partie de l’allée. La teinte des fleurs ne change rien aux indices. Le quadrillage réapparaît quand vous déplacez un portrait. Vous pouvez aussi le garder dans les options.</p>'
+    return '<p><b>Les serres de Belvédère.</b> Chaque secteur nommé compte comme une pièce. Les haies, les murets et les murs séparent les secteurs.'+seuil+' Les passages permettent de circuler, mais deux cases de secteurs différents ne sont jamais voisines pour les indices.</p><p>Un arbre occupe une case entière. Les indices sur les plantes désignent les plantes en pot. Les fleurs au sol, les branches en bordure et les lampadaires sont décoratifs. Une allée fleurie se reconnaît aux deux rangées de fleurs qui encadrent le gazon. Les passages dans les massifs font partie de l’allée. La teinte des fleurs ne change rien aux indices.</p>'
   }
   const image=id=>'<span aria-hidden="true" class="pa-image pa-img-'+id+'"></span>'
   const axe=(a,contenu,cls='')=>'<span aria-hidden="true" class="pa-axe bv-axe '+cls+'" style="--pa-a:'+a.d*90+'deg">'+contenu+'</span>'
@@ -1036,6 +1040,9 @@
     return [ombre.canvas,clair.canvas]
   }
   PleinAir.ciel=(g,grid)=>{
+    // Appliqué aussi aux plans hors de Belvédère, avant le choix du décor.
+    const dose=Math.max(0,Math.min(100,QUADRILLAGE_EXTERIEUR))/100
+    grid.style.setProperty('--grille-exterieure',String(dose))
     grid.classList.remove('bv-parc','bv-dessine')
     if(!serre(g))return original.ciel(g,grid)
     const p=dessinerParc(g)
