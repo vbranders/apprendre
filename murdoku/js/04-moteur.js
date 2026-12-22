@@ -70,6 +70,10 @@ function neighbours(n,x){
  return ret
 }
 function free(t){return !t||t==='chair'||t==='rug'||t==='path'||t==='divan'}
+const typesJardin=['roses','tropical','iris','verger','simples','francais','ete']
+function sol(map,m){
+ return typesJardin.includes(map.types?.[m])?'la pelouse, hors des allées fleuries':'le sol nu'
+}
 const plansJardins=[
  [
   ['000111','000111','002211','002211','033331','333333'],
@@ -105,7 +109,7 @@ function domaine(level,seed,id=0,visites=0){
  const kiosque=mode==='kiosque'
  const abris=({un:total-1,deux:total-2,abri:1,kiosque:0,parc:0})[mode]
  const salles=shuffle(['serre','orangerie','pavillon','atelier','orchidees','hiver'],r)
- const jardins=shuffle(['roses','tropical','iris','verger','simples','francais','ete'].filter(t=>id!==35||t!=='ete'),r)
+ const jardins=shuffle(typesJardin.filter(t=>id!==35||t!=='ete'),r)
  const types=[...salles.slice(0,abris),...jardins.slice(0,total-abris-Number(kiosque))]
  if(kiosque)types.push('kiosque')
  return {lieu,id,types,abris,kiosque,mode,rare:tirerObjet()}
@@ -367,7 +371,7 @@ function describe(g,i){
   case 'near':return 'À côté '+reference(map,c.t)+'.'
   case 'far':return 'Pas à côté '+reference(map,c.t)+'.'
   case 'in':return s+' était '+(PleinAir.situer(rooms[c.m+1]))+rooms[c.m+1]+'.'
-  case 'bare':return s+' était sur le sol nu.'
+  case 'bare':return s+' était sur '+sol(map,clues[i].find(k=>k.k==='in')?.m)+'.'
   case 'dir':return directions[c.d][0].toUpperCase()+directions[c.d].slice(1)+' '+de(person(c.j))+'.'
   case 'alone':return s+' était seul'+e+' dans sa pièce.'
   case 'pair':return s+' partageait la pièce '+de(person(c.j))+'.'
@@ -539,6 +543,6 @@ function generate(level,seed,cap=300,id=0,visites=0){
   if(p)return {...p,seed,tries:t+1}
  }
 }
-return {openingPuzzle,reference,generate,describe,solve,compile,free,beside,grade,compare,cast,levels,places,thing,female,shuffle,rng,seq,tryPlan,domaine,frequences}
+return {openingPuzzle,reference,generate,describe,sol,solve,compile,free,beside,grade,compare,cast,levels,places,thing,female,shuffle,rng,seq,tryPlan,domaine,frequences}
 })()
 if(typeof module!=='undefined')module.exports=Enquete

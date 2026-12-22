@@ -237,9 +237,10 @@ function complete(e){
  $('prose').className='';$('instant').hidden=true
 }
 $('instant').onclick=complete
-$('arrival').onclick=()=>{
+$('arrival').onclick=e=>{
 
   if(!data.intro||pending)return
+  if($('prose').classList.contains('flow') && $('paper').contains(e.target) && !$('enter').contains(e.target))return complete(e)
 
   complete()
 
@@ -366,7 +367,7 @@ function boardMarkup(){
  for(let x=0;x<N*N;x++){
   const m=rooms[x],t=tiles[x],i=at(x),draft=p.draft[x]||[],bad=bars.has(x)
   const {style,art}=Plan.cell(g,x,keys)
-  const title=roomLabel(x)+' · '+(t==='disc'?'Tourne-disque, musique et volume':t?label(PleinAir.texte(g,E.thing[t])):'Sol nu')+(i!=null?' · '+nameOf(i):bad?' · Case écartée':draft.length?' · Brouillon '+draft.map(nameOf).join(', '):'')
+  const title=roomLabel(x)+' · '+(t==='disc'?'Tourne-disque, musique et volume':t?label(PleinAir.texte(g,E.thing[t])):label(E.sol(g.map,g.map.rooms[x])))+(i!=null?' · '+nameOf(i):bad?' · Case écartée':draft.length?' · Brouillon '+draft.map(nameOf).join(', '):'')
   html+='<button id="c'+x+'" class="cell room'+m+' '+t+(t==='disc'&&!sound.paused?' playing':'')+'" style="'+style+'" title="'+title+'" aria-label="'+title+', rangée '+(Math.floor(x/N)+1)+', colonne '+(x%N+1)+'" data-x="'+x+'">'+art+'<span class="marks" id="mark'+x+'">'+marker(x,bars)+'</span></button>'
  }
  // Étiqueter le plus long bord supérieur de chaque pièce.
@@ -755,7 +756,7 @@ function use(pos){
  if(mode==='erase'||mode==='cross')return clearCell(x,mode==='cross')
  if(selected!=null)return setPiece(selected,pos,mode,movingFrom,movingFrom!==null)
  if(at(x)!=null)return choose(at(x),'pen')
- dialog(roomLabel(x)+' · '+(t?label(PleinAir.texte(g,E.thing[t])):'Sol nu'),'<p>'+(mode==='draft'?'Poser un portrait en gris':'Placer un personnage')+'</p><div class="choices'+(mode==='draft'?' drafting':'')+'">'+seq().map(i=>'<button style="color:'+ink(i)+'" id="put'+i+'" data-who="'+i+'" data-choice="yes"><img draggable="false" alt="" src="'+picture(i)+'">'+nameOf(i)+'</button>').join('')+'</div>',[
+ dialog(roomLabel(x)+' · '+(t?label(PleinAir.texte(g,E.thing[t])):label(E.sol(g.map,g.map.rooms[x]))),'<p>'+(mode==='draft'?'Poser un portrait en gris':'Placer un personnage')+'</p><div class="choices'+(mode==='draft'?' drafting':'')+'">'+seq().map(i=>'<button style="color:'+ink(i)+'" id="put'+i+'" data-who="'+i+'" data-choice="yes"><img draggable="false" alt="" src="'+picture(i)+'">'+nameOf(i)+'</button>').join('')+'</div>',[
  [Gestures.bars(g.map,p,data.autoCross).has(x)?'Retirer la croix':'Écarter cette case ×',()=>clearCell(x,true)],['Effacer la case',()=>clearCell(x)]])
  for(let i of seq())$('put'+i).onclick=()=>{$('modal').close();setPiece(i,pos)}
 }
@@ -1205,7 +1206,7 @@ function record(){
 }
 $('help').onclick=()=>dialog('Comment jouer ?',`
  <p><b>Le but.</b> Retrouvez la place de chaque personne. La victime était seule dans une pièce avec le coupable. Les autres pièces peuvent être vides ou accueillir plusieurs personnes.</p>
- <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper le sol nu, ${g.map.divan?'le divan, un tapis':g.map.types?'une allée fleurie':'un tapis'} ou un fauteuil. Tous les autres objets prennent la case.</p>
+ <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper ${g.map.types?'une case libre':'le sol nu'}, ${g.map.divan?'le divan, un tapis':g.map.types?'une allée fleurie':'un tapis'} ou un fauteuil. Tous les autres objets prennent la case.</p>
  <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.divan?'Le divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur le divan ne compte pas comme étant à côté de celui-ci.':g.map.types?'Une allée fleurie ou une table de jardin peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.'}</p>
  <p><b>Au sud</b> signifie plus bas, même de plusieurs cases ou dans une autre pièce. Nord en haut, est à droite, ouest à gauche.</p>
  <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
@@ -1221,7 +1222,7 @@ $('legend').onclick=()=>{
    '<p>Chaque coussin du divan occupe une case. Si un indice dit « dans un fauteuil », le divan est exclu. « À côté du divan » désigne une case voisine de l’un des deux coussins, dans la même pièce.</p>':''
  const objets=Object.entries(E.thing).filter(([k])=>present(k)&&!(divan&&['divan','chair'].includes(k)))
  const vignettes=objets.map(([k,t])=>'<div class="key">'+Plan.sample(g,k)+'<span>'+label(PleinAir.texte(g,t))+'</span></div>').join('')
- const sol=['le sol nu',...['rug','path','chair','divan'].filter(present).map(k=>E.thing[k])]
+ const sol=[g.map.types?'une case libre':'le sol nu',...['rug','path','chair','divan'].filter(present).map(k=>E.thing[k])]
  const positions=sol.length===1?sol[0]:sol.slice(0,-1).join(', ')+' ou '+sol.at(-1)
  dialog('Légende du plan',assises+'<p>On peut se tenir sur '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
   PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')

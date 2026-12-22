@@ -235,7 +235,7 @@ function story(g){
    what=actions.pop()+' '+(PleinAir.situer(room))+room
   }
   for(const c of list){
-   if(c.k==='bare')suffix=', sur le sol nu'
+   if(c.k==='bare')suffix=', sur '+E.sol(map,base.m)
    if(c.k==='far')suffix=option([', mais ne se trouvait pas à côté ', ' et n’était pas à côté '])+E.reference(map,c.t)
    if(c.k==='dir'){
     const other=name(c.j),relative=['plus haut sur le plan','plus bas sur le plan','plus à gauche','plus à droite'][c.d]+' que '+other
