@@ -65,192 +65,105 @@ const installationCarnet = (() => {
   // Instructions selon le navigateur
   // ─────────────────────────────
 
-  // ─────────────────────────────
-  // Installation manuelle de secours
-  // ─────────────────────────────
+async function installer(){
 
-  function aide(){
+  // Installation automatique
 
-    const ua = navigator.userAgent
+  try{
 
-    const mac = /Macintosh/.test(ua)
+    if(invitation){
 
-    const ios =
-      /iPhone|iPad|iPod/.test(ua) ||
-      (
-        navigator.platform === 'MacIntel' &&
-        navigator.maxTouchPoints > 1
-      )
+      const demande = invitation
+      invitation = null
 
+      await demande.prompt()
 
-    // Navigateurs intégrés
-
-    if(/FBAN|FBAV|Instagram|; wv\)/i.test(ua)){
-
-      return `
-        Rouvrez cette page dans
-        <b>${ios ? 'Safari' : 'Chrome'}</b>.
-      `
+      return
 
     }
 
+    if(typeof navigator.install === 'function'){
 
-    // iPhone et iPad
+      await navigator.install()
 
-    if(ios){
-
-      return `
-        Touchez <b>Partager</b>,
-        puis <b>Sur l’écran d’accueil</b>.<br><br>
-
-        Confirmez avec <b>Ajouter</b>.
-      `
+      return
 
     }
 
+  }
+  catch(e){
 
-    // Android
-
-    if(/Android/.test(ua)){
-
-      return `
-        Dans le menu du navigateur,
-        choisissez <b>Installer</b>
-        ou <b>Ajouter à l’écran d’accueil</b>.
-      `
-
-    }
-
-
-    // Firefox sur Mac
-
-    if(/Firefox/.test(ua) && mac){
-
-      return `
-        Pour installer Le Carnet,
-        rouvrez cette page dans
-        <b>Safari</b> ou <b>Chrome</b>.
-      `
-
-    }
-
-
-    // Firefox sur Windows
-
-    if(/Firefox/.test(ua) && /Windows/.test(ua)){
-
-      return `
-        Utilisez le bouton d’application web
-        à droite de la barre d’adresse.<br><br>
-
-        S’il est absent, rouvrez le jeu
-        dans Edge ou Chrome.
-      `
-
-    }
-
-
-    // Microsoft Edge
-
-    if(/Edg\//.test(ua)){
-
-      return `
-        Dans le menu d’Edge, choisissez
-        <b>Applications</b>, puis
-        <b>Installer ce site en tant qu’application</b>.
-      `
-
-    }
-
-
-    // Safari sur Mac
-
-    if(
-      mac &&
-      /Version\/.*Safari\//.test(ua) &&
-      !/Chrome/.test(ua)
-    ){
-
-      return `
-        Choisissez <b>Partager</b>,
-        puis <b>Ajouter au Dock</b>.<br><br>
-
-        Confirmez avec <b>Ajouter</b>.
-      `
-
-    }
-
-
-    // Brave, Chrome et autres navigateurs
-    // lorsque l'installation native est indisponible
-
-    return `
-      L’installation directe n’est pas
-      disponible pour le moment.<br><br>
-
-      Cherchez <b>Installer</b> dans la barre
-      d’adresse ou le menu du navigateur.
-    `
+    if(e.name === 'AbortError') return
 
   }
 
 
-  // ─────────────────────────────
-  // Clic sur Installer
-  // ─────────────────────────────
+  // Identification de l’appareil
 
-  async function installer(){
+  const ua = navigator.userAgent
 
-    try{
-
-      // Première méthode : invitation native
-
-      if(invitation){
-
-        const demande = invitation
-
-        invitation = null
-
-        await demande.prompt()
-
-        return
-
-      }
+  const appareil =
+    /iPhone/.test(ua) ? 'iPhone' :
+    /iPad/.test(ua) ||
+    (navigator.platform === 'MacIntel' &&
+     navigator.maxTouchPoints > 1) ? 'iPad' :
+    /Android/.test(ua) ? 'Android' :
+    /Macintosh/.test(ua) ? 'Mac' :
+    /Windows/.test(ua) ? 'Windows' :
+    /Linux/.test(ua) ? 'Linux' :
+    'mon appareil'
 
 
-      // Deuxième méthode : API d'installation directe
+  // Identification du navigateur
 
-      if(typeof navigator.install === 'function'){
-
-        await navigator.install()
-
-        return
-
-      }
-
-    }
-    catch(e){
-
-      // Respecter une annulation
-
-      if(e.name === 'AbortError') return
-
-      console.warn(e)
-
-    }
+  const navigateur =
+    await navigator.brave?.isBrave?.() ? 'Brave' :
+    /Firefox|FxiOS/.test(ua) ? 'Firefox' :
+    /Edg/.test(ua) ? 'Microsoft Edge' :
+    /SamsungBrowser/.test(ua) ? 'Samsung Internet' :
+    /OPR|Opera/.test(ua) ? 'Opera' :
+    /Chrome|CriOS/.test(ua) ? 'Chrome' :
+    /Safari/.test(ua) ? 'Safari' :
+    'mon navigateur'
 
 
-    // Dernier recours : instructions manuelles
+  // Recherche préremplie
 
-    dialog(
-      'Installer Le Carnet',
-      '<p>' + aide() + '</p>',
+  const recherche =
+    `Comment installer un site web en tant que PWA ` +
+    `(Progressive Web App) sur ${appareil} ` +
+    `avec ${navigateur} ?`
+
+  const lien =
+    'https://www.google.com/search?q=' +
+    encodeURIComponent(recherche)
+
+
+  // Proposition d’aide
+
+  dialog(
+    'Installer Le Carnet',
+
+    `<p>
+      L’installation automatique n’est pas
+      disponible pour le moment.
+    </p>
+
+    <p>${recherche}</p>`,
+
+    [
       [
-        ['Fermer', () => {}]
+        'Chercher en ligne',
+        () => window.open(lien, '_blank', 'noopener,noreferrer')
+      ],
+      [
+        'Fermer',
+        () => {}
       ]
-    )
+    ]
+  )
 
-  }
+}
 
 
   // ─────────────────────────────
