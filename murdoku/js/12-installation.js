@@ -379,6 +379,21 @@ async function installer(){
 
     suivre()
 
+    // Une application installée peut revenir au premier plan sans navigation.
+    // Ne jamais recharger de force une enquête en cours.
+    let derniereVerification = Date.now()
+    function rechercherMiseAJour(){
+      if(document.hidden || !navigator.onLine || reg.installing || reg.waiting) return
+      if(Date.now() - derniereVerification < 60000) return
+      derniereVerification = Date.now()
+      reg.update().catch(() => { /* Le jeu hors connexion reste disponible. */ })
+    }
+    document.addEventListener('visibilitychange', rechercherMiseAJour)
+    window.addEventListener('online', () => {
+      derniereVerification = 0
+      rechercherMiseAJour()
+    })
+
   }
 
 

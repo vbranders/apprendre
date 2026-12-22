@@ -1,5 +1,5 @@
 // Le Carnet des mystères
-// Modifier VERSION à chaque publication
+// La version et les fichiers du jeu sont définis dans js/version.js.
 
 importScripts('./js/version.js')
 
@@ -7,7 +7,8 @@ const VERSION = globalThis.CARNET_BUILD
 
 const BASE = self.registration.scope
 const PREFIXE = 'le-carnet:' + BASE + '::'
-const CACHE = PREFIXE + VERSION
+const CACHE = PREFIXE + 'jeu-' + VERSION
+const {css,js} = globalThis.CARNET_RESSOURCES
 
 const url = f => new URL(f, BASE).href
 
@@ -27,39 +28,8 @@ const fichiers = [
   'manifest.webmanifest',
   'audio/valse.mp3',
 
-  // Feuilles de style
-
-  ...liste('css', `
-    01-base
-    02-plan-et-interrogatoire
-    03-dossier-lumiere-et-affichage
-    04-vue-centree
-    05-menu-et-curseur
-    06-fiches-enqueteur
-    07-gsm
-    08-exterieurs
-    09-belvedere
-  `, 'css'),
-
-  // Scripts
-
-  ...liste('js', `
-    01-fiches-enqueteur
-    02-gsm
-    03-belvedere
-    03-exterieurs
-    04-moteur
-    05-recits
-    06-plan
-    07-gestes
-    08-jeu
-    09-vue-centree
-    10-menu
-    11-bruits
-    12-installation
-    personnages
-    version
-  `, 'js'),
+  'js/version.js',
+  ...[...css,...js].map(([f]) => f),
 
   // Interface
 
@@ -159,33 +129,72 @@ const fichiers = [
 
 ]
 
+const codes = new Set([...css, ...js].map(([f]) => f))
 const ressources = new Set(fichiers.map(url))
+const version = '?v=' + encodeURIComponent(VERSION)
+const cleFichier = f => url(codes.has(f) ? f + version : f)
+const medias = fichiers.filter(f => /^(images|audio)\//.test(f))
+
+// Réutiliser la copie hors connexion uniquement si le serveur confirme
+// qu'elle reste valable, même si le cache HTTP du navigateur a été vidé.
+async function actualiserMedia(cache, precedent, f){
+  const u = url(f)
+  const copie = precedent && await precedent.match(u)
+  const etag = copie?.headers.get('ETag')
+  const date = copie?.headers.get('Last-Modified')
+  let reponse
+  if(copie?.status === 200 && (etag || date)){
+    const headers = etag ? {'If-None-Match':etag} : {'If-Modified-Since':date}
+    reponse = await fetch(u, {headers, cache:'no-store'})
+    if(reponse.status === 304) reponse = copie
+  }else{
+    reponse = await fetch(u, {cache:'no-cache'})
+  }
+  if(reponse.status !== 200 || reponse.headers.get('Content-Type')?.startsWith('text/html')){
+    throw new Error('Ressource indisponible : ' + f)
+  }
+  await cache.put(u,reponse)
+}
+
+async function installerVersion(){
+  const noms = await caches.keys()
+  const ancien = noms.filter(n => n.startsWith(PREFIXE) && n !== CACHE).pop()
+  const precedent = ancien && await caches.open(ancien)
+  const cache = await caches.open(CACHE)
+  try{
+    // Conserver exactement la version lue par importScripts. Une publication
+    // en cours ne peut ainsi pas remplacer le numéro au milieu du chargement.
+    const configuration = 'globalThis.CARNET_BUILD = ' + JSON.stringify(VERSION)
+      + ';\nglobalThis.CARNET_RESSOURCES = ' + JSON.stringify(globalThis.CARNET_RESSOURCES)
+    await cache.put(url('js/version.js'),new Response(configuration,{
+      headers:{'Content-Type':'text/javascript; charset=utf-8'}
+    }))
+    await cache.addAll(['index.html','manifest.webmanifest',...codes].map(f =>
+      new Request(cleFichier(f),{cache:'reload'})
+    ))
+    // Certains hébergeurs renvoient la page d'accueil avec un statut 200
+    // même pour une feuille de style ou un script manquant.
+    for(const f of codes){
+      const rep = await cache.match(cleFichier(f))
+      if(!rep || rep.headers.get('Content-Type')?.startsWith('text/html')){
+        throw new Error('Code indisponible : ' + f)
+      }
+    }
+    const file = medias.slice()
+    async function telecharger(){
+      while(file.length) await actualiserMedia(cache,precedent,file.shift())
+    }
+    await Promise.all(Array.from({length:6},telecharger))
+  }catch(erreur){
+    if(!noms.includes(CACHE)) await caches.delete(CACHE)
+    throw erreur
+  }
+}
+
+// L'ancienne version reste utilisable jusqu'à la fermeture des parties ouvertes.
+self.addEventListener('install', e => e.waitUntil(installerVersion()))
 
 
-// ─────────────────────────────
-// Installation et téléchargement
-// ─────────────────────────────
-
-self.addEventListener('install', e => {
-
-  e.waitUntil(
-
-    caches.open(CACHE).then(c =>
-
-      c.addAll(
-        [...ressources].map(u =>
-          new Request(u, {cache:'reload'})
-        )
-      )
-
-    )
-
-  )
-
-})
-
-
-// ─────────────────────────────
 // Activation et mises à jour
 // ─────────────────────────────
 
@@ -265,44 +274,29 @@ async function morceau(rep, plage){
 // ─────────────────────────────
 
 self.addEventListener('fetch', e => {
-
   const req = e.request
-
   if(req.method !== 'GET') return
-
   const u = new URL(req.url)
-
+  const v = u.searchParams.get('v')
   u.search = ''
   u.hash = ''
+  const adresse = u.href === BASE ? url('index.html') : u.href
+  if(!ressources.has(adresse)) return
 
-  const cle = u.href === BASE
-    ? url('index.html')
-    : u.href
-
-  if(!ressources.has(cle)) return
-
+  const f = adresse.slice(BASE.length)
+  // Ne jamais satisfaire une demande de code d'une autre version avec celle-ci.
+  if(codes.has(f) && v !== null && v !== VERSION) return
   e.respondWith((async () => {
-
-    const c = await caches.open(CACHE)
-
-    const rep = await c.match(cle)
-
+    const cache = await caches.open(CACHE)
+    const rep = await cache.match(cleFichier(f))
     if(!rep) return fetch(req)
-
     const plage = req.headers.get('range')
-
-    if(plage && cle.endsWith('.mp3')){
-      return morceau(rep, plage)
-    }
-
+    if(plage && f.endsWith('.mp3')) return morceau(rep, plage)
     return rep
-
   })())
-
 })
 
 
-// ─────────────────────────────
 // Vérification du téléchargement
 // ─────────────────────────────
 
@@ -322,7 +316,7 @@ self.addEventListener('message', e => {
 
       for(const f of fichiers){
 
-        const r = await c.match(url(f))
+        const r = await c.match(cleFichier(f))
 
         if(
           !r?.ok ||

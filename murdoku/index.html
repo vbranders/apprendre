@@ -13,19 +13,15 @@
       sizes="180x180"
       href="./images/interface/apple-touch-icon.png">
 
-<link rel="stylesheet" href="css/01-base.css">
-<link rel="stylesheet" href="css/02-plan-et-interrogatoire.css">
-<link rel="stylesheet" href="css/03-dossier-lumiere-et-affichage.css">
-<link id="carnet-vue-css" rel="stylesheet" href="css/04-vue-centree.css">
-<link id="carnet-menu-css" rel="stylesheet" href="css/05-menu-et-curseur.css">
-<link id="carnet-fiches-css" rel="stylesheet" href="css/06-fiches-enqueteur.css">
-<script id="carnet-fiches-js" src="js/01-fiches-enqueteur.js"></script>
-<link id="carnet-gsm-css" rel="stylesheet" href="css/07-gsm.css">
-<script id="carnet-gsm-js" src="js/02-gsm.js"></script>
-<link id="carnet-plein-air-css" rel="stylesheet" href="css/08-exterieurs.css">
-<script id="carnet-plein-air" src="js/03-exterieurs.js"></script>
-<link rel="stylesheet" href="css/09-belvedere.css">
-<script src="js/03-belvedere.js"></script>
+<style>
+  html.chargement body{visibility:hidden}
+  html.chargement{background:#f7efdb}
+  html.chargement::before{
+    content:"Le Carnet des mystères…";position:fixed;inset:0;display:grid;
+    place-items:center;font:1.3rem Georgia,serif;color:#21483b
+  }
+</style>
+<script>document.documentElement.classList.add('chargement')</script>
 </head>
 <body>
 <header>
@@ -101,16 +97,50 @@
 <div id="rubber" aria-hidden="true" hidden></div>
 <dialog id="modal" aria-labelledby="modalName"><form method="dialog"><button aria-label="Fermer">×</button></form><div id="body"></div></dialog>
 <audio id="sound" preload="none" loop src="audio/valse.mp3"></audio>
-<script src="js/personnages.js"></script>
-<script src="js/04-moteur.js"></script>
-<script src="js/05-recits.js"></script>
-<script src="js/06-plan.js"></script>
-<script src="js/07-gestes.js"></script>
-<script src="js/12-installation.js"></script>
-<script src="js/version.js"></script>
-<script src="js/08-jeu.js"></script>
-<script id="carnet-vue-js" src="js/09-vue-centree.js"></script>
-<script id="carnet-menu-js" src="js/10-menu.js"></script>
-<script id="carnet-bruits" src="js/11-bruits.js"></script>
 
+<noscript>Activez JavaScript pour ouvrir le Carnet des mystères.</noscript>
+<script>
+;(() => {
+  const page = document.documentElement
+
+  function charger(chemin, id, parametre){
+    const css = chemin.endsWith('.css')
+    const element = document.createElement(css ? 'link' : 'script')
+    if(id) element.id = id
+    if(css) element.rel = 'stylesheet'
+    else element.async = false // Téléchargement en parallèle, exécution dans l'ordre.
+    return new Promise((ok, erreur) => {
+      element.onload = ok
+      element.onerror = () => erreur(new Error(chemin))
+      element[css ? 'href' : 'src'] = chemin + parametre
+      document.head.append(element)
+    })
+  }
+
+  async function ouvrir(){
+    // En HTTP simple, cette adresse est neuve même si le navigateur a gardé
+    // l'ancien version.js. En mode installé, le worker fournit sa version active.
+    const lecture = location.protocol === 'file:' ? '' : '?lecture=' + Date.now()
+    await charger('js/version.js', '', lecture)
+    const {css, js} = globalThis.CARNET_RESSOURCES
+    const version = '?v=' + encodeURIComponent(globalThis.CARNET_BUILD)
+    const ajouter = ([chemin,id]) => charger(chemin, id, version)
+    await Promise.all(css.map(ajouter))
+    await Promise.all(js.map(ajouter))
+    page.classList.remove('chargement')
+    document.dispatchEvent(new Event('carnet:pret'))
+  }
+
+  ouvrir().catch(erreur => {
+    console.error('Chargement du carnet', erreur)
+    const message = document.createElement('p')
+    message.textContent = 'Le carnet n’a pas pu charger tous ses fichiers. Vérifiez la connexion puis réessayez.'
+    const bouton = document.createElement('button')
+    bouton.textContent = 'Réessayer'
+    bouton.onclick = () => location.reload()
+    document.body.replaceChildren(message,bouton)
+    page.classList.remove('chargement')
+  })
+})()
+</script>
 </body></html>

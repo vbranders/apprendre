@@ -926,11 +926,16 @@
     const n=p.n,L=n*100
     // Prolonger la lumière au-delà de la dernière case, y compris le flou.
     // Les coordonnées de jeu restent inchangées.
-    const marge=20,D=L+2*marge
+    const marge=20,D=L+2*marge,S=D/2
+    // Au tactile, dessiner le voile en transparence simple, sans dépendre
+    // du mélange multiply entre le canevas et le décor de la grille.
+    const voileSimple=!!globalThis.matchMedia?.('(pointer:coarse), (hover:none)')?.matches
     function etendue(classe){
       const c=toile(n,classe),el=c.canvas
-      el.width=el.height=Math.round(el.width*D/L)
+      const direct=voileSimple&&classe==='bv-nuit'
+      el.width=el.height=direct?S:Math.round(el.width*D/L)
       el.style.cssText='left:'+(-marge/n)+'%;top:'+(-marge/n)+'%;width:'+(D/n)+'%;height:'+(D/n)+'%'
+      if(direct)el.style.mixBlendMode='normal'
       c.scale(el.width/D,el.height/D)
       c.translate(marge,marge)
       return c
@@ -987,7 +992,7 @@
       }
     }
     // Mesure à demi-résolution puis interpolation douce à l'affichage.
-    const S=D/2,champ=new Float32Array(S*S)
+    const champ=new Float32Array(S*S)
     for(const [x,y,r,puissance] of sources){
       const obstacles=murs.filter(([a,b,u,v])=>Math.min(a,u)<x+r&&Math.max(a,u)>x-r&&Math.min(b,v)<y+r&&Math.max(b,v)>y-r)
       const j0=Math.max(0,Math.floor((x+marge-r)/2)),j1=Math.min(S,Math.ceil((x+marge+r)/2))
@@ -1004,16 +1009,25 @@
     const ctx=brut.getContext('2d'),img=ctx.createImageData(S,S)
     for(const c of [ombre,clair]){
       c.save()
+      const direct=voileSimple&&c===ombre
       for(let i=0;i<champ.length;i++){
         const f=Math.min(1,champ[i]),j=i*4,t=img.data
-        if(c===ombre){
+        if(direct){
+          // Bleu nuit sur le gazon, transparent au pied des lampes.
+          // L'intensité et le fondu restent pilotés par --pa-dose-nuit et --pa-nuit.
+          t[j]=2;t[j+1]=10;t[j+2]=34;t[j+3]=162*(1-f)
+        }else if(c===ombre){
           t[j]=65+190*f;t[j+1]=105+150*f;t[j+2]=163+85*f;t[j+3]=240
         }else{
           t[j]=255;t[j+1]=150+45*f;t[j+2]=48+35*f;t[j+3]=106*f
         }
       }
-      ctx.putImageData(img,0,0)
-      c.filter='blur(2.4px)';c.drawImage(brut,-marge,-marge,D,D)
+      if(direct){
+        c.putImageData(img,0,0)
+      }else{
+        ctx.putImageData(img,0,0)
+        c.filter='blur(2.4px)';c.drawImage(brut,-marge,-marge,D,D)
+      }
       if(c===ombre&&ombresLocales.length){
         const masque=toile(n,'')
         for(const a of ombresLocales){
@@ -1034,7 +1048,7 @@
       c.save()
       c.resetTransform()
       c.globalCompositeOperation='destination-in'
-      c.drawImage(contour.canvas,0,0)
+      c.drawImage(contour.canvas,0,0,c.canvas.width,c.canvas.height)
       c.restore()
     }
     return [ombre.canvas,clair.canvas]

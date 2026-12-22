@@ -1,5 +1,5 @@
 
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMContentLoaded',()=>{
   const mini=80 // Taille minimale en pourcentage
   const liste=document.getElementById('people')
   const volet=document.getElementById('paperScroll')

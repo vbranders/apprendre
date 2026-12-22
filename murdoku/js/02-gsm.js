@@ -1,5 +1,5 @@
 /* Trois positions en vue centrée. Le carnet garde son défilement propre. */
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMContentLoaded',()=>{
   const page=document.documentElement
   const jeu=document.getElementById('game')
   const guide=jeu.querySelector('.left .guide')
