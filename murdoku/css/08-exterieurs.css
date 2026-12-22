@@ -48,9 +48,6 @@
  box-shadow:inset 0 0 0 .78px #37230ec2,inset 0 0 0 1.24px #fff1c43d;
  z-index:3;pointer-events:none
 }
-#grid .cell:has(> .pa-sol):is(:hover,.aim)::after{
- box-shadow:inset 0 0 0 2px #fffae0,inset 0 0 0 4px #154a37
-}
 .pa-usure,.pa-axe,.pa-vitre,.pa-image,.pa-axe *{pointer-events:none;user-select:none}
 .pa-usure,.pa-axe{position:absolute;inset:0;width:100%;height:100%}
 .pa-usure{opacity:.68}

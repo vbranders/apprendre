@@ -37,9 +37,6 @@
    inset 1px 1px 0 rgba(255,244,208,calc(.60 * var(--grille-exterieure,.26)));
 }
 #game #grid .cell:has(> :is(.pa-sol,.bv-sol))::after{z-index:3}
-#game #grid .cell:has(> :is(.pa-sol,.bv-sol)):is(:hover,.aim,:focus-visible)::after{
- box-shadow:inset 0 0 0 2px #fff3cc,inset 0 0 0 4px #154a37
-}
 #grid.bv-parc :is(.books,.wardrobe,.disc,.clock):has(.bv-sol) .object{transform:scale(.91)}
 #grid.bv-parc .cell:has(.bv-sol) .pa-mobilier{--size:84%}
 #grid.bv-parc :is(.chair,.plant) .pa-mobilier .pa-image{width:85%;height:85%}
@@ -79,3 +76,8 @@
 #grid .cell.coiffeuse{--size:91%}
 #grid .cell.brouette{--size:87%}
 #grid .cell:is(.coiffeuse,.malle) .furn{transform:rotate(var(--turn)) translateY(-13%)}
+/* Aucune surbrillance des cases extérieures */
+#game #grid .cell:has(> :is(.pa-sol,.bv-sol)):is(:hover,.aim)::after {
+  box-shadow: none;
+  background: none;
+}
