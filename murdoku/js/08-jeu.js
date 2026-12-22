@@ -1263,10 +1263,19 @@ $('settings').onclick=()=>{
   ['fast','Afficher le récit sans animation'],
   ['bruits','Bruits du manoir']
  ]
- let actions=[[
-   'Tourne-disque<small>Musique et volume</small>',
-   record
- ]]
+ let actions=[
+  ['Tourne-disque<small>Musique et volume</small>', record]
+ ]
+ if(installationCarnet.visible()){
+ 
+   actions.push([
+     'Installer le jeu<small id="etatInstallation">' +
+     installationCarnet.sousTitre() +
+     '</small>',
+     installationCarnet.installer
+   ])
+ 
+ }
  if(!data.intro)actions.push(['Recommencer cette enquête<small>Le plan sera vidé. Vos notes écrites seront conservées.</small>',()=>{remember();p=data.play={...blank(),notes:p.notes};selected=null;usePlacement('draft');draw()}])
  if(data.previous)actions.push(['Reprendre l’enquête n° '+data.previous.n+'<small>'+E.places[data.previous.g.place][0]+'</small>',swap])
  dialog('Options',options.map(([k,t])=>'<label><input type="checkbox" id="'+k+'"> '+t+'</label>').join('')+'<p>Votre partie est enregistrée dans ce navigateur.</p>',actions)
