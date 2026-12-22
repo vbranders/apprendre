@@ -297,12 +297,12 @@ function casting(
  })
  const groupes=E.shuffle([...familles.values()],r).slice(0,puzzle.map.n)
  const recents=new Set(E.shuffle(previous,r).slice(0,5))
- const candidatsTapis=[32,37,39,40,41,42,43,44,45]
+ const candidatSolNu=[46]
 
   const acteursFixes=[38,33,34,35,36]
 
   // Éviter les doublons d'initiales
-  const disponibles=candidatsTapis.filter(id=>
+  const disponibles=candidatSolNu.filter(id=>
     !acteursFixes.some(a=>E.cast[a][0]===E.cast[id][0])
   )
 
