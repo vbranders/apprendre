@@ -1,7 +1,7 @@
 // Le Carnet des mystères
 // Modifier VERSION à chaque publication
 
-const VERSION = '1.0.2'
+const VERSION = '1.0.3'
 
 const BASE = self.registration.scope
 const PREFIXE = 'le-carnet:' + BASE + '::'

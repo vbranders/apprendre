@@ -65,6 +65,10 @@ const installationCarnet = (() => {
   // Instructions selon le navigateur
   // ─────────────────────────────
 
+  // ─────────────────────────────
+  // Installation manuelle de secours
+  // ─────────────────────────────
+
   function aide(){
 
     const ua = navigator.userAgent
@@ -78,33 +82,14 @@ const installationCarnet = (() => {
         navigator.maxTouchPoints > 1
       )
 
-    const chrome = `
-      <b>Google Chrome</b><br><br>
-      1. Ouvrez le menu ⋮ en haut à droite.<br><br>
-      2. Choisissez « Caster, enregistrer et partager ».<br><br>
-      3. Cliquez sur « Installer la page en tant qu’appli ».<br><br>
-      4. Confirmez l’installation.
-    `
-
-    const safari = `
-      <b>Safari</b><br><br>
-      1. Cliquez sur « Partager ».<br><br>
-      2. Choisissez « Ajouter au Dock ».<br><br>
-      3. Confirmez avec « Ajouter ».<br><br>
-      Disponible à partir de macOS Sonoma 14.
-    `
-
 
     // Navigateurs intégrés
 
     if(/FBAN|FBAV|Instagram|; wv\)/i.test(ua)){
 
       return `
-        Ouvrez ce lien dans
-        <b>${ios ? 'Safari' : 'Chrome'}</b>.<br><br>
-
-        Ouvrez ensuite les options du jeu
-        et choisissez « Installer le jeu ».
+        Rouvrez cette page dans
+        <b>${ios ? 'Safari' : 'Chrome'}</b>.
       `
 
     }
@@ -114,25 +99,11 @@ const installationCarnet = (() => {
 
     if(ios){
 
-      const partage = /CriOS/.test(ua)
-        ? 'Touchez « Partager » à droite de la barre d’adresse.'
-        : 'Touchez « Partager », parfois dans le menu …'
-
       return `
-        <b>Sur votre iPhone ou iPad</b><br><br>
+        Touchez <b>Partager</b>,
+        puis <b>Sur l’écran d’accueil</b>.<br><br>
 
-        1. ${partage}<br><br>
-
-        2. Choisissez « Sur l’écran d’accueil ».<br><br>
-
-        3. Activez « Ouvrir comme app web »
-        si cette option est proposée.<br><br>
-
-        4. Touchez « Ajouter ».<br><br>
-
-        Si l’option manque, ouvrez le jeu dans Safari
-        et vérifiez « Modifier les actions »
-        en bas du menu de partage.
+        Confirmez avec <b>Ajouter</b>.
       `
 
     }
@@ -142,105 +113,38 @@ const installationCarnet = (() => {
 
     if(/Android/.test(ua)){
 
-      if(/Firefox/.test(ua)){
-
-        return `
-          <b>Firefox sur Android</b><br><br>
-
-          1. Ouvrez le menu ⋮.<br><br>
-
-          2. Choisissez « Installer »
-          ou « Ajouter à l’écran d’accueil ».<br><br>
-
-          3. Confirmez.
-        `
-
-      }
-
-      if(/SamsungBrowser/.test(ua)){
-
-        return `
-          <b>Samsung Internet</b><br><br>
-
-          1. Ouvrez le menu ☰.<br><br>
-
-          2. Choisissez « Ajouter la page à ».<br><br>
-
-          3. Sélectionnez « Écran d’accueil ».
-        `
-
-      }
-
-      if(/EdgA/.test(ua)){
-
-        return `
-          <b>Microsoft Edge sur Android</b><br><br>
-
-          Ouvrez le menu et choisissez
-          « Ajouter au téléphone »
-          ou « Ajouter à l’écran d’accueil ».
-        `
-
-      }
-
       return `
-        <b>Chrome sur Android</b><br><br>
-
-        1. Ouvrez le menu ⋮.<br><br>
-
-        2. Choisissez « Ajouter à l’écran d’accueil ».<br><br>
-
-        3. Sélectionnez « Installer ».<br><br>
-
-        4. Confirmez.
+        Dans le menu du navigateur,
+        choisissez <b>Installer</b>
+        ou <b>Ajouter à l’écran d’accueil</b>.
       `
 
     }
 
 
-    // Firefox sur ordinateur
+    // Firefox sur Mac
 
-    if(/Firefox/.test(ua)){
-
-      if(mac){
-
-        return `
-          <b>Firefox sur Mac</b><br><br>
-
-          Firefox permet de jouer directement ici,
-          mais ne propose pas l’installation
-          dans le Dock.<br><br>
-
-          Copiez l’adresse du jeu et ouvrez-la
-          dans Safari ou Chrome.<br><br>
-
-          ${safari}<br><br>
-
-          ${chrome}<br><br>
-
-          Vos sauvegardes Firefox restent
-          dans Firefox.
-        `
-
-      }
-
-      if(/Windows/.test(ua)){
-
-        return `
-          <b>Firefox sur Windows</b><br><br>
-
-          Cliquez sur le bouton d’application web
-          à droite de la barre d’adresse.<br><br>
-
-          Si ce bouton est absent, ouvrez
-          le jeu dans Chrome ou Edge.
-        `
-
-      }
+    if(/Firefox/.test(ua) && mac){
 
       return `
-        Ouvrez le jeu dans Chrome.<br><br>
-        ${chrome}
+        Pour installer Le Carnet,
+        rouvrez cette page dans
+        <b>Safari</b> ou <b>Chrome</b>.
+      `
+
+    }
+
+
+    // Firefox sur Windows
+
+    if(/Firefox/.test(ua) && /Windows/.test(ua)){
+
+      return `
+        Utilisez le bouton d’application web
+        à droite de la barre d’adresse.<br><br>
+
+        S’il est absent, rouvrez le jeu
+        dans Edge ou Chrome.
       `
 
     }
@@ -251,52 +155,41 @@ const installationCarnet = (() => {
     if(/Edg\//.test(ua)){
 
       return `
-        <b>Microsoft Edge</b><br><br>
-
-        1. Ouvrez le menu …<br><br>
-
-        2. Cherchez « Applications »,
-        éventuellement dans « Plus d’outils ».<br><br>
-
-        3. Choisissez « Installer ce site
-        en tant qu’application ».<br><br>
-
-        4. Confirmez.
+        Dans le menu d’Edge, choisissez
+        <b>Applications</b>, puis
+        <b>Installer ce site en tant qu’application</b>.
       `
 
     }
-
-
-    // Opera et Vivaldi
-
-    if(/OPR|Vivaldi/.test(ua)){
-
-      return `
-        Cherchez « Installer » dans le menu
-        du navigateur.<br><br>
-
-        Si cette option est absente,
-        ouvrez le jeu dans Chrome ou Edge.
-      `
-
-    }
-
-
-    // Chrome sur ordinateur
-
-    if(/Chrome/.test(ua)) return chrome
 
 
     // Safari sur Mac
 
-    if(mac && /Safari/.test(ua)) return safari
+    if(
+      mac &&
+      /Version\/.*Safari\//.test(ua) &&
+      !/Chrome/.test(ua)
+    ){
+
+      return `
+        Choisissez <b>Partager</b>,
+        puis <b>Ajouter au Dock</b>.<br><br>
+
+        Confirmez avec <b>Ajouter</b>.
+      `
+
+    }
 
 
-    // Autres navigateurs
+    // Brave, Chrome et autres navigateurs
+    // lorsque l'installation native est indisponible
 
     return `
-      Ouvrez le jeu dans Chrome ou Edge.<br><br>
-      ${chrome}
+      L’installation directe n’est pas
+      disponible pour le moment.<br><br>
+
+      Cherchez <b>Installer</b> dans la barre
+      d’adresse ou le menu du navigateur.
     `
 
   }
@@ -308,31 +201,53 @@ const installationCarnet = (() => {
 
   async function installer(){
 
-    if(invitation){
+    try{
 
-      const demande = invitation
+      // Première méthode : invitation native
 
-      invitation = null
+      if(invitation){
 
-      try{
+        const demande = invitation
+
+        invitation = null
 
         await demande.prompt()
 
         return
 
       }
-      catch(e){
 
-        console.warn(e)
+
+      // Deuxième méthode : API d'installation directe
+
+      if(typeof navigator.install === 'function'){
+
+        await navigator.install()
+
+        return
 
       }
 
     }
+    catch(e){
+
+      // Respecter une annulation
+
+      if(e.name === 'AbortError') return
+
+      console.warn(e)
+
+    }
+
+
+    // Dernier recours : instructions manuelles
 
     dialog(
       'Installer Le Carnet',
       '<p>' + aide() + '</p>',
-      [['J’ai compris', () => {}]]
+      [
+        ['Fermer', () => {}]
+      ]
     )
 
   }
