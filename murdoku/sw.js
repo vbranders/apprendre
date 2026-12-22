@@ -1,7 +1,9 @@
 // Le Carnet des mystères
 // Modifier VERSION à chaque publication
 
-const VERSION = '1.0.4'
+importScripts('./js/version.js')
+
+const VERSION = globalThis.CARNET_BUILD
 
 const BASE = self.registration.scope
 const PREFIXE = 'le-carnet:' + BASE + '::'
@@ -56,6 +58,7 @@ const fichiers = [
     11-bruits
     12-installation
     personnages
+    version
   `, 'js'),
 
   // Interface

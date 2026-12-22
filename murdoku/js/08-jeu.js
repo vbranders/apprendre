@@ -1289,6 +1289,26 @@ $('settings').onclick=()=>{
  $('body').querySelector('p').after(etat)
 
  ajouterLumiere()
+ // Version du jeu
+
+const build = globalThis.CARNET_BUILD
+
+if(build){
+
+  const version = build.split('.').slice(0,3).join('.')
+
+  const signature = document.createElement('small')
+
+  signature.className = 'versionJeu'
+
+  signature.textContent =
+    'Le Carnet des mystères · v' + version
+
+  signature.title = 'Build ' + build
+
+  $('body').append(signature)
+
+}
  for(const [k] of options){
   $(k).checked=data[k]
   $(k).onchange=e=>{data[k]=e.target.checked;if(k==='bruits'&&!data.bruits)arreterBruit();document.documentElement.classList.toggle('big',!!data.big);if(k==='grilleJardin')document.documentElement.classList.toggle('grille-jardin',!!data.grilleJardin);if(k==='autoCross')p.skips=[];if(data.fast)complete();actualiserPlan();save()}

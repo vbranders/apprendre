@@ -206,3 +206,19 @@ dialog input{width:22px;height:22px;vertical-align:middle;accent-color:var(--gre
  #letter{font-size:1.16rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#prose.flow span{opacity:1}}
+
+/* Version du jeu */
+
+#body small.versionJeu{
+  display:block;
+  text-align:center;
+  font-family:var(--serif);
+  font-size:.78rem;
+  font-weight:400;
+  letter-spacing:.4px;
+  color:var(--ink);
+  opacity:.55;
+  margin-top:18px;
+  margin-bottom:0;
+  cursor:help;
+}
