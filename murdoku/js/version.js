@@ -1,6 +1,6 @@
 // À chaque publication, changer uniquement le numéro ci-dessous.
 // Utiliser un numéro inédit, puis publier ce fichier en dernier.
-globalThis.CARNET_BUILD = '1.0.7.0'
+globalThis.CARNET_BUILD = '1.1.0.0'
 
 // Ordre de chargement commun au site et à l’application hors connexion.
 // Le second élément éventuel est l’identifiant HTML de la ressource.
@@ -22,7 +22,9 @@ globalThis.CARNET_RESSOURCES = {
     ['js/03-exterieurs.js', 'carnet-plein-air'],
     ['js/03-belvedere.js'],
     ['js/personnages.js'],
+    ['js/objets.js'],
     ['js/04-moteur.js'],
+    ['js/preparation.js'],
     ['js/05-recits.js'],
     ['js/06-plan.js'],
     ['js/07-gestes.js'],

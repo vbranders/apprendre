@@ -81,3 +81,22 @@
   box-shadow: none;
   background: none;
 }
+/* Armoire double. La bande de deux cases assure aussi la rotation verticale. */
+.grandeArmoire{
+ position:relative;display:block;width:94%;height:94%;margin:1.5% auto;
+ filter:drop-shadow(1px 2px 2px #321704ad);
+}
+.grandeArmoire.retourne{transform:rotate(180deg)}
+.grandeArmoire>span{position:absolute;top:0;height:100%;overflow:hidden;width:19%}
+.grandeArmoire>.gauche{left:0}
+.grandeArmoire>.droite{right:0}
+.grandeArmoire>.milieu{left:18.7%;width:62.6%}
+.grandeArmoire>span>img{
+ position:absolute;top:0;left:0;width:278%;height:100%;max-width:none;
+ object-fit:fill;mix-blend-mode:normal;pointer-events:none
+}
+.grandeArmoire>.droite>img{left:auto;right:0}
+.grandeArmoire>.milieu>img{width:136%;left:-18%}
+.formatsArmoire{width:100%;display:flex;align-items:center;justify-content:center;gap:4px}
+.formatsArmoire>img{width:30%;height:auto}
+.formatsArmoire>.grandeArmoire{width:64%;height:auto;aspect-ratio:2;margin:0}

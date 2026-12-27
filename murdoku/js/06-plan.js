@@ -64,6 +64,11 @@ const Plan=(()=>{
   // La première case porte la bande, tournée autour de son centre.
   return '<span class="strip" style="--cells:'+count+';--angle:'+(vertical?90:0)+'deg">'+content+'</span>'
  }
+ // Trois découpes de l’illustration d’origine. Un seul fronton et deux portes.
+ function grandeArmoire(inverse=false){
+  return '<span class="grandeArmoire'+(inverse?' retourne':'')+'">'+
+   ['gauche','milieu','droite'].map(c=>'<span class="'+c+'">'+pic('wardrobe')+'</span>').join('')+'</span>'
+ }
  function table(cells,seed){
   const props=[
    ['setting1','roast','setting2','fruit'],
@@ -117,8 +122,12 @@ const Plan=(()=>{
   const walls=sides.filter(j=>rooms[adj[j]]!==m),outer=walls.filter(j=>rooms[adj[j]]==null)
   const seed=(Math.imul(x+41,2654435761)^(g.seed+Math.imul(x,131071)))>>>0
   let art=''
-  if(t==='divan'){
-   const a=g.map.divan
+  const meuble=g.map.objets?.find(o=>o.type===t&&o.cases.includes(x))
+  if(t==='wardrobe'&&meuble?.cases.length===2){
+   const a=meuble.cases
+   if(x===a[0])art=span(a,grandeArmoire(meuble.dos===(a[1]===x+1?n:-1)))
+  }else if(t==='divan'){
+   const a=meuble?.cases||g.map.divan
    if(x===a[0]){
     const horizontal=a[1]===x+1
     const mur=(k,d)=>adjacent(k,d)!==m
@@ -146,7 +155,7 @@ const Plan=(()=>{
     const y=adj[(d+2)%4]
     return rooms[y]===m&&Enquete.free(tiles[y])
    })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
-   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
     pic(asset,'furn')+
     (t==='disc'
@@ -165,6 +174,10 @@ const Plan=(()=>{
   }
  }
  function sample(g,kind){
+  if(kind==='wardrobe'&&g.map.objets?.some(o=>o.type===kind&&o.cases.length===2)){
+   const simple=g.map.objets.some(o=>o.type===kind&&o.cases.length===1)
+   return '<span class="formatsArmoire">'+(simple?pic(kind):'')+grandeArmoire()+'</span>'
+  }
   if(kind==='divan')return pic('divan','exemple-divan')
   if(['tree','bench','fountain','dial'].includes(kind)){
    const images=new Set(g.map.tiles.flatMap((t,x)=>t===kind?[botanique(g,x)]:[]))

@@ -224,11 +224,12 @@ function story(g){
   }
   if(base.k==='on'){
    const chair=base.t==='chair'
+   const surDivan=map.divans?.length>1?'sur un divan':'sur le divan'
    what=chair?option(['lisait dans un fauteuil','se reposait dans un fauteuil','attendait dans un fauteuil','somnolait dans un fauteuil','feuilletait le journal dans un fauteuil']):
-    base.t==='divan'?option(['lisait sur le divan','se reposait sur le divan','était assis'+(f(i)?'e':'')+' sur le divan']):
+    base.t==='divan'?option(['lisait','se reposait','était assis'+(f(i)?'e':'')])+' '+surDivan:
     base.t==='path'?option(['marchait sur une allée fleurie','s’était arrêté'+(f(i)?'e':'')+' sur une allée fleurie','faisait les cent pas sur une allée fleurie','attendait sur une allée fleurie']):
     option(['marchait sur un tapis','se tenait sur un tapis','faisait les cent pas sur un tapis','restait debout sur un tapis'])
-   if(base.only)what=option(['était','restait'])+' la seule personne '+(chair?'assise dans un fauteuil':base.t==='divan'?'assise sur le divan':base.t==='path'?'sur une allée fleurie':'sur un tapis')
+   if(base.only)what=option(['était','restait'])+' la seule personne '+(chair?'assise dans un fauteuil':base.t==='divan'?'assise '+surDivan:base.t==='path'?'sur une allée fleurie':'sur un tapis')
   }
   if(base.k==='in'){
    const room=PleinAir.noms(g,E.places)[base.m+1]
