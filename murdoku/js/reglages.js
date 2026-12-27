@@ -55,7 +55,7 @@ const Reglages=(()=>{
    (installer?'<button id="installerCarnet">'+svg('installer')+'Installer le jeu</button>':'')+
    '<p class="precision" id="etatInstallation" role="status"></p><small class="versionJeu"></small>')
   $('etatInstallation').textContent=installationCarnet.sousTitre()
-  $('body').querySelector('.versionJeu').textContent='Le Carnet des mystères · v'+globalThis.CARNET_BUILD
+  $('body').querySelector('.versionJeu').textContent='Le Carnet des mystères · v'+globalThis.CARNET_BUILD.split('.').slice(0,3).join('.')
   if(installer)$('installerCarnet').onclick=()=>{$('modal').close();installationCarnet.installer()}
   $('opt-historique').onclick=historique
   $('opt-jeu').onclick=jeu
