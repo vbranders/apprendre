@@ -11,10 +11,10 @@ const frequences={
  rares:catalogue.rares,
  serres:[
   ['un','Un jardin',10],
-  ['deux','Deux jardins',20],
-  ['abri','Une seule pièce intérieure',30],
-  ['kiosque','Kiosque central entouré de jardins',25],
-  ['parc','Uniquement des jardins',15]
+  ['deux','Deux jardins',15],
+  ['abri','Une seule pièce intérieure',28],
+  ['kiosque','Kiosque central entouré de jardins',20],
+  ['parc','Uniquement des jardins',27]
  ]
 }
 

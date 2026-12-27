@@ -4,7 +4,7 @@
   'use strict'
   // Réglage commun aux jardins, au kiosque, aux cours et aux balcons.
   // Intensité en pourcentage, de 0 (invisible) à 100 (contraste maximal).
-  const QUADRILLAGE_EXTERIEUR = 26
+  const QUADRILLAGE_EXTERIEUR = 15
 
   const original={...PleinAir}
   const cache=new WeakMap()
