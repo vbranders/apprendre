@@ -135,6 +135,27 @@ const version = '?v=' + encodeURIComponent(VERSION)
 const cleFichier = f => url(codes.has(f) ? f + version : f)
 const medias = fichiers.filter(f => /^(images|audio)\//.test(f))
 
+// Un statut 200 peut aussi masquer une page HTML ou un transfert interrompu.
+// Le conteneur WebP annonce sa longueur exacte dans les huit premiers octets.
+async function imageComplete(rep){
+  if(rep?.status!==200 || !rep.headers.get('Content-Type')?.toLowerCase().startsWith('image/'))return false
+  try{
+    const b=new DataView(await rep.arrayBuffer())
+    return b.byteLength>=20 && b.getUint32(0)===0x52494646 &&
+      b.getUint32(8)===0x57454250 && b.getUint32(4,true)+8===b.byteLength
+  }catch{return false}
+}
+async function validerMedia(f,rep){
+  if(rep.status!==200 || rep.headers.get('Content-Type')?.startsWith('text/html') ||
+     (f.endsWith('.webp') && !await imageComplete(rep.clone()))){
+    throw new Error('Ressource indisponible ou incomplète : '+f)
+  }
+}
+async function verifierEtRanger(cache,f,rep){
+  await validerMedia(f,rep)
+  await cache.put(url(f),rep)
+}
+
 // Réutiliser la copie hors connexion uniquement si le serveur confirme
 // qu'elle reste valable, même si le cache HTTP du navigateur a été vidé.
 async function actualiserMedia(cache, precedent, f){
@@ -150,10 +171,35 @@ async function actualiserMedia(cache, precedent, f){
   }else{
     reponse = await fetch(u, {cache:'no-cache'})
   }
-  if(reponse.status !== 200 || reponse.headers.get('Content-Type')?.startsWith('text/html')){
-    throw new Error('Ressource indisponible : ' + f)
+  await verifierEtRanger(cache,f,reponse)
+}
+
+// Sur une panne ponctuelle, un seul second essai indépendant du cache HTTP.
+async function installerMedia(cache,precedent,f){
+  try{await actualiserMedia(cache,precedent,f)}
+  catch{await verifierEtRanger(cache,f,await fetch(url(f),{cache:'no-store'}))}
+}
+
+// Une image absente de la version active peut être réparée sans attendre
+// la prochaine publication. Laisser les fichiers de code à leur version.
+const imageDeTable=f=>f.startsWith('images/table/') || /\/(table|table-the|commode-the)\.webp$/.test(f)
+const enCours=new Map()
+async function reparerImage(cache,f,lecture=false){
+  if(!enCours.has(f)){
+    const t=(async()=>{
+      const rep=await fetch(url(f),{cache:'no-store'})
+      await validerMedia(f,rep)
+      // En cas de quota atteint, montrer l'image en ligne tout en signalant
+      // le stockage incomplet au contrôle hors connexion.
+      let stockee=true
+      try{await cache.put(url(f),rep.clone())}catch{stockee=false}
+      return {rep,stockee}
+    })().finally(()=>enCours.delete(f))
+    enCours.set(f,t)
   }
-  await cache.put(u,reponse)
+  const {rep,stockee}=await enCours.get(f)
+  if(lecture)return rep.clone()
+  return stockee
 }
 
 async function installerVersion(){
@@ -182,7 +228,7 @@ async function installerVersion(){
     }
     const file = medias.slice()
     async function telecharger(){
-      while(file.length) await actualiserMedia(cache,precedent,file.shift())
+      while(file.length) await installerMedia(cache,precedent,file.shift())
     }
     await Promise.all(Array.from({length:6},telecharger))
   }catch(erreur){
@@ -289,6 +335,10 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE)
     const rep = await cache.match(cleFichier(f))
+    if(f.endsWith('.webp') && (!rep || (imageDeTable(f) && !await imageComplete(rep.clone())))){
+      try{return await reparerImage(cache,f,true)}
+      catch{return Response.error()}
+    }
     if(!rep) return fetch(req)
     const plage = req.headers.get('range')
     if(plage && f.endsWith('.mp3')) return morceau(rep, plage)
@@ -312,23 +362,21 @@ self.addEventListener('message', e => {
 
       const c = await caches.open(CACHE)
 
-      const absents = []
-
+      const absents=[]
+      let tentatives=0
       for(const f of fichiers){
-
-        const r = await c.match(cleFichier(f))
-
-        if(
-          !r?.ok ||
-          (
-            f.endsWith('.webp') &&
-            !r.headers.get('content-type')
-              ?.startsWith('image/')
-          )
-        ){
-          absents.push(f)
+        const r=await c.match(cleFichier(f))
+        const webp=f.endsWith('.webp')
+        // Les médias sont vérifiés en entier à l'installation. Recontrôler
+        // aussi les fichiers du service de table lors du bilan hors connexion.
+        const table=imageDeTable(f)
+        if(r?.status===200 && (!webp || (table ? await imageComplete(r) :
+             r.headers.get('Content-Type')?.toLowerCase().startsWith('image/'))))continue
+        if(webp && self.navigator?.onLine!==false && tentatives<10){
+          tentatives++
+          try{if(await reparerImage(c,f))continue}catch{}
         }
-
+        absents.push(f)
       }
 
       port.postMessage({

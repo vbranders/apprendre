@@ -100,3 +100,26 @@
 .formatsArmoire{width:100%;display:flex;align-items:center;justify-content:center;gap:4px}
 .formatsArmoire>img{width:30%;height:auto}
 .formatsArmoire>.grandeArmoire{width:64%;height:auto;aspect-ratio:2;margin:0}
+
+/* Table lisible dès la première peinture. La texture illustrée du jardin
+   se pose sur un plateau en bois, même en cas d'échec du téléchargement.
+   Une ombre simple évite d'empiler des filtres sur les bandes tournées. */
+#grid.pa-ciel .cell.table .pa-sol~.strip{filter:none}
+.banquet.pa-table,
+#grid.bv-parc .cell:has(.pa-sol) .banquet.pa-table{
+ filter:none;
+ background:repeating-linear-gradient(0deg,#172e261a 0 1px,transparent 1px 19%),
+            linear-gradient(#715034,#b8945a 5%,#43523e 8%,#273c32 92%,#b8945a 95%,#715034);
+ box-shadow:inset 0 0 0 1px #704d2a,1px 2px 3px #24180c80
+}
+/* Les couverts de secours sont de simples cercles en porcelaine et laiton. */
+.banquet .placeSetting:not(.servie)::before{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(circle closest-side,#d9c7a6 0 42%,#b79b70 44%,#fff0cf 48% 58%,#ab8349 60% 62%,#21160861 64%,transparent 71%)
+}
+.banquet .placeSetting:not(.servie) img{opacity:0}
+/* Anciennes enquêtes avec une petite table sur une case unique. */
+#grid .cell.table>.object::before{
+ content:"";position:absolute;inset:23%;border-radius:50%;
+ background:radial-gradient(circle,#fff0cf 0 22%,#b99058 24% 26%,#6a4225 28% 57%,#c39957 60% 63%,#432511 64%)
+}

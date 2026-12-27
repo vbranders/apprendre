@@ -1,11 +1,69 @@
-/* Le Carnet des mystères · Catalogue du mobilier
-   Les plafonds comptent les meubles, jamais les cases.
-   poids = fréquence relative parmi les meubles compatibles
-   lieux, espaces, pieces = autorisations strictes (liste absente = tous)
-   preferences = bonus de placement, regroupement = bonus (+) ou malus (−)
-   pour chaque objet identique voisin. Une unité vaut environ une case de charge.
-   apres = visites du lieu sans l'objet, hors prologue ; chance = % par enquête.
-   quantites et formats = [nombre, poids relatif]. */
+/* LE CARNET DES MYSTÈRES — GUIDE DES RÉGLAGES DU MOBILIER
+   Modifier les lignes de « const objets » ci-dessous. Aucun menu dans le jeu.
+   Les changements s'appliquent aux nouvelles enquêtes aléatoires. Recharger la
+   page après une modification locale. Pour publier, changer CARNET_BUILD dans
+   js/version.js et envoyer ce fichier en dernier. Le prologue est fixe.
+
+   1. Où le meuble peut-il apparaître ?
+   lieux       liste parmi manoir, hotel, theatre, serres, chateau
+   espaces     liste parmi interieur, balcon, cour, jardin, kiosque
+   pieces      liste de pièces autorisées, par exemple ['la loge','le foyer']
+   interdit    liste de pièces exclues, par exemple ['la chapelle']
+   contreMur   true exige un dos au mur pour un obstacle. Par défaut false.
+   Ces filtres s'additionnent. Liste omise = aucune restriction sur ce critère.
+   Une liste d'autorisations vide exclut tout. Ne pas confondre avec preferences.
+
+   Noms EXACTS pour pieces, interdit et preferences (accents et articles compris).
+   Manoir    le salon, le bureau, la véranda, la galerie, le fumoir, le hall
+   Hôtel     le bar, la réception, le salon, la salle à manger OU le balcon,
+             le hall, le bureau
+   Théâtre   le foyer, la loge, la scène, le parterre, le hall, la régie
+   Château   la chapelle, le salon, la galerie OU la cour, la tour,
+             la salle d’armes, le cabinet
+   Serres    identifiants sans article : serre, orangerie, pavillon, atelier,
+             orchidees, hiver, kiosque, roses, tropical, iris, verger, simples,
+             francais, ete. La composition varie selon le tirage.
+
+   2. Combien d'exemplaires ?
+   minimum     nombre imposé si au moins une pièce autorise cet objet ordinaire
+               (défaut 0). Le tourne-disque doit rester à 1 minimum et maximum.
+   maxPuzzle   plafond dans l'enquête (défaut sans plafond explicite)
+   maxPiece    plafond par pièce (défaut sans plafond explicite)
+   poids       poids relatif pour remplir les places restantes. Un poids de 4
+               vaut deux fois un poids de 2 parmi les candidats compatibles.
+               Absent ou 0 = aucune copie facultative. Ce n'est pas un pourcentage.
+   Les plafonds comptent les meubles. Une grande armoire occupe deux cases et
+   compte une fois. Le budget obstacles, plus bas, compte les cases hors table.
+   Exemple : pour deux plantes au plus par pièce, mettre maxPiece:2 sur plant.
+
+   3. Où les placer de préférence ?
+   preferences liste de pièces privilégiées. Les autres restent possibles.
+   regroupement bonus par case voisine identique de la même pièce. Une valeur
+               positive rapproche, 0 est neutre, une valeur négative éloigne.
+               Si le champ est absent, la valeur est -1. Concerne les obstacles.
+   formats     pour wardrobe, [[1,70],[2,30]] donne des poids de 70 et 30
+               aux modèles simple et double. Un simple peut remplacer un double
+               faute de place. Garder le format simple parmi les choix possibles.
+
+   4. Objets rares
+   chance      de 0 à 100, en pour cent par enquête éligible. La présence de
+               ce champ désigne une rareté. Mettre 0 pour la désactiver.
+   apres       nombre de visites du lieu avant le premier tirage, hors prologue.
+               Pour toute rareté, renseigner lieux, chance et apres ensemble.
+   quantites   [[1,65],[2,30],[3,5]] = [exemplaires, poids relatif] après succès.
+               Sans ce champ, une seule copie. Les quantités au-delà de maxPuzzle
+               sont exclues. Une seule famille rare est retenue par enquête.
+   surface     réservé au divan. Il remplace un tapis et reste accessible.
+               Un par pièce intérieure au plus, jusqu'à 2 sur 6×6, 3 sur 7×7
+               ou 4 sur 8×8 avant application de maxPuzzle. Le mur est préféré.
+
+   5. Limites
+   Les tables, fauteuils, tapis et allées ont une construction dédiée dans
+   js/04-moteur.js. Les probabilités des extérieurs sont dans frequences.
+   Ajouter un nouveau type demande aussi ses visuels, sa légende et ses textes.
+   Éviter les minima supérieurs aux plafonds et les raretés impossibles à placer.
+   Après modification, depuis la racine du jeu : node tests/controle.cjs . 4
+*/
 const Mobilier = (() => {
  const lieux = ['manoir','hotel','theatre','serres','chateau']
  const couverts = ['interieur','kiosque']

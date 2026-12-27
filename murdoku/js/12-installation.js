@@ -170,6 +170,36 @@ async function installer(){
   // Mode hors connexion
   // ─────────────────────────────
 
+  // Un chargement raté ne déclenche pas automatiquement un nouvel essai
+  // quand le service worker termine sa première installation.
+  function servir(img){
+    if(img.naturalWidth && img.matches('.placeSetting img'))
+      img.parentElement.classList.add('servie')
+  }
+  document.addEventListener('load',e=>{
+    if(e.target instanceof HTMLImageElement)servir(e.target)
+  },true)
+  const reessayees=new WeakSet()
+  document.addEventListener('error',e=>{
+    const img=e.target
+    if(!(img instanceof HTMLImageElement) || !img.matches('#grid img[src],.key img[src]'))return
+    if(reessayees.has(img) || navigator.onLine===false)return
+    reessayees.add(img)
+    setTimeout(()=>{
+      if(img.isConnected && img.complete && !img.naturalWidth)img.src=img.src
+    },1200)
+  },true)
+  function relireImages(){
+    for(const img of document.querySelectorAll('#grid img[src],.key img[src]')){
+      if(!img.complete)continue
+      if(img.naturalWidth)servir(img)
+      else img.src=img.src
+    }
+  }
+  // Ni reconstruction du plan ni perte des annotations.
+  window.addEventListener('online',relireImages)
+  navigator.serviceWorker?.addEventListener('controllerchange',relireImages)
+
   const service = navigator.serviceWorker
 
   const attente =
@@ -302,6 +332,9 @@ async function installer(){
         }
 
 
+        // Les images demandées avant la réparation peuvent être en échec.
+        if(id===numero)relireImages()
+
         // Tous les fichiers sont disponibles
 
         if(reg.installing){
@@ -390,6 +423,7 @@ async function installer(){
     }
     document.addEventListener('visibilitychange', rechercherMiseAJour)
     window.addEventListener('online', () => {
+      verifier()
       derniereVerification = 0
       rechercherMiseAJour()
     })
