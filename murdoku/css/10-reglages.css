@@ -1,0 +1,74 @@
+/* Le papier du carnet reste visible jusque dans les sous-menus. */
+#modal.reglages{
+ width:min(475px,96vw);padding:clamp(14px,4vw,25px);
+ max-height:94dvh;overscroll-behavior:contain;scrollbar-color:#ad9e7a transparent;
+ scrollbar-width:thin
+}
+#modal.reglages h2{font-size:clamp(1.45rem,6.7vw,1.9rem);margin:5px 44px 20px 0;outline:none}
+.reglages #body .rubrique{
+ display:grid;grid-template-columns:30px minmax(0,1fr) 18px;gap:14px;align-items:center;
+ padding:13px 15px;min-height:64px;font:700 1.17rem/1.2 var(--serif);text-align:left;
+ background:#fffef84d;border:1px solid #cbbfa5;box-shadow:0 2px 3px #643f1c0c
+}
+.reglages #body .rubrique:hover{background:#eee9d9}
+.reglages #body .rubrique svg:first-child{width:28px;height:28px;stroke:var(--green);stroke-width:1.55}
+.reglages #body .rubrique svg:last-child{width:16px;height:16px;stroke:var(--gold)}
+.reglages #body :is(.rubrique,.preference,.niveaux) small,.reglages #body .precision{
+ font:400 .95rem/1.32 Arial,sans-serif;color:#515e54
+}
+.reglages #body small{margin-top:3px}
+.reglages #body>button{display:flex;justify-content:center;text-align:center;min-height:46px}
+.reglages #body #retourOptions{margin:18px 0 0;background:#f3ecdb}
+.reglages #body #retourOptions:hover{background:#e8dfc7}
+.reglages #body #installerCarnet{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.reglages #body #etatInstallation{text-align:center;margin:15px 0 0}
+.reglages #body small.versionJeu{margin:4px 0 0;font-size:.81rem;text-align:center}
+.reglages #body label{font-size:1.04rem;line-height:1.28;margin:0}
+.reglages #body :is(.preference,fieldset label){
+ display:flex;gap:12px;align-items:center;padding:11px 6px;min-height:52px;cursor:pointer
+}
+.reglages input:is([type=checkbox],[type=radio]){flex:none;margin:0}
+.reglages .preference+.preference{border-top:1px solid #d5c9b5}
+.reglages #body :is(.preference,fieldset label):hover{background:#f2ecdb}
+.reglages select{
+ margin:6px 0 8px;padding:10px;display:block;width:100%;font:inherit;
+ color:inherit;background:#fcf5e6;border:1px solid #aa956e;border-radius:6px;min-height:46px
+}
+.reglages .disqueOptions{
+ margin:6px 0 0;border-radius:9px;padding:10px 15px 5px;
+ background:#203e34;color:#fff4d8;border:3px double #bca371
+}
+.reglages .disqueOptions>div:first-child,.reglages .disqueOptions label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.reglages .disqueOptions strong{font:700 1.18rem var(--serif)}
+.reglages #body .disqueOptions label{margin:8px 0 0}
+.reglages #power{border-radius:8px;min-width:6em}
+.reglages #power:hover{background:#fff3d4}
+.reglages #vol{width:100%;height:34px;margin:0}
+.reglages #volume{font-variant-numeric:tabular-nums}
+.reglages .disqueOptions :focus-visible{outline-color:#fff4ce}
+.reglages fieldset{margin:0;padding:0;min-inline-size:0;border:none}
+.reglages legend{padding:0;margin:6px 0;font:700 1.13rem var(--serif);color:var(--gold)}
+.reglages #body fieldset label{border:1px solid #d6cbb6;border-radius:8px;padding:10px;margin-bottom:6px;font-weight:bold}
+.reglages #body fieldset label:has(input:checked){background:#e2ece2;border-color:var(--green)}
+.reglages .effectifs>div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.reglages #body .effectifs label{justify-content:center;gap:6px;text-align:center;font-size:1.25rem}
+.reglages #body .effectifs small{font-size:.84rem;margin:0;white-space:nowrap}
+.reglages #body #finChoix{margin-bottom:0}
+@media (max-width:380px){
+ .reglages #body .rubrique{padding:10px;gap:9px}
+ .reglages #body .effectifs label{gap:4px;padding-inline:2px}
+ #difficulty{gap:3px}
+}
+@media (max-height:490px) and (min-width:625px){
+ #modal.reglages{width:min(690px,97vw);padding:12px 18px}
+ #modal.reglages h2{font-size:1.45rem;margin:3px 44px 13px 0}
+ .reglages #body .rubrique,.reglages #body :is(.preference,fieldset label){padding-block:7px;min-height:44px}
+ .reglages #body:has(.niveaux),.reglages #body:has(.disqueOptions){
+   display:grid;grid-template-columns:1.16fr 1fr;gap:4px 18px;align-items:center
+ }
+ .reglages #body:has(.niveaux) h2,.reglages #body:has(.disqueOptions) h2{grid-column:1/-1}
+ .reglages .niveaux{grid-column:1;grid-row:2/5}
+ .reglages .disqueOptions{grid-column:2;grid-row:2/5;margin:0}
+ .reglages #body #retourOptions{margin-top:8px}
+ .reglages #body .precision{margin:4px 0}
+}

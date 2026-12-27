@@ -193,7 +193,7 @@ const PleinAir=(()=>{
     }).join(',')||'linear-gradient(transparent,transparent)'
   }
   function icone(id){
-    return '<span class="pa-image pa-img-'+id+'" aria-hidden="true"></span>'
+    return Secours.exterieur(id)
   }
   function dehors(g,x,ancien){
     const {m,type}=exterieur(g),{rooms,n,tiles}=g.map,p=preparer(g)

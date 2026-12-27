@@ -30,12 +30,14 @@ function loadData(){
      }
     }
    }
+   if(![0,1,2].includes(d.level))d.level=d.g.level??0
+   if(![6,7,8].includes(d.taille))d.taille=6+d.level
    if(d.music==null)d.view='letter'
    d.music??=false;d.autoCross??=true;d.bruits??=true;d.famille??=true
    return d
   }
  }catch{}
- return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,volume:24,music:false,bruits:true,famille:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
+ return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
 let movingFrom=null,inkOnly=false
@@ -214,8 +216,7 @@ function showCase(replay=false){
  $('scene').src=media('arrivee'+g.place+'.webp')
  
  $('storyTitle').textContent=narr.title
- $('nextLevel').textContent=E.levels[data.level]
- $('difficulty').setAttribute('aria-label','Prochaine enquête, niveau '+E.levels[data.level]+'. Changer la difficulté')
+ Reglages.resumer()
  const flow=!data.fast&&!prefersQuiet&&!replay&&data.intro
  $('prose').scrollTop=0
  $('paperScroll').scrollTop=0
@@ -261,9 +262,7 @@ $('arrival').onclick=e=>{
   })
 }
 $('replay').onclick=()=>{data.intro=true;showCase(true)}
-$('difficulty').onclick=()=>dialog('Niveau de la prochaine enquête','<p>Votre enquête en cours reste ouverte.</p>',E.levels.map((t,i)=>[
- (data.level===i?'✓ ':'')+t+' · '+(6+i)+' × '+(6+i)+'<small>'+['Six personnes. Croisez les objets et une direction pour procéder par élimination.','Sept personnes. Mettez en relation deux témoignages de position et les pièces.','Huit personnes. Croisez plusieurs témoignages pour éliminer les positions incompatibles.'][i]+'</small>',()=>{data.level=i;$('nextLevel').textContent=t;$('difficulty').setAttribute('aria-label','Prochaine enquête, niveau '+t+'. Changer la difficulté');save();anticiper()}
-]))
+$('difficulty').onclick=Reglages.prochaine
 function anticiper(){
  if(!pending)Preparation.preparer(g,data)
 }
@@ -281,19 +280,19 @@ async function fresh(){
    distribution.filter(Boolean).map(nom=>nom[0])
  )
 
- const necessaires=6+data.level
+ const necessaires=data.taille
 
  if(initiales.size<necessaires){
 
    dialog(
      'Pas assez de personnages',
-     '<p>Cette difficulté nécessite '+
+     '<p>Cette taille de plan nécessite '+
      necessaires+
      ' initiales différentes.</p>'+
      '<p>La sélection actuelle en contient '+
      initiales.size+
      '.</p>'+
-     '<p>Choisissez une difficulté inférieure ou désactivez le mode Famille.</p>',
+     '<p>Choisissez moins de personnages ou désactivez le mode Famille.</p>',
      [['Fermer',()=>{}]]
    )
 
@@ -1172,20 +1171,26 @@ function record(){
   <div id="audioStatus" role="status"></div>
 `,[],'record')
 
+ relierTourneDisque()
+}
+// Commandes communes au tourne-disque du plan et au sous-menu Ambiance.
+function relierTourneDisque(){
  const knob=$('knob'),range=$('vol')
  function updateVolume(v){
   data.volume=Math.round(Math.max(0,Math.min(100,v)))
   range.value=data.volume
   $('volume').textContent=data.volume+' %'
-  knob.style.transform='rotate('+(data.volume*2.7-135)+'deg)'
+  if(knob)knob.style.transform='rotate('+(data.volume*2.7-135)+'deg)'
   appliquerVolume()
   save()
  }
  range.oninput=()=>updateVolume(+range.value)
- let start
- knob.onpointerdown=e=>{knob.setPointerCapture(e.pointerId);start={y:e.clientY,x:e.clientX,v:data.volume}}
- knob.onpointermove=e=>{if(start)updateVolume(start.v+start.y-e.clientY+e.clientX-start.x)}
- knob.onpointerup=knob.onpointercancel=()=>{start=null}
+ if(knob){
+  let start
+  knob.onpointerdown=e=>{knob.setPointerCapture(e.pointerId);start={y:e.clientY,x:e.clientX,v:data.volume}}
+  knob.onpointermove=e=>{if(start)updateVolume(start.v+start.y-e.clientY+e.clientX-start.x)}
+  knob.onpointerup=knob.onpointercancel=()=>{start=null}
+ }
  $('power').onclick=()=>{
   data.music=!data.music
   save()
@@ -1199,18 +1204,18 @@ function positionsAutorisees(){
  const sol=[g.map.types?'une case libre':'le sol nu',...['rug','path','chair','divan'].filter(k=>g.map.tiles.includes(k)).map(k=>E.thing[k])]
  return sol.length===1?sol[0]:sol.slice(0,-1).join(', ')+' ou '+sol.at(-1)
 }
-function grandeArmoirePresente(){
- return g.map.objets?.some(o=>o.type==='wardrobe'&&o.cases.length===2)
+function meubleDoublePresent(type='wardrobe'){
+ return g.map.objets?.some(o=>o.type===type&&o.cases.length===2)
 }
 $('help').onclick=()=>dialog('Comment jouer ?',`
  <p><b>Le but.</b> Retrouvez la place de chaque personne. La victime était seule dans une pièce avec le coupable. Les autres pièces peuvent être vides ou accueillir plusieurs personnes.</p>
  <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper ${positionsAutorisees()}. Tous les autres objets prennent la case.</p>
- <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.tiles.includes('divan')?'Un divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur un divan ne compte pas comme étant à côté d’un divan.':g.map.types?'Une allée fleurie ou une table de jardin peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.'} ${grandeArmoirePresente()?'Une grande armoire occupe deux cases. Chacune compte pour les indices de voisinage.':''}</p>
+ <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.tiles.includes('divan')?'Un divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur un divan ne compte pas comme étant à côté d’un divan.':g.map.types?'Une allée fleurie ou une table de jardin peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.'} ${meubleDoublePresent()||meubleDoublePresent('books')?'Pour les meubles sur deux cases, chacune compte pour les indices de voisinage.':''}</p>
  <p><b>Au sud</b> signifie plus bas, même de plusieurs cases ou dans une autre pièce. Nord en haut, est à droite, ouest à gauche.</p>
  <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
  <p><b>Déplacer.</b> Glissez un portrait déjà posé pour le déplacer. Survolez-le pour le retirer ou changer son statut. Sur un écran tactile, touchez-le pour ouvrir le menu. Sortez-le du plan pour supprimer cette copie grise ou rendre le portrait en couleur à l’interrogatoire.</p>
  <p><b>Annoter.</b> La gomme efface tout ce qu’elle touche, sauf si vous choisissez « Crayon seul » à l’ouverture. Le brouillon pose un ou plusieurs portraits gris. Le crayon écrit à main levée. Maintenez et glissez pour gommer ou tracer une série de croix. Partez d’une croix pour en retirer. Chaque geste s’annule en une fois. Touchez un rond pour barrer un indice.</p>
- <p><b>Musique.</b> Touchez le tourne-disque du plan pour régler ou éteindre la musique. Le navigateur peut attendre un premier clic pour lancer la valse. Le bouton de niveau à côté de « Nouvelle enquête » règle la prochaine partie.</p>`,[['Retour à l’enquête',()=>{}]])
+ <p><b>Musique.</b> Touchez le tourne-disque du plan pour régler ou éteindre la musique. Le navigateur peut attendre un premier clic pour lancer la valse. Le bouton à côté de « Nouvelle enquête » permet de choisir séparément la difficulté et le nombre de personnages.</p>`,[['Retour à l’enquête',()=>{}]])
 $('legend').onclick=()=>{
  const present=k=>g.map.tiles.includes(k)
  const divan=present('divan')
@@ -1221,7 +1226,9 @@ $('legend').onclick=()=>{
  const objets=Object.entries(E.thing).filter(([k])=>present(k)&&!(divan&&['divan','chair'].includes(k)))
  const vignettes=objets.map(([k,t])=>'<div class="key">'+Plan.sample(g,k)+'<span>'+label(PleinAir.texte(g,t))+'</span></div>').join('')
  const positions=positionsAutorisees()
- const armoires=grandeArmoirePresente()?'<p>La grande armoire occupe deux cases. Les deux comptent pour « à côté ».</p>':''
+ const armoires=['wardrobe','books'].filter(meubleDoublePresent).map(t=>
+  '<p>'+PleinAir.texte(g,t==='books'?'La grande bibliothèque':'La grande armoire')+
+  ' occupe deux cases. Les deux comptent pour « à côté ».</p>').join('')
  dialog('Légende du plan',assises+armoires+'<p>On peut occuper '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
   PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')
  PleinAir.illustrerAllee?.(g,$('body').querySelector('.bv-exemple-allee'))
@@ -1231,88 +1238,13 @@ function lumiereChoisie(){
     ? data.ambiance : Recits.light(g)
 }
 
-function ajouterLumiere(){
-  $('modalName').insertAdjacentHTML('afterend',`
-    <label for="choixLumiere">Ambiance lumineuse
-      <select id="choixLumiere"
-        style="display:block;width:100%;margin-top:7px;padding:10px;font:inherit;color:inherit;background:#fcf5e6;border:1px solid #aa956e;border-radius:6px">
-        <option value="auto">Selon le récit</option>
-        <option value="dawn">Petit matin</option>
-        <option value="day">Journée</option>
-        <option value="evening">Soirée</option>
-        <option value="night">Nuit</option>
-      </select>
-    </label>
-  `)
-  const select=$('choixLumiere')
-  select.value=data.ambiance || 'auto'
-  if(select.selectedIndex<0)select.value='auto'
-  select.onchange=()=>{
-    data.ambiance=select.value
-    document.documentElement.dataset.light=lumiereChoisie()
-    save()
-  }
-}
-$('settings').onclick=()=>{
- const options=[
-  ['autoCross','Croix automatiques sur la ligne et la colonne de chaque portrait placé'],
-  ['auto','Barrer les indices à la pose du portrait'],
-  ['big','Agrandir le texte'],
-  ['famille','Famille — uniquement les proches dès la prochaine enquête'],
-  ['fast','Afficher le récit sans animation'],
-  ['bruits','Bruits du manoir']
- ]
- let actions=[
-  ['Tourne-disque<small>Musique et volume</small>', record]
- ]
- if(installationCarnet.visible()){
-
-   actions.push([
-     'Installer le jeu<small>Gratuit · Sans passer par une boutique</small>',
-     installationCarnet.installer
-   ])
- 
+$('settings').onclick=()=>Reglages.accueil()
+$('modal').addEventListener('cancel',e=>{
+ if($('modal').classList.contains('sousMenu')&&$('retourOptions')){
+  e.preventDefault()
+  $('retourOptions').click()
  }
- if(!data.intro)actions.push(['Recommencer cette enquête<small>Le plan sera vidé. Vos notes écrites seront conservées.</small>',()=>{remember();p=data.play={...blank(),notes:p.notes};selected=null;usePlacement('draft');draw()}])
- if(data.previous)actions.push(['Reprendre l’enquête n° '+data.previous.n+'<small>'+E.places[data.previous.g.place][0]+'</small>',swap])
- dialog('Options',options.map(([k,t])=>'<label><input type="checkbox" id="'+k+'"> '+t+'</label>').join('')+'<p>Votre partie est enregistrée dans ce navigateur.</p>',actions)
- 
- const etat = document.createElement('p')
-
- etat.id = 'etatInstallation'
- 
- etat.setAttribute('role','status')
- 
- etat.textContent = installationCarnet.sousTitre()
- 
- $('body').querySelector('p').after(etat)
-
- ajouterLumiere()
- // Version du jeu
-
-const build = globalThis.CARNET_BUILD
-
-if(build){
-
-  const version = build.split('.').slice(0,3).join('.')
-
-  const signature = document.createElement('small')
-
-  signature.className = 'versionJeu'
-
-  signature.textContent =
-    'Le Carnet des mystères · v' + version
-
-  signature.title = 'Build ' + build
-
-  $('body').append(signature)
-
-}
- for(const [k] of options){
-  $(k).checked=data[k]
-  $(k).onchange=e=>{data[k]=e.target.checked;if(k==='bruits'&&!data.bruits)arreterBruit();document.documentElement.classList.toggle('big',!!data.big);if(k==='grilleJardin')document.documentElement.classList.toggle('grille-jardin',!!data.grilleJardin);if(k==='autoCross')p.skips=[];if(data.fast)complete();actualiserPlan();save()}
- }
-}
+})
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)
 let suspenseEnCours=false
 

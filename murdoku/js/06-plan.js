@@ -55,7 +55,7 @@ const embeddedArt={
 };
 const media=path=>embeddedArt[path]
 const Plan=(()=>{
- const pic=(name,cls='')=>'<img class="'+cls+'" src="'+media(name+'.webp')+'" alt="" draggable="false">'
+ const pic=(name,cls='')=>Secours.image(name,media(name+'.webp'),cls)
  const floors=[
   [0,1,2,3,4,5],[0,3,4,1,2,5],[1,3,0,4,5,2],[2,0,3,1,5,4],[1,0,3,2,4,5]
  ]
@@ -64,10 +64,21 @@ const Plan=(()=>{
   // La première case porte la bande, tournée autour de son centre.
   return '<span class="strip" style="--cells:'+count+';--angle:'+(vertical?90:0)+'deg">'+content+'</span>'
  }
- // Trois découpes de l’illustration d’origine. Un seul fronton et deux portes.
- function grandeArmoire(inverse=false){
-  return '<span class="grandeArmoire'+(inverse?' retourne':'')+'">'+
-   ['gauche','milieu','droite'].map(c=>'<span class="'+c+'">'+pic('wardrobe')+'</span>').join('')+'</span>'
+ // Limites mesurées sur les originaux. Répéter uniquement les étoffes ou
+ // les reliures. Les portes, le fronton et le livre ouvert restent entiers.
+ const coupes={
+  wardrobe:[288,[[0,104],[58,104],[58,232],[189,232],[189,288]]],
+  books:[257,[[0,138],[138,222],[138,222],[138,257]]]
+ }
+ function meubleLong(t,inverse=false){
+  const [largeur,parties]=coupes[t]
+  const total=parties.reduce((x,[a,b])=>x+b-a,0)
+  const source=pic(t)
+  const morceaux=parties.map(([a,b])=>{
+   const style='width:'+100*(b-a)/total+'%;--largeur:'+100*largeur/(b-a)+'%;--decalage:'+(-100*a/(b-a))+'%'
+   return '<span style="'+style+'">'+source+'</span>'
+  })
+  return '<span class="grandeArmoire'+(inverse?' retourne':'')+'">'+morceaux.join('')+'</span>'
  }
  function table(cells,seed){
   const props=[
@@ -123,9 +134,9 @@ const Plan=(()=>{
   const seed=(Math.imul(x+41,2654435761)^(g.seed+Math.imul(x,131071)))>>>0
   let art=''
   const meuble=g.map.objets?.find(o=>o.type===t&&o.cases.includes(x))
-  if(t==='wardrobe'&&meuble?.cases.length===2){
+  if(coupes[t]&&meuble?.cases.length===2){
    const a=meuble.cases
-   if(x===a[0])art=span(a,grandeArmoire(meuble.dos===(a[1]===x+1?n:-1)))
+   if(x===a[0])art=span(a,meubleLong(t,meuble.dos===(a[1]===x+1?n:-1)))
   }else if(t==='divan'){
    const a=meuble?.cases||g.map.divan
    if(x===a[0]){
@@ -174,9 +185,9 @@ const Plan=(()=>{
   }
  }
  function sample(g,kind){
-  if(kind==='wardrobe'&&g.map.objets?.some(o=>o.type===kind&&o.cases.length===2)){
+  if(coupes[kind]&&g.map.objets?.some(o=>o.type===kind&&o.cases.length===2)){
    const simple=g.map.objets.some(o=>o.type===kind&&o.cases.length===1)
-   return '<span class="formatsArmoire">'+(simple?pic(kind):'')+grandeArmoire()+'</span>'
+   return '<span class="formatsArmoire">'+(simple?pic(kind):'')+meubleLong(kind)+'</span>'
   }
   if(kind==='divan')return pic('divan','exemple-divan')
   if(['tree','bench','fountain','dial'].includes(kind)){

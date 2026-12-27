@@ -82,17 +82,21 @@ const plansJardins=[
  ]]
 // Le programme est tiré une seule fois, avant les essais du solveur.
 const exterieurs={1:{m:3,type:'balcon'},4:{m:2,type:'cour'}}
-function domaine(level,seed,id=0,visites=0){
- const lieu=Math.floor(id/10),total=level+4,r=rng(seed^0xc15145)
+// La taille règle l'architecture et la densité. Le niveau intervient ensuite
+// dans le choix des indices et les déductions requises. Sans taille explicite,
+// conserver les valeurs des anciens appels de génération.
+function domaine(level,seed,id=0,visites=0,n=6+level){
+ if(![6,7,8].includes(n))throw new RangeError("Le plan doit compter 6, 7 ou 8 personnages.")
+ const lieu=Math.floor(id/10),total=n-2,r=rng(seed^0xc15145)
  // Tirage indépendant des extérieurs et des tentatives du solveur.
- const tirerObjet=()=>catalogue.rare(lieu,visites,r,level+6)
+ const tirerObjet=()=>catalogue.rare(lieu,visites,r,n)
  if(lieu!==3){
   const piece=exterieurs[lieu]
   const dehors=piece&&r()*100<frequences[piece.type]?{m:piece.m,type:piece.type}:null
   const noms=places[lieu].slice(1,total+1)
   if(lieu===1)noms[3]=dehors?'le balcon':'la salle à manger'
   if(lieu===4&&dehors)noms[2]='la cour'
-  return {lieu,id,noms,dehors,kiosque:false,...tirerObjet()}
+  return {n,lieu,id,noms,dehors,kiosque:false,...tirerObjet()}
  }
  // Les poids sont normalisés si leur somme diffère de 100.
  const poid=v=>Number.isFinite(v)&&v>0?v:0
@@ -105,13 +109,13 @@ function domaine(level,seed,id=0,visites=0){
  const jardins=shuffle(typesJardin.filter(t=>id!==35||t!=='ete'),r)
  const types=[...salles.slice(0,abris),...jardins.slice(0,total-abris-Number(kiosque))]
  if(kiosque)types.push('kiosque')
- return {lieu,id,types,abris,kiosque,mode,...tirerObjet()}
+ return {n,lieu,id,types,abris,kiosque,mode,...tirerObjet()}
 }
-function scene(level,r,programme){
+function scene(r,programme){
  const {lieu,kiosque,types,abris,noms,dehors:exterieur}=programme
  const parc=lieu===3
- const n=6+level,all=seq(n*n),ids=seq(n-2)
- const plan=pick((kiosque?plansJardins:plans)[level],r),flip=Math.floor(r()*8)
+ const n=programme.n,all=seq(n*n),ids=seq(n-2)
+ const plan=pick((kiosque?plansJardins:plans)[n-6],r),flip=Math.floor(r()*8)
  const palette=shuffle(ids,r)
  function attribuer(piece,forme){
   const j=palette.indexOf(piece)
@@ -174,7 +178,7 @@ function scene(level,r,programme){
   chemins.push(voie.ligne)
   if(voie.libres.length)reserves.add(pick(voie.libres,r))
  }
- const longueur=pick(level?[2,3,3,4]:[2,2,3],r)
+ const longueur=pick(n>6?[2,3,3,4]:[2,2,3],r)
  const tables=bandes(null,longueur).filter(a=>a.every(x=>!reserves.has(x)&&edges[x].some(y=>!a.includes(y))))
  if(!tables.length)return
  // Une table de réception, de lecture ou de répétition selon le lieu.
@@ -221,7 +225,7 @@ function scene(level,r,programme){
  }
  if(rugs.length!==nbTapis)return
 
- const mobilier=planifierMobilier({n,level,ids,programme,pieces,regles,rooms,table,tiles,
+ const mobilier=planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
    libres,all,edges,reserves,appui,r})
  if(!mobilier)return
  for(const m of ids){
@@ -262,7 +266,7 @@ function lignesCompatibles(n,tiles){
  return seq(n).every(i=>attribuerColonne(i,[]))
 }
 
-function planifierMobilier({n,level,ids,programme,pieces,regles,rooms,table,tiles,
+function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
   libres,all,edges,reserves,appui,r}){
  // Une seule sélection pondérée pour tous les lieux. Une option est un
  // meuble réalisable, quel que soit le nombre d'emplacements disponibles.
@@ -276,7 +280,7 @@ function planifierMobilier({n,level,ids,programme,pieces,regles,rooms,table,tile
  const impose=typesPossibles.flatMap(t=>Array(programme.rare===t?programme.quantite:regles[t].minimum||0).fill(t))
  impose.sort((a,b)=>Number(!!regles[b].contreMur)-Number(!!regles[a].contreMur)||
    pieces.filter(p=>catalogue.autorise(a,p)).length-pieces.filter(p=>catalogue.autorise(b,p)).length)
- let budget=catalogue.obstacles[n]+Math.max(0,level+2-table.length)
+ let budget=catalogue.obstacles[n]+Math.max(0,n-4-table.length)
  const disponibles=t=>(total[t]||0)<(regles[t].maxPuzzle??Infinity)
  function placer(t,taille){
   const o=regles[t]
@@ -657,7 +661,7 @@ function build(map,p,level,r,index){
  return {clues,solution:p,effort:{...g,nodes}}
 }
 function tryPlan(level,r,programme){
- const map=scene(level,r,programme||domaine(level,0,0))
+ const map=scene(r,programme||domaine(level,0,0))
  if(!map)return
  const index=indexIndices(map)
  for(let k=0;k<8;k++){
@@ -669,8 +673,8 @@ function tryPlan(level,r,programme){
   }
  }
 }
-function generate(level,seed,cap=300,id=0,visites=0){
- const programme=domaine(level,seed,id,visites)
+function generate(level,seed,cap=300,id=0,visites=0,n=6+level){
+ const programme=domaine(level,seed,id,visites,n)
  let r=rng(seed)
  for(let t=0;t<cap;t++){
   let p=tryPlan(level,r,programme)

@@ -81,25 +81,22 @@
   box-shadow: none;
   background: none;
 }
-/* Armoire double. La bande de deux cases assure aussi la rotation verticale. */
+/* Un seul dessin sur deux cases. Chaque tranche respecte la même échelle.
+   La règle de la légende ne doit jamais redimensionner une tranche. */
 .grandeArmoire{
- position:relative;display:block;width:94%;height:94%;margin:1.5% auto;
- filter:drop-shadow(1px 2px 2px #321704ad);
+ position:relative;display:flex;width:94%;height:94%;margin:1.5% auto;
+ filter:drop-shadow(1px 2px 2px #321704ad)
 }
 .grandeArmoire.retourne{transform:rotate(180deg)}
-.grandeArmoire>span{position:absolute;top:0;height:100%;overflow:hidden;width:19%}
-.grandeArmoire>.gauche{left:0}
-.grandeArmoire>.droite{right:0}
-.grandeArmoire>.milieu{left:18.7%;width:62.6%}
-.grandeArmoire>span>img{
- position:absolute;top:0;left:0;width:278%;height:100%;max-width:none;
- object-fit:fill;mix-blend-mode:normal;pointer-events:none
+.grandeArmoire>span{position:relative;display:block;flex:none;height:100%;overflow:hidden}
+.grandeArmoire>span>img,.key .grandeArmoire>span>img{
+ position:absolute;top:0;left:var(--decalage);width:var(--largeur);height:100%;
+ max-width:none;object-fit:fill;mix-blend-mode:normal;pointer-events:none
 }
-.grandeArmoire>.droite>img{left:auto;right:0}
-.grandeArmoire>.milieu>img{width:136%;left:-18%}
 .formatsArmoire{width:100%;display:flex;align-items:center;justify-content:center;gap:4px}
-.formatsArmoire>img{width:30%;height:auto}
+.key .formatsArmoire>img{width:30%;height:auto}
 .formatsArmoire>.grandeArmoire{width:64%;height:auto;aspect-ratio:2;margin:0}
+.formatsArmoire>.grandeArmoire:only-child{width:min(100%,124px)}
 
 /* Table lisible dès la première peinture. La texture illustrée du jardin
    se pose sur un plateau en bois, même en cas d'échec du téléchargement.
@@ -122,4 +119,21 @@
 #grid .cell.table>.object::before{
  content:"";position:absolute;inset:23%;border-radius:50%;
  background:radial-gradient(circle,#fff0cf 0 22%,#b99058 24% 26%,#6a4225 28% 57%,#c39957 60% 63%,#432511 64%)
+}
+
+/* Mobilier de repli. Les images du jardin utilisent le même mécanisme
+   que les images intérieures, y compris dans la légende. */
+img.pa-image{background:none;object-fit:contain;min-width:0;min-height:0}
+.runner::before{
+ content:"";position:absolute;inset:8% 3%;z-index:-1;
+ background:repeating-linear-gradient(45deg,transparent 0 7px,#d1ad6e3d 7px 8px),
+  linear-gradient(#782f29 5%,#e0bd88 6% 12%,#943f34 13% 87%,#e0bd88 88% 94%,#782f29 95%);
+ border:2px solid #663527;box-shadow:inset 0 0 0 1px #ebc099
+}
+.alleeRepli{position:absolute;inset:0;pointer-events:none;transform:rotate(var(--axe))}
+.bv-dessine .alleeRepli{display:none}
+.alleeRepli,.key .bv-exemple-allee{
+ background-image:radial-gradient(circle,#e6a492 0 17%,#973a47 19% 34%,#355536 37% 56%,transparent 60%),
+   radial-gradient(circle,#ffefd3 0 16%,#c68870 19% 34%,#355536 37% 56%,transparent 60%);
+ background-size:24% 26%,24% 26%;background-position:0 10%,4% 90%;background-repeat:repeat-x
 }

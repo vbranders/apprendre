@@ -357,7 +357,7 @@
     const seuil=p.types.includes('kiosque')?' La rambarde délimite le kiosque, même là où sa lumière déborde.':''
     return '<p><b>Les serres de Belvédère.</b> Chaque secteur nommé compte comme une pièce. Les haies, les murets et les murs séparent les secteurs.'+seuil+' Les passages permettent de circuler, mais deux cases de secteurs différents ne sont jamais voisines pour les indices.</p><p>Un arbre occupe une case entière. Les indices sur les plantes désignent les plantes en pot. Les fleurs au sol, les branches en bordure et les lampadaires sont décoratifs. Une allée fleurie se reconnaît aux deux rangées de fleurs qui encadrent le gazon. Les passages dans les massifs font partie de l’allée. La teinte des fleurs ne change rien aux indices.</p>'
   }
-  const image=id=>'<span aria-hidden="true" class="pa-image pa-img-'+id+'"></span>'
+  const image=id=>Secours.exterieur(id)
   const axe=(a,contenu,cls='')=>'<span aria-hidden="true" class="pa-axe bv-axe '+cls+'" style="--pa-a:'+a.d*90+'deg">'+contenu+'</span>'
   function planche(g,x,base){
     const p=dessinerParc(g),{tiles,n}=g.map,t=p.genre(x),objet=tiles[x]
@@ -381,7 +381,13 @@
       style+=';--bv-table-u:var(--bv-dy);--bv-table-v:calc(-1 * var(--bv-dx))'
     const fond='<span class="planks bv-sol bv-'+t+(jardin(t)?' pa-sol':'')+'"></span>'
     let contenu=art.replace(/^<span class="planks [^"]*"><\/span>/,'')
-    if(!objet||objet==='path')contenu=''
+    if(!objet)contenu=''
+    else if(objet==='path'){
+      // Même en cas d'indisponibilité du canevas, les cases de l'allée se lisent.
+      const groupe=g.map.chemins.find(a=>a.includes(x))
+      const vertical=groupe&&Math.abs(groupe[1]-groupe[0])===n
+      contenu='<span class="alleeRepli" style="--axe:'+(vertical?90:0)+'deg"></span>'
+    }
     else if(objet==='table'||objet==='rug'){
       contenu=contenu.replace('class="banquet"','class="banquet pa-table"')
         .replace(/class="runner textile[01]"/,'class="runner pa-img-'+id+'"')
@@ -660,13 +666,14 @@
       const L=lit.longueur
       canvas.width=2*L;canvas.height=200
       const c=canvas.getContext('2d')
+      if(!c)return
       c.scale(2,2)
       c.fillStyle='#788d50';c.fillRect(0,0,L,100)
       if(planches.gazon)c.drawImage(planches.gazon,0,0,600,600)
       allee(c,{...lit,u:0,v:50,angle:0})
     }
-    if(planches.fin)peindre()
-    else illustrations().then(peindre)
+    peindre()
+    if(!planches.fin)illustrations().then(peindre)
   }
   function allee(c,lit){
     const {u,v,longueur:L,angle,fleur,graine}=lit,r=Enquete.rng(graine)

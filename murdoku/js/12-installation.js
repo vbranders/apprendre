@@ -190,6 +190,7 @@ async function installer(){
     },1200)
   },true)
   function relireImages(){
+    if(typeof Secours!=='undefined')Secours.restaurer()
     for(const img of document.querySelectorAll('#grid img[src],.key img[src]')){
       if(!img.complete)continue
       if(img.naturalWidth)servir(img)

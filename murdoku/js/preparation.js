@@ -23,7 +23,8 @@ const Preparation=(()=>{
   attente=null
  }
  function preparer(jeu,data){
-  if(attente?.jeu===jeu&&attente.level===data.level)return attente
+  const taille=data.taille??(6+data.level)
+  if(attente?.jeu===jeu&&attente.level===data.level&&attente.taille===taille)return attente
   arreter()
   const restantes=data.seen.length>=50?[]:data.seen
   const ids=Enquete.seq(50).filter(i=>!restantes.includes(i))
@@ -33,7 +34,7 @@ const Preparation=(()=>{
   const cycles=Math.max(0,Math.floor(((data.total||data.n)-data.seen.length)/50))
   const visites=cycles*10+data.seen.filter(i=>Math.floor(i/10)===lieu).length-Number(lieu===0)
   const seed=crypto.getRandomValues(new Uint32Array(1))[0],level=data.level
-  const programme=Enquete.domaine(level,seed,id,Math.max(0,visites))
+  const programme=Enquete.domaine(level,seed,id,Math.max(0,visites),taille)
   let worker,timer,delai,fini=false,resoudre
   const pret=new Promise(ok=>{resoudre=ok})
   function terminer(p){
@@ -43,7 +44,7 @@ const Preparation=(()=>{
    worker?.terminate()
    resoudre(p)
   }
-  const demande={jeu,level,id,restantes,pret,annuler:()=>terminer(null)}
+  const demande={jeu,level,taille,id,restantes,pret,annuler:()=>terminer(null)}
   attente=demande
   // En ouverture directe du HTML ou si les Workers sont indisponibles,
   // rendre la main entre deux lots. La limite ne dépend pas du succès.
