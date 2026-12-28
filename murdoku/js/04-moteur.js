@@ -31,7 +31,7 @@ const places=[
  ['Le château de Valmont','la chapelle','le salon','la galerie','la tour','la salle d’armes','le cabinet']
 ]
 const thing={malle:'une malle de voyage',coiffeuse:'une coiffeuse',brouette:'une brouette',armure:'une armure',divan:'un divan',plant:'une plante',table:'une table',wardrobe:'une armoire',books:'une bibliothèque',teaChest:'une commode à thé',chair:'un fauteuil',piano:'un piano',clock:'un réveil',disc:'le tourne-disque',rug:'un tapis',path:'une allée fleurie',tree:'un arbre',dial:'un cadran solaire',fountain:'une fontaine',bench:'un établi de jardinier'}
-const directions=['au nord','au sud','à l’ouest','à l’est']
+const directions=['Plus haut','Plus bas','Plus à gauche','Plus à droite']
 const plans=[
  [
  ['000111','000111','000011','220333','222333','222233'],
@@ -402,7 +402,7 @@ function describe(g,i){
   case 'far':return 'Pas à côté '+reference(map,c.t)+'.'
   case 'in':return s+' était '+(PleinAir.situer(rooms[c.m+1]))+rooms[c.m+1]+'.'
   case 'bare':return s+' était sur '+sol(map,clues[i].find(k=>k.k==='in')?.m)+'.'
-  case 'dir':return directions[c.d][0].toUpperCase()+directions[c.d].slice(1)+' '+de(person(c.j))+'.'
+  case 'dir':return Personnages.eliderQue(directions[c.d]+' que '+person(c.j)+'.')
   case 'alone':return s+' était seul'+e+' dans sa pièce.'
   case 'pair':return s+' partageait la pièce '+de(person(c.j))+'.'
   case 'victim':return s+' était seul'+e+' avec le coupable.'

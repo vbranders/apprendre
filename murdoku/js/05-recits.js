@@ -155,12 +155,14 @@ const gestesDeLieu=[
  ['examinait un sachet de graines','classait des étiquettes de semis'],
  ['étudiait le plan du château','feuilletait un guide de Valmont']
 ]
+// Le bruit donne du contexte. Seule la comparaison situe les deux témoins.
+const cardinaux=['au nord','au sud','à l’ouest','à l’est']
 const sounds=[
- ['les chiens du chenil nord','les roues sur le gravier de l’allée sud','la grille qui grinçait à l’ouest','la fontaine du jardin est'],
- ['la sirène du port au nord','le ressac au sud','les vagues sur la digue ouest','les sabots des chevaux sur le quai est'],
- ['les voix des machinistes au nord','la toux du souffleur au sud','les rappels du public à l’ouest','les pas dans l’escalier est'],
- ['la pompe des bassins au nord','le jet d’eau du jardin sud','le vent dans les saules à l’ouest','les oiseaux de la volière est'],
- ['les cloches de la tour nord','les chevaux de la cour sud','le vent dans les créneaux à l’ouest','le grincement du pont à l’est']
+ ['les aboiements du chenil','le crissement du gravier','le grincement de la grille','le murmure de la fontaine'],
+ ['la sirène du port','le ressac','les vagues contre la digue','les sabots des chevaux sur le quai'],
+ ['les voix des machinistes','la toux du souffleur','des pas dans l’escalier','les applaudissements du public'],
+ ['le ronronnement de la pompe','le clapotis de l’eau','le vent dans les saules','les oiseaux de la volière'],
+ ['les cloches de la tour','les chevaux des écuries','le vent dans les créneaux','le grincement du pont']
 ]
 const opening=['À l’instant du crime, ','D’après les témoignages, ','À ce moment précis, ','Au moment du drame, ','Selon les notes du brigadier, ','','']
 const endings=[
@@ -190,7 +192,7 @@ function story(g){
  
        `Ce soir, au bal du manoir, ${v} promet de faire écouter un aveu de vol enregistré au dos d’un vieux disque. La salle plonge dans le noir au deuxième refrain de la valse et, quand la lumière revient, on retrouve ${v} sans vie et le disque a disparu.`,
  
-       `${name(0)} se tenait à côté d’une plante pour l’arroser et se trouvait plus bas sur le plan que ${name(4)}, la seule personne sur un tapis. ${name(2)} se trouvait juste à côté du réveil pour le remonter, tandis que ${name(3)} attendait sur le sol nu de la véranda. De toute la compagnie, seul${accord(1)} ${name(1)} était assis${accord(1)} dans un fauteuil.`,
+       `${name(0)} se tenait à côté d’une plante pour l’arroser et se trouvait plus au sud que ${name(4)}, la seule personne sur un tapis. ${name(2)} se trouvait juste à côté du réveil pour le remonter, tandis que ${name(3)} attendait sur le sol nu de la véranda. De toute la compagnie, seul${accord(1)} ${name(1)} était assis${accord(1)} dans un fauteuil.`,
  
        `L’inspecteur a établi que ${v} était seul${accord(n-1)} dans la pièce avec le coupable au moment du meurtre.`
  
@@ -212,7 +214,6 @@ function story(g){
  const option=a=>a[Math.floor(r()*a.length)]
  const actions=E.shuffle(['cherchait ses lunettes','patientait','lisait une lettre','attendait des nouvelles','repliait un mouchoir','consultait sa montre','cherchait ses clefs','relisait un billet'],r)
  if(nouveau)actions.push(...E.shuffle([...gestesDeLieu[place],actions.pop()],r))
- const de = Personnages.de
  let usedSound=false
  function part(i){
   const list=clues[i],base=list[0],who=name(i)
@@ -239,15 +240,17 @@ function story(g){
    if(c.k==='bare')suffix=', sur '+E.sol(map,base.m)
    if(c.k==='far')suffix=option([', mais ne se trouvait pas à côté ', ' et n’était pas à côté '])+E.reference(map,c.t)
    if(c.k==='dir'){
-    const other=name(c.j),relative=['plus haut sur le plan','plus bas sur le plan','plus à gauche','plus à droite'][c.d]+' que '+other
-    const cardinal=['au nord','au sud','à l’ouest','à l’est'][c.d]+' '+de(other)
+    const position='plus '+cardinaux[c.d]+' que '+name(c.j)
     const style=r()
-    if(!usedSound&&style<.42){
+    if(!usedSound && style<.42){
      usedSound=true
-     const heard='entendait distinctement '+sounds[place][c.d]
-     what=(what?', qui '+what+', ':'')+heard+', car '+(f(i)?'elle':'il')+' se tenait '+relative
-    }else if(style<.70)what=what?what+' et se trouvait '+cardinal:'se trouvait '+cardinal
-    else what=what?', '+relative+', '+what:'se trouvait '+relative
+     const bruit='entendait '+sounds[place][c.d]
+     what=', '+position+', '+(what?what+' et ':'')+bruit
+    }else if(!what){
+     what='se trouvait '+position
+    }else{
+     what=style<.70?', qui '+what+', était '+position:', '+position+', '+what
+    }
    }
    if(c.k==='pair'){
     const rel='dans la même pièce que '+name(c.j)
