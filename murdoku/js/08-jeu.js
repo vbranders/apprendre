@@ -609,7 +609,8 @@ function advice(){
  if(mode==='draft')return 'Glissez un portrait gris pour essayer, un portrait en couleur pour confirmer.'
  return 'Une personne par ligne et par colonne, victime comprise.'
 }
-function draw(){
+function draw(selectionSeule=false){
+ const conserverFiches=selectionSeule===true && data.view==='clue' && !$('clues').hidden && $('people').childElementCount===n()
  const focus=document.activeElement?.id
  if(mode!=='draft'||!p.draft[movingFrom]?.includes(selected))movingFrom=null
 if(mode!=='erase')rubMenu(false)
@@ -621,22 +622,30 @@ if(mode!=='erase')rubMenu(false)
  if(mode!=='erase')$('rubber').hidden=true
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
  for(const k of views)pressed($(k+'Tab'),data.view===k)
- $('pad').hidden=data.view!=='note';$('clues').hidden=data.view!=='clue';$('letter').hidden=data.view!=='letter'
+ if(!conserverFiches){
+  $('pad').hidden=data.view!=='note';$('clues').hidden=data.view!=='clue';$('letter').hidden=data.view!=='letter'
+ }
  $('notes').value=p.notes
  boardMarkup()
  drawLineup()
- $('task').textContent='Choisissez un portrait, puis une case. Vous pouvez aussi le faire glisser sur le plan.'
- $('people').innerHTML=seq().map(i=>{
-  let done=crossed(i),x=locate(i)
-  return '<div class="person" style="--who:'+ink(i)+'"><button id="p'+i+'" data-who="'+i+'" aria-pressed="'+(selected===i)+'"><img draggable="false" alt="" src="'+picture(i)+'"><span><b>'+nameOf(i)+(i===n()-1?'<em>Victime</em>':'')+(x!=null?'<em class="placed">✓</em>':'')+'</b><span class="'+(done?'strike':'')+'">'+PleinAir.texte(g,E.describe(g,i))+'</span></span></button><button id="t'+i+'" aria-label="Barrer l’indice de '+nameOf(i)+'" aria-pressed="'+done+'"><span class="tick '+(done?'on':'')+'">'+(done?icon('check'):'')+'</span></button></div>'
- }).join('')
- for(const i of seq())$('t'+i).onclick=()=>{remember();toggle(p.marked,i);draw()}
+ // Un clic sur un prénom ne modifie ni les indices ni les portraits.
+ // Garder les mêmes éléments préserve le focus et la position de lecture.
+ if(conserverFiches){
+  for(const i of seq())pressed($('p'+i),selected===i)
+ }else{
+  $('task').textContent='Choisissez un portrait, puis une case. Vous pouvez aussi le faire glisser sur le plan.'
+  $('people').innerHTML=seq().map(i=>{
+   let done=crossed(i),x=locate(i)
+   return '<div class="person" style="--who:'+ink(i)+'"><button id="p'+i+'" data-who="'+i+'" aria-pressed="'+(selected===i)+'"><img draggable="false" alt="" src="'+picture(i)+'"><span><b>'+nameOf(i)+(i===n()-1?'<em>Victime</em>':'')+(x!=null?'<em class="placed">✓</em>':'')+'</b><span class="'+(done?'strike':'')+'">'+PleinAir.texte(g,E.describe(g,i))+'</span></span></button><button id="t'+i+'" aria-label="Barrer l’indice de '+nameOf(i)+'" aria-pressed="'+done+'"><span class="tick '+(done?'on':'')+'">'+(done?icon('check'):'')+'</span></button></div>'
+  }).join('')
+  for(const i of seq())$('t'+i).onclick=()=>{remember();toggle(p.marked,i);draw()}
+ }
  let story=Recits.story(g)
  $('letter').innerHTML='<h2>'+story.title+'</h2>'+paragraphs(story.paras,'letter')+'<p class="gloss">Une personne par ligne et par colonne, victime comprise. « À côté » signifie sur une case voisine par un côté, dans la même pièce, jamais en diagonale.</p>'
  refreshLines()
  say(advice(),true)
  if(data.intro)return
- if(focus&&$(focus))$(focus).focus({preventScroll:true})
+ if(focus&&$(focus)&&document.activeElement!==$(focus))$(focus).focus({preventScroll:true})
  save()
 }
 function sourceKind(src){
@@ -647,6 +656,7 @@ function choose(i,kind=placement,from=null){
  selected=same?null:i
  movingFrom=from
  usePlacement(kind)
+ if(data.view==='clue')return draw(true)
  draw()
  const rect=$('board').getBoundingClientRect()
  if(selected!=null&&(rect.bottom<120||rect.top>innerHeight-100))$('board').scrollIntoView({block:'center'})
