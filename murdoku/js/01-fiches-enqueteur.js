@@ -94,6 +94,45 @@ document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMCon
     volet.scrollTop=ouvrir || (toutVisible && premiereVisible) ? debut : ancien
   }
 
+  // Accrocher uniquement entre l'aide et la première fiche, une fois le geste fini.
+  function accrocherAide(){
+    if(!ouvert || jeu.hidden || panneau.hidden || !liste.childElementCount)return
+    const y=volet.scrollTop
+    const debut=Math.min(volet.scrollHeight-volet.clientHeight,
+      y+liste.getBoundingClientRect().top-volet.getBoundingClientRect().top-volet.clientTop)
+    // Tolérer les arrondis au pixel près. Toute la liste en dessous reste libre.
+    if(y<=1 || y>=debut-1)return
+    volet.scrollTo({
+      top:y<debut/2 ? 0 : debut,
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    })
+  }
+
+  if('onscrollend' in volet){
+    volet.addEventListener('scrollend',accrocherAide)
+  }else{
+    // Repli tactile pour les navigateurs sans scrollend.
+    let doigt=false, attente=false, minuterie
+    function attendreFin(){
+      clearTimeout(minuterie)
+      if(!doigt && attente)minuterie=setTimeout(()=>{
+        attente=false
+        accrocherAide()
+      },160)
+    }
+    volet.addEventListener('scroll',()=>{
+      attente=true
+      attendreFin()
+    },{passive:true})
+    function toucher(e){
+      doigt=e.touches.length>0
+      attendreFin()
+    }
+    for(const nom of ['touchstart','touchend','touchcancel']){
+      volet.addEventListener(nom,toucher,{passive:true})
+    }
+  }
+
   function programmer(){
     if(cadre)return
     cadre=requestAnimationFrame(()=>{cadre=0;ajuster()})

@@ -82,18 +82,9 @@
   #people.fiches .person > button:last-child { min-height:44px; min-width:44px }
 }
 
-/* Accroche du défilement en mode Enquêteur */
+
+/* Le JS gère l'accroche des instructions */
 #paperScroll:has(#clues:not([hidden])) {
-  scroll-snap-type: y mandatory;
+  scroll-snap-type: none;
   scroll-padding-block: 0;
-}
-
-/* Position haute : instructions */
-#clues #task {
-  scroll-snap-align: start;
-}
-
-/* Position principale : premier personnage */
-#clues #people.fiches {
-  scroll-snap-align: start;
 }
