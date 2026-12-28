@@ -20,7 +20,31 @@ const Reglages=(()=>{
   $('modalName').tabIndex=-1
   $('modalName').focus({preventScroll:true})
  }
+ // Pourcentage de l'interface. À 80 %, le jeu retrouve son éclairage d'origine.
+ const reperes=[[0,'Journée'],[50,'Ambiance douce'],[80,'Éclairage d’origine'],[100,'Ambiance renforcée']]
+ let finDosage
+ function appliquerForce(direct=false){
+  const root=document.documentElement
+  if(direct){
+   root.classList.add('dosage-en-cours')
+   clearTimeout(finDosage)
+   finDosage=setTimeout(()=>root.classList.remove('dosage-en-cours'),220)
+  }
+  root.style.setProperty('--niveau-ambiance',String(data.forceAmbiance/80))
+  root.classList.toggle('torche-faible',data.forceAmbiance<32)
+ }
+ function initialiserAmbiance(){
+  // L'absence du nouveau réglage identifie l'ancienne sauvegarde.
+  // Une valeur enregistrée de 0 % est bien un choix à préserver.
+  if(!Number.isFinite(data.forceAmbiance)){
+   data.forceAmbiance=data.ambiance==='day'?50:80
+   data.ambiance='auto'
+   save()
+  }
+  appliquerForce()
+ }
  function resumer(){
+  initialiserAmbiance()
   const choix=E.levels[data.level]+' · '+data.taille
   $('nextLevel').textContent=choix
   $('difficulty').setAttribute('aria-label','Prochaine enquête, '+choix+' personnages. Modifier la difficulté ou le nombre de personnages.')
@@ -109,8 +133,43 @@ const Reglages=(()=>{
    caseOption('big','Agrandir le texte')+caseOption('fast','Afficher le récit sans animation'),'jeu')
   lier('autoCross','auto','big','fast')
  }
+ function lierIntensite(){
+  const curseur=$('forceAmbiance'),boutons=$('reperesAmbiance').querySelectorAll('button')
+  let glisse=false,modifie=false
+  function afficher(v){
+   curseur.value=String(v)
+   $('valeurAmbiance').textContent=v+' %'
+   curseur.setAttribute('aria-valuetext',v+' %')
+   for(const b of boutons)b.setAttribute('aria-pressed',String(+b.value===v))
+  }
+  function modifier(v){
+   afficher(v)
+   if(data.forceAmbiance===v)return
+   data.forceAmbiance=v
+   modifie=true
+   appliquerForce(true)
+  }
+  function terminer(){
+   glisse=false
+   if(modifie){modifie=false;save()}
+  }
+  afficher(data.forceAmbiance)
+  // Légère accroche au doigt ou à la souris. Au clavier, garder le pas de 1 %.
+  curseur.onpointerdown=()=>{glisse=true}
+  curseur.onkeydown=()=>{glisse=false}
+  curseur.onpointerup=curseur.onpointercancel=curseur.onblur=terminer
+  curseur.oninput=()=>{
+   const v=+curseur.value
+   const aimant=glisse && reperes.find(([r])=>Math.abs(v-r)<=2)
+   modifier(aimant?aimant[0]:v)
+  }
+  curseur.onchange=terminer
+  for(const b of boutons)b.onclick=()=>{modifier(+b.value);terminer()}
+ }
  function ambiance(){
+  initialiserAmbiance()
   ouvrir('Ambiance',`
+    <div class="choixHeure">
     <label for="choixLumiere">Lumière du plan et du récit</label>
     <select id="choixLumiere">
       <option value="auto">Selon le récit</option>
@@ -119,6 +178,15 @@ const Reglages=(()=>{
       <option value="evening">Soirée</option>
       <option value="night">Nuit</option>
     </select>
+    </div>
+    <div class="dosageAmbiance">
+      <span><label for="forceAmbiance">Intensité de l’ambiance</label><output id="valeurAmbiance" for="forceAmbiance"></output></span>
+      <input id="forceAmbiance" type="range" min="0" max="100" step="1" aria-describedby="aideAmbiance">
+      <div id="reperesAmbiance" role="group" aria-label="Intensités prédéfinies">
+        ${reperes.map(([v,t])=>'<button type="button" value="'+v+'" style="left:'+v+'%" aria-label="'+v+' %, '+t+'" title="'+t+'">'+v+'</button>').join('')}
+      </div>
+      <small id="aideAmbiance"></small>
+    </div>
     ${caseOption('famille','Famille','Uniquement vos proches dès la prochaine enquête.')}
     ${caseOption('bruits','Bruits du manoir')}
     <div class="disqueOptions">
@@ -130,9 +198,18 @@ const Reglages=(()=>{
   const select=$('choixLumiere')
   select.value=data.ambiance||'auto'
   if(select.selectedIndex<0)select.value='auto'
+  lierIntensite()
+  function expliquer(){
+   $('aideAmbiance').textContent=lumiereChoisie()==='day'
+    ? 'En journée, la lumière reste naturelle. Choisissez « Nuit » pour essayer le réglage.'
+    : '0 % correspond à la journée et 80 % à l’éclairage d’origine.'
+  }
+  expliquer()
   select.onchange=()=>{
    data.ambiance=select.value
+   document.documentElement.classList.remove('dosage-en-cours')
    document.documentElement.dataset.light=lumiereChoisie()
+   expliquer()
    save()
   }
   lier('famille','bruits')

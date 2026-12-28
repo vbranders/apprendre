@@ -279,6 +279,10 @@
 
 /* JOURNÉE */
 :root{
+  /* Curseur de 0 à 100 %. 80 % donne un coefficient de 1. */
+  --niveau-ambiance: 1;
+  --force-ambiance: var(--niveau-ambiance);
+  --part-jour: max(0, 1 - var(--niveau-ambiance));
   --voile: rgba(0,0,0,0);
   --lampe: rgba(255,210,120,0);
   --soleil: 1;
@@ -295,25 +299,27 @@
 
 /* PETIT MATIN */
 :root[data-light="dawn"]{
-  --voile: rgba(76,68,124,.32);
-  --lampe: rgba(255,221,193,.045);
-  --soleil: 0;
+  --voile: rgba(76,68,124,calc(.32 * var(--force-ambiance)));
+  --lampe: rgba(255,221,193,calc(.045 * var(--force-ambiance)));
+  --soleil: var(--part-jour);
   --dureeLumiere: 4s;
 }
 
 /* COUCHER DE SOLEIL */
 :root[data-light="evening"]{
-  --voile: rgba(73,32,12,.53);
-  --lampe: rgba(255,213,147,.075);
-  --soleil: 0;
+  --voile: rgba(73,32,12,calc(.53 * var(--force-ambiance)));
+  --lampe: rgba(255,213,147,calc(.075 * var(--force-ambiance)));
+  --soleil: var(--part-jour);
   --dureeLumiere: 3s;
 }
 
 /* NUIT */
 :root[data-light="night"]{
-  --voile: rgba(4,12,21,.85);
-  --lampe: rgba(255,211,145,.13);
-  --soleil: 0;
+  /* Après 80 %, la nuit augmente à demi-vitesse. Les ombres gardent du détail. */
+  /*--force-ambiance: min(var(--niveau-ambiance), .5 + .5 * var(--niveau-ambiance));*/
+  --voile: rgba(4,12,21,calc(.85 * var(--force-ambiance)));
+  --lampe: rgba(255,211,145,calc(.13 * var(--force-ambiance)));
+  --soleil: var(--part-jour);
   --dureeLumiere: 3.5s;
 }
 /* Brume caractéristique du petit matin */
@@ -329,7 +335,7 @@
 }
 
 :root[data-light="dawn"]{
-  --brume:1;
+  --brume:var(--force-ambiance);
 }
 
 body::before,
@@ -651,15 +657,15 @@ body::before{
 }
 
 :root[data-light="dawn"]{
-  --torche-intensite:.25;
+  --torche-intensite:calc(.25 * var(--force-ambiance));
 }
 
 :root[data-light="evening"]{
-  --torche-intensite:.60;
+  --torche-intensite:calc(.60 * var(--force-ambiance));
 }
 
 :root[data-light="night"]{
-  --torche-intensite:1;
+  --torche-intensite:min(1, var(--force-ambiance));
 }
 
 /* Le faisceau suit la souris dans toute la fenêtre de résolution. */
@@ -751,7 +757,7 @@ body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
       rgba(115,120,187,.14)
     );
 
-  opacity:var(--brume);
+  opacity:min(1, var(--brume));
 }
 :root.reset-light{
   transition:none !important;
@@ -775,26 +781,26 @@ body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
 
 /* PETIT MATIN */
 :root[data-light="dawn"]{
-  --fond-creme-bords: .50;
-  --fond-creme-centre: .50;
+  --fond-creme-bords: calc(.60 - .10 * var(--force-ambiance));
+  --fond-creme-centre: calc(.60 - .10 * var(--force-ambiance));
   --fond-flou: 5px;
-  --fond-saturation: .78;
+  --fond-saturation: calc(.90 - .12 * var(--force-ambiance));
 }
 
 /* SOIRÉE */
 :root[data-light="evening"]{
-  --fond-creme-bords: .50;
-  --fond-creme-centre: .50;
+  --fond-creme-bords: calc(.60 - .10 * var(--force-ambiance));
+  --fond-creme-centre: calc(.60 - .10 * var(--force-ambiance));
   --fond-flou: 5px;
   --fond-saturation: .90;
 }
 
 /* NUIT */
 :root[data-light="night"]{
-  --fond-creme-bords: .10;
-  --fond-creme-centre: .10;
+  --fond-creme-bords: calc(.60 - .50 * var(--force-ambiance));
+  --fond-creme-centre: calc(.60 - .50 * var(--force-ambiance));
   --fond-flou: 5px;
-  --fond-saturation: .80;
+  --fond-saturation: calc(.90 - .10 * var(--force-ambiance));
 }
 :root[data-light="night"] body::before{
   opacity:.85;
@@ -859,4 +865,101 @@ body:has(#game:not([hidden]))::after{
 
 .record #volume{
   font-variant-numeric:tabular-nums;
+}
+
+/* Le curseur doit répondre au geste immédiatement. Les transitions du récit
+   et de l'entrée sur le plan restent indépendantes de ce réglage. */
+:root.dosage-en-cours,
+:root.dosage-en-cours #grid:has(.pa-sol),
+:root.dosage-en-cours body::after {transition:none!important}
+
+/* À faible intensité, garder un pointeur lisible sur le plan clair. */
+:root[data-light="night"].torche-faible {
+  animation:none;
+  --curseur-nuit:initial!important
+}
+
+#modal.reglages #body .dosageAmbiance {
+  display:block;
+  margin:2px 0 6px;
+  padding:6px 0 10px;
+  border-bottom:1px solid #d5c9b5
+}
+.dosageAmbiance>span{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap
+}
+#valeurAmbiance{
+  font-weight:bold;
+  font-variant-numeric:tabular-nums;
+  color:var(--green)
+}
+#forceAmbiance{
+  width:100%;
+  height:42px;
+  display:block;
+  margin:0;
+  accent-color:var(--green);
+  cursor:pointer;
+  touch-action:pan-y
+}
+#modal.reglages #body .dosageAmbiance small{
+  margin:0;
+  font:400 .92rem/1.26 Arial,sans-serif;
+  color:#515e54
+}
+/* En paysage, garder lumière et curseur ensemble dans la colonne de gauche. */
+@media(max-height:490px) and (min-width:625px){
+  #modal.reglages #body:has(.disqueOptions) .choixHeure{grid-column:1;grid-row:2}
+  #modal.reglages #body:has(.disqueOptions) .dosageAmbiance{grid-column:1;grid-row:3;padding:0}
+  #modal.reglages #body:has(.disqueOptions) .disqueOptions{grid-row:2/5}
+}
+/* Garder la même transparence tout au long du geste. */
+#modal.reglages:has(#forceAmbiance)::backdrop{background:transparent}
+#modal.reglages #body .choixHeure{display:grid;gap:4px;min-width:0}
+#modal.reglages #body :is(.dosageAmbiance,.choixHeure) label{
+  margin:0;
+  font:600 1rem/1.3 Arial,sans-serif
+}
+#modal.reglages #choixLumiere{width:100%;margin:0}
+#reperesAmbiance{
+  position:relative;
+  margin:-5px 12px 3px;
+  height:36px
+}
+#modal.reglages #body #reperesAmbiance button{
+  position:absolute;
+  top:0;
+  transform:translateX(-50%);
+  width:min(19%,40px);
+  height:36px;
+  min-height:0;
+  min-width:0;
+  padding:4px 0 0;
+  margin:0;
+  font:600 14px/1 Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  border:0;
+  color:var(--green);
+  background:none;
+  box-shadow:none
+}
+#modal.reglages #body #reperesAmbiance button::before{
+  content:"";
+  position:absolute;
+  top:0;
+  height:6px;
+  width:2px;
+  background:#927757
+}
+#modal.reglages #body #reperesAmbiance button:is(:hover,:focus-visible,[aria-pressed=true]){
+  background:#204d4012;
+  color:#183e32
+}
+#modal.reglages #body #reperesAmbiance button[aria-pressed=true]::before{
+  width:4px;
+  background:var(--green)
 }

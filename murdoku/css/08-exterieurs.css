@@ -18,16 +18,16 @@
  --pa-rosee var(--pa-duree) ease-in-out
 }
 :root[data-light=dawn] #grid:has(.pa-sol){
- --pa-ombre:rgba(75,65,123,.23);--pa-rosee:1;--pa-jour:0;--pa-rase:1px;
- --pa-feu:rgba(253,222,178,.09);--pa-eclat:.09
+ --pa-ombre:color-mix(in srgb,rgba(251,218,156,.035) calc(100% * var(--part-jour)),rgba(75,65,123,calc(.23 * max(1,var(--force-ambiance)))));--pa-rosee:var(--force-ambiance);--pa-jour:var(--part-jour);--pa-rase:calc(2px - 1px * var(--force-ambiance));
+ --pa-feu:rgba(253,222,178,calc(.09 * var(--force-ambiance)));--pa-eclat:calc(.09 * var(--force-ambiance))
 }
 :root[data-light=evening] #grid:has(.pa-sol){
- --pa-ombre:rgba(83,38,12,.37);--pa-jour:0;--pa-rase:6px;--pa-eclat:.63;
- --pa-feu:rgba(255,215,148,.33);--pa-reflet:rgba(255,190,103,.13)
+ --pa-ombre:color-mix(in srgb,rgba(251,218,156,.035) calc(100% * var(--part-jour)),rgba(83,38,12,calc(.37 * max(1,var(--force-ambiance)))));--pa-jour:var(--part-jour);--pa-rase:calc(2px + 4px * var(--force-ambiance));--pa-eclat:calc(.63 * var(--force-ambiance));
+ --pa-feu:rgba(255,215,148,calc(.33 * var(--force-ambiance)));--pa-reflet:rgba(255,190,103,calc(.13 * var(--force-ambiance)))
 }
 :root[data-light=night] #grid:has(.pa-sol){
- --pa-ombre:rgba(6,19,44,.53);--pa-jour:0;--pa-rase:1px;--pa-eclat:1;
- --pa-feu:rgba(255,222,153,.48);--pa-reflet:rgba(255,188,95,.21)
+ --pa-ombre:color-mix(in srgb,rgba(251,218,156,.035) calc(100% * var(--part-jour)),rgba(6,19,44,calc(.53 * max(1,var(--force-ambiance)))));--pa-jour:var(--part-jour);--pa-rase:calc(2px - 1px * var(--force-ambiance));--pa-eclat:min(1,var(--force-ambiance));
+ --pa-feu:rgba(255,222,153,calc(.48 * var(--force-ambiance)));--pa-reflet:rgba(255,188,95,calc(.21 * var(--force-ambiance)))
 }
 :root.reset-light #grid:has(.pa-sol){transition:none!important}
 @media (prefers-reduced-motion:reduce){#grid:has(.pa-sol){transition:none!important}}
@@ -186,8 +186,8 @@
  --pa-soir var(--pa-duree) ease-in-out,--pa-nuit var(--pa-duree) ease-in-out,
  --pa-rase var(--pa-duree) ease-in-out,--pa-eclat var(--pa-duree) ease-in-out;
 }
-:root[data-light=night] #grid.pa-ciel {--pa-nuit:1}
-:root[data-light=evening] #grid.pa-ciel {--pa-soir:1}
+:root[data-light=night] #grid.pa-ciel {--pa-nuit:var(--force-ambiance)}
+:root[data-light=evening] #grid.pa-ciel {--pa-soir:var(--force-ambiance)}
 #grid.pa-ciel::before{clip-path:var(--pa-interieur)}
 #grid.pa-ciel .cell:has(> .pa-sol)::before{
  background:none;
