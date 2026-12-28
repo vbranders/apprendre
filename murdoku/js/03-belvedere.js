@@ -788,9 +788,11 @@
       }else traversee(c,0,l)
       c.restore()
     }
+    // Poteaux de la balustrade en fer, cerclés de cuivre.
     for(const [x,y] of pts){
-      disque(c,x+1,y+2,11,'#281a11ae')
-      reflet(c,x,y,10.6,cuivre);reflet(c,x,y,8.6,fer);reflet(c,x,y,6,cuivre);reflet(c,x,y,4.7,opale)
+      disque(c,x+1,y+2,8.5,'#281a11ae')
+      reflet(c,x,y,8.2,cuivre)
+      reflet(c,x,y,7,fer)
     }
   }
   // Une pierre de couvrement à chaque changement de direction.
@@ -962,11 +964,6 @@
       .map(a=>[...cote(n,a.x,a.d),a.sorte==='haie'?.26:a.sorte==='pierre'?.56:0,a.passage])
     const sources=[]
     for(const {u,v} of p.reverberes)sources.push([u,v,163,1,1])
-    if(p.kiosque){
-      for(const [x,y] of forme(p,3))sources.push([x,y,87,.66,.71])
-      // Éclairage du plafond, centré, doux et visible tout autour.
-      sources.push([L/2,L/2,(L/2-200)*1.62,.76])
-    }
     for(const a of p.vitrages){
       const [x,y,u,v]=cote(n,a.x,a.d)
       sources.push([(x+u)/2+[0,-2,0,2][a.d],(y+v)/2+[2,0,-2,0][a.d],73,.46])
@@ -1044,6 +1041,62 @@
         c.drawImage(masque.canvas,0,0,L,L)
       }
       c.restore()
+    }
+    if(p.kiosque){
+      const m=L/2,pts=forme(p,3),q=etendue('')
+      q.save()
+      const sol=q.createRadialGradient(m,m,0,m,m,m-170)
+      sol.addColorStop(0,'#8b4008f2')
+      sol.addColorStop(1,'#492108c4')
+      polygone(q,forme(p,-3),sol)
+
+      for(let j=0;j<8;j++){
+        const [x,y]=pts[j],[u,v]=pts[(j+1)%8]
+        const h=Math.hypot(u-x,v-y)/2
+        const recul=Math.hypot((x+u)/2-m,(y+v)/2-m)
+        q.save()
+        q.translate((x+u)/2,(y+v)/2)
+        q.rotate(Math.atan2(v-y,u-x))
+
+        // Les côtés de chaque trapèze suivent les rayons issus du centre.
+        function projeter(a,b,portee){
+          const k=(recul+portee)/(recul+6)
+          const or=q.createLinearGradient(0,-6,0,-portee)
+          or.addColorStop(0,'#ffba56fa')
+          or.addColorStop(.50,'#ff9f3c95')
+          or.addColorStop(1,'#ffb04a00')
+          polygone(q,[[a,-6],[b,-6],[b*k,-portee],[a*k,-portee]],or)
+        }
+        function rampe(a,b){
+          const nb=j%2 ? 1 : Math.ceil((b-a)/76)
+          const pas=(b-a)/nb
+          for(let i=0;i<nb;i++)projeter(a+i*pas+3,a+(i+1)*pas-3,60)
+        }
+        if(j%2===0&&p.acces.includes(j/2)){
+          rampe(-h+3,-25)
+          projeter(-20,20,77)
+          rampe(25,h-3)
+        }else rampe(-h+3,h-3)
+        q.restore()
+      }
+      // Projeter aussi l’ombre des haies et des murets, en laissant les passages.
+      q.globalCompositeOperation='destination-out'
+      for(const [x,y,u,v,t,ouvert] of murs){
+        q.globalAlpha=1-t
+        const point=(s,k)=>[m+k*(x+(u-x)*s-m),m+k*(y+(v-y)*s-m)]
+        for(const [a,b] of ouvert?[[0,.28],[.72,1]]:[[0,1]])
+          polygone(q,[point(a,1),point(b,1),point(b,3),point(a,3)],'#000')
+      }
+      q.restore()
+      for(const c of [ombre,clair]){
+        c.save()
+        if(c===ombre)c.globalCompositeOperation='destination-out'
+        else c.globalAlpha=.56
+        c.filter='blur(6.65px)'
+        c.resetTransform()
+        c.drawImage(q.canvas,0,0,c.canvas.width,c.canvas.height)
+        c.restore()
+      }
     }
     for(const [x,y,,,k] of sources){
       if(!k)continue

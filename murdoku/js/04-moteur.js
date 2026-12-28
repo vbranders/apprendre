@@ -10,11 +10,11 @@ const frequences={
  // enquêtes sans cet objet. Ensuite, chance est le pourcentage par enquête.
  rares:catalogue.rares,
  serres:[
-  ['un','Un jardin',10],
-  ['deux','Deux jardins',15],
-  ['abri','Une seule pièce intérieure',28],
-  ['kiosque','Kiosque central entouré de jardins',20],
-  ['parc','Uniquement des jardins',27]
+  ['un','Un jardin',0],
+  ['deux','Deux jardins',0],
+  ['abri','Une seule pièce intérieure',0],
+  ['kiosque','Kiosque central entouré de jardins',100],
+  ['parc','Uniquement des jardins',0]
  ]
 }
 
