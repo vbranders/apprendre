@@ -10,11 +10,11 @@ const frequences={
  // enquêtes sans cet objet. Ensuite, chance est le pourcentage par enquête.
  rares:catalogue.rares,
  serres:[
-  ['un','Un jardin',0],
-  ['deux','Deux jardins',0],
-  ['abri','Une seule pièce intérieure',0],
-  ['kiosque','Kiosque central entouré de jardins',100],
-  ['parc','Uniquement des jardins',0]
+  ['un','Un jardin',10],
+  ['deux','Deux jardins',15],
+  ['abri','Une seule pièce intérieure',25],
+  ['kiosque','Kiosque central entouré de jardins',25],
+  ['parc','Uniquement des jardins',25]
  ]
 }
 
@@ -74,11 +74,12 @@ const plansJardins=[
   ['000111','000111','002211','002211','033331','333333'],
   ['000011','000011','002211','032211','333311','333331']
  ],[
-  ['0000111','0001111','0044411','0044433','2244433','2223333','2222333'],
-  ['0000111','0000111','0044411','2244411','2244433','2223333','2223333']
+  // Kiosque compact · les quatre diagonales appartiennent aux jardins.
+  ['0000111','0001111','0004111','2044413','2224333','2223333','2222333'],
+  ['0001111','0000111','0004111','2244433','2224333','2222333','2223333']
  ],[
-  ['00001111','00000111','00444411','22444411','22444455','22444455','22233355','22333335'],
-  ['00011111','00001111','00444411','00444455','22444455','22444455','22233355','22233335']
+  ['00001111','00000111','00000111','22244115','22244155','22233555','22233355','22333355'],
+  ['00011111','00001111','00000115','22244555','22244555','22233355','22233355','22233355']
  ]]
 // Le programme est tiré une seule fois, avant les essais du solveur.
 const exterieurs={1:{m:3,type:'balcon'},4:{m:2,type:'cour'}}
@@ -121,7 +122,7 @@ function scene(r,programme){
   const j=palette.indexOf(piece)
   ;[palette[forme],palette[j]]=[palette[j],palette[forme]]
  }
- if(kiosque)attribuer(types.length-1,+plan[2][2])
+ if(kiosque)attribuer(types.length-1,+plan[Math.floor(n/2)][Math.floor(n/2)])
  if(exterieur||parc&&!kiosque){
   // Les jardins et balcons ont une rive libre. Choisir les formes avant
   // de poser la table, pour ne jamais devoir annuler un extérieur tiré.
@@ -149,7 +150,9 @@ function scene(r,programme){
  })
  const pieces=catalogue.secteurs(programme)
  const tiles=all.map(()=>''),edges=all.map(x=>neighbours(n,x).filter(y=>rooms[x]===rooms[y]))
- const place=x=>tiles[x]===''&&types?.[rooms[x]]!=='kiosque'
+ // Sur 7 × 7, laisser libre le gazon au pied des quatre pans coupés.
+ const coinsKiosque=kiosque&&n===7?[16,18,30,32]:[]
+ const place=x=>tiles[x]===''&&types?.[rooms[x]]!=='kiosque'&&!coinsKiosque.includes(x)
  function bandes(m,longueur){
   const choix=[]
   for(const x of all)if(place(x)&&(m==null||rooms[x]===m))for(const pas of [1,n]){
@@ -158,7 +161,7 @@ function scene(r,programme){
   }
   return choix
  }
- const chemins=[],reserves=new Set()
+ const chemins=[],reserves=new Set(coinsKiosque)
  const jardins=shuffle(ids.filter(i=>pieces[i].espace==='jardin'),r)
  if(parc&&!jardins.length)return
  // Les deux parterres sont un aménagement du gazon. Aucune entrée imposée.
@@ -291,7 +294,7 @@ function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
    if(!catalogue.autorise(t,pieces[m])||espace[m]<=taille||
       (parPiece[m][t]||0)>=(o.maxPiece??Infinity))continue
    const kiosque=pieces[m].espace==='kiosque'
-   if(kiosque&&n===6&&t!=='piano')continue
+   if(kiosque&&t!=='piano')continue
    const base=charge[m]-1.4*prefere(t,m)-(t==='disc'&&pieces[m].espace!=='jardin' ? .9 : 0)
    for(const x of all){
     if(rooms[x]!==m||!utilisable(x))continue
@@ -304,7 +307,8 @@ function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
       d=pas?appui(a):[-n,1,n,-1].find(v=>!edges[x].includes(x+v)&&edges[x].includes(x-v)&&free(tiles[x-v]))
       if(!d)continue
      }
-     if(kiosque&&n>6&&edges[x].length<3)continue
+     // Garder le centre de la croix accessible. En 2 × 2, tous les sommets conviennent.
+     if(kiosque&&n===7&&edges[x].length===4)continue
      const voisins=new Set(a.flatMap(z=>edges[z]))
      let note=base+r()*1.7
      for(const y of voisins)if(occupation[y]===t)note-=o.regroupement??-1

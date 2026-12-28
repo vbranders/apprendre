@@ -272,6 +272,8 @@
       for(let i=1;i<n;i++)for(let j=1;j<n;j++){
         const x=i*n+j,quatre=[x-n-1,x-n,x-1,x]
         if(quatre.every(k=>rooms[k]===m)){
+          // Préserver le dégagement devant les marches du 2 × 2.
+          if(n===8&&g.map.kiosque!=null&&((i===4&&Math.abs(j-4)===2)||(j===4&&Math.abs(i-4)===2)))continue
           const prix=quatre.reduce((s,k)=>s+(tiles[k]==='path'||tiles[k]==='rug'||tiles[k]==='table'?2:tiles[k]?1:0),0)
           coins.push({u:j*100,v:i*100,prix})
         }
@@ -292,15 +294,23 @@
       if(coin&&details.length<3)details.push({...coin,mode:((g.seed>>>0)+details.length+2)%3})
     }
     const kiosque=g.map.kiosque!=null
+    // Kiosque compact · relire l'emprise du plan, y compris dans une ancienne enquête.
+    const surface=kiosque?rooms.filter(z=>z===g.map.kiosque).length:0
+    const croix=n===7&&surface===5
+    const rayonKiosque=croix?130:surface===4?100:n*50-200
     // Les marches font face aux espaces dégagés. Ne pas couper une haie en deux.
     const acces=[]
     if(kiosque){
       const a=Math.floor((n-1)/2),b=Math.floor(n/2)
       const voies=directions.map(d=>{
-        const entree=[a,b].map(i=>[n+i,i*n+n-2,(n-2)*n+i,i*n+1][d])
+        const bord=surface===4?n/2-2:1
+        const fin=n-1-bord
+        const entree=[a,b].map(i=>[bord*n+i,i*n+fin,fin*n+i,i*n+bord][d])
         const dessus=entree.map(x=>tiles[x+[n,-1,-n,1][d]])
         const score=entree.reduce((s,x)=>s+(!tiles[x]?4:tiles[x]==='rug'?2:0),0)
           -dessus.reduce((s,t)=>s+(!t?0:t==='chair'?1:4),0)
+        // La marche du 7 × 7 donne sur une seule case de parquet.
+        if(croix&&dessus[0])return {d,score:score-30}
         return {d,score:score+(rooms[entree[0]]===rooms[entree[1]]?12:0)+(d===0?0:1)}
       })
       for(let j=0;j<2;j++){
@@ -310,7 +320,7 @@
     }
     const arbres=cases.filter(x=>tiles[x]==='tree')
     const bois=peuplement(g,arbres,limites),lits=massifs(g,genre)
-    const parc={bois,lits,arbres,soleil,projeter,visible,n,types,genre,bords,cases,facade,fenetres,vitrages,lampes,limites,sujets,kiosque,acces,reverberes,details}
+    const parc={bois,lits,arbres,soleil,projeter,visible,n,types,genre,bords,cases,facade,fenetres,vitrages,lampes,limites,sujets,kiosque,croix,rayonKiosque,acces,reverberes,details}
     cache.set(g,parc)
     return parc
   }
@@ -375,7 +385,9 @@
     style+=';--bv-limites:'+adj.map(v=>v!==t?'2px':'0').join(' ')
     const angles=adj.flatMap((v,d)=>v!==t?[d]:[])
     style+=';--walls:'+murs.join(' ')+';--shade:none'
-    if(t==='kiosque')style+=';--bv-x:'+((angles.includes(3)?1:0)-(angles.includes(1)?1:0))*6+'%;--bv-y:'+((angles.includes(0)?1:0)-(angles.includes(2)?1:0))*6+'%'
+    // Rentrer le mobilier sous les pans coupés du 7 × 7.
+    const decalage=p.croix?18:6
+    if(t==='kiosque')style+=';--bv-x:'+((angles.includes(3)?1:0)-(angles.includes(1)?1:0))*decalage+'%;--bv-y:'+((angles.includes(0)?1:0)-(angles.includes(2)?1:0))*decalage+'%'
     const id=p.sujets[x],angle=(angles[0]??0)*90
     if(objet==='table'&&g.map.table?.[0]===x&&g.map.table[1]===x+n)
       style+=';--bv-table-u:var(--bv-dy);--bv-table-v:calc(-1 * var(--bv-dx))'
@@ -711,11 +723,12 @@
     c.restore()
   }
   function forme(p,retrait=0){
-    const m=p.n*50,a=m-200-retrait,b=a-Math.min(60,a*.51)
+    const m=p.n*50,a=p.rayonKiosque-retrait
+    const b=p.croix?36-retrait*(Math.SQRT2-1):a-Math.min(60,a*.51)
     return [[-b,-a],[b,-a],[a,-b],[a,b],[b,a],[-b,a],[-a,b],[-a,-b]].map(([x,y])=>[x+m,y+m])
   }
   function estrade(c,p,r){
-    const m=p.n*50,R=m-200
+    const m=p.n*50,R=p.rayonKiosque
     c.save()
     c.shadowBlur=15;c.shadowOffsetY=6;c.shadowColor='#182013ce'
     polygone(c,forme(p,-3),'#352d20')
@@ -907,9 +920,23 @@
     else illustrations().then(franges)
     if(p.kiosque){
       // Les parterres au pied des pans coupés ferment les extrémités des haies.
-      const m=p.n*50,a=m-200,h=Math.min(60,a*.51)
+      const m=p.n*50,a=p.rayonKiosque,h=Math.min(60,a*.51)
       for(const d of directions){
         c.save();c.translate(m,m);c.rotate(d*Math.PI/2);c.translate(-a,-a)
+        if(p.croix){
+          // Deux petits bouquets de chaque côté des marches. Le centre des quatre
+          // cases diagonales reste entièrement en pelouse.
+          for(const sens of [-1,1]){
+            const u=a+sens*44
+            for(let i=0;i<42;i++){
+              const x=u+sens*(r()-.5)*12,y=-19+r()*29
+              disque(c,x,y,1+r()*2.2,i%2?'#32532b':'#739043')
+              if(i%11===0)fleur(c,x,y,1.4,'#ffe8be')
+            }
+          }
+          c.restore()
+          continue
+        }
         const coins=[[0,0],[h,0],[0,h]]
         polygone(c,coins,'#344222','#645a38',2.4)
         for(let i=0;i<148;i++){
@@ -1045,7 +1072,7 @@
     if(p.kiosque){
       const m=L/2,pts=forme(p,3),q=etendue('')
       q.save()
-      const sol=q.createRadialGradient(m,m,0,m,m,m-170)
+      const sol=q.createRadialGradient(m,m,0,m,m,p.rayonKiosque+30)
       sol.addColorStop(0,'#8b4008f2')
       sol.addColorStop(1,'#492108c4')
       polygone(q,forme(p,-3),sol)
@@ -1126,6 +1153,10 @@
     const ordre=[...new Set(g.map.rooms)]
     grid.querySelectorAll('.label').forEach((el,i)=>{
       const t=p.types[ordre[i]]
+      if(t==='kiosque'&&p.croix){
+        el.style.left='50%'
+        el.style.top=(50-p.rayonKiosque/g.map.n)+'%'
+      }
       if(jardin(t)){
         el.classList.add('pa-etiquette')
         // Placer les cartouches sur le bord du jardin, loin de l'estrade.
