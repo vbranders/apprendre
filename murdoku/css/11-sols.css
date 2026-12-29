@@ -58,3 +58,10 @@
 #grid .chair :is([data-sol="grenat"],[data-sol="paon"]) ~ .object .furn {
   filter:sepia(.08) saturate(.91) drop-shadow(0 0 1.5px #ffeab7);
 }
+
+/* Un brin clair et son ombre sous la lumière du plan. */
+#grid .planks .usure-velours {
+  position:absolute; inset:0; width:100%; height:100%;
+  fill:none; stroke-linecap:round; stroke-linejoin:round;
+  opacity:.26; pointer-events:none;
+}
