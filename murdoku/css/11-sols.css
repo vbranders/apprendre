@@ -1,0 +1,60 @@
+/* Le Carnet des mystères — Sols intérieurs.
+   --fond reste visible même si le WebP manque. --patine adoucit le dessin.
+   La lumière, les ombres des murs et le quadrillage sont ceux du plan. */
+#grid .planks[data-sol] {
+  background-color:var(--fond);
+  background-image:linear-gradient(var(--patine),var(--patine)),var(--dessin);
+  background-blend-mode:normal;
+  background-repeat:repeat;
+}
+[data-sol="grenat"] {
+  --fond:#9c4a49; --patine:#f2afa54f; --dessin:url(../images/sols/grenat.webp);
+}
+[data-sol="paon"] {
+  --fond:#925866; --patine:#e5b3cf4d; --dessin:url(../images/sols/paon.webp);
+}
+[data-sol="marbre"] {
+  --fond:#e6cfaf; --patine:#fff2d638; --dessin:url(../images/sols/marbre.webp);
+}
+[data-sol="terrazzo"] {
+  --fond:#dec7a9; --patine:#fff1d84d; --dessin:url(../images/sols/terrazzo.webp);
+}
+[data-sol="calcaire"] {
+  --fond:#cfbea4; --patine:#f3e7d12b; --dessin:url(../images/sols/calcaire.webp);
+}
+[data-sol="ardoise"] {
+  --fond:#959d9e; --patine:#d1dad742; --dessin:url(../images/sols/ardoise.webp);
+}
+[data-sol="cabochons"] {
+  --fond:#c5b7a3; --patine:#e5d8c540; --dessin:url(../images/sols/cabochons.webp);
+}
+[data-sol="versailles"] {
+  --fond:#c1996d; --patine:#eed3a845; --dessin:url(../images/sols/versailles.webp);
+}
+[data-sol="chevrons"] {
+  --fond:#d5a361; --patine:#ffe0a84a; --dessin:url(../images/sols/chevrons.webp);
+}
+[data-sol="noyer"] {
+  --fond:#a4744e; --patine:#f9d0a033; --dessin:url(../images/sols/noyer.webp);
+}
+[data-sol="scene"] {
+  --fond:#ac825a; --patine:#eec68526; --dessin:url(../images/sols/scene.webp);
+}
+[data-sol="herbier"] {
+  --fond:#c6c29d; --patine:#e4eed344; --dessin:url(../images/sols/herbier.webp);
+}
+[data-sol="damier"] {
+  --fond:#bdbbaa; --patine:#c9d6c157; --dessin:url(../images/sols/damier.webp);
+}
+[data-sol="tomettes"] {
+  --fond:#c78d64; --patine:#f4c29948; --dessin:url(../images/sols/tomettes.webp);
+}
+/* Le velours ne porte pas les rayures du parquet. La lisière claire
+   des tapis et le contre-jour des sièges détachent les rouges. */
+#grid :is([data-sol="grenat"],[data-sol="paon"]) ~ .patina { opacity:0 }
+#grid :is([data-sol="grenat"],[data-sol="paon"]) ~ .strip .runner {
+  box-shadow:0 0 0 1px #ffe4a8cc,0 2px 4px #260b0c;
+}
+#grid .chair :is([data-sol="grenat"],[data-sol="paon"]) ~ .object .furn {
+  filter:sepia(.08) saturate(.91) drop-shadow(0 0 1.5px #ffeab7);
+}

@@ -118,6 +118,8 @@ const fichiers = [
 
   ...images('sols', `
     carreaux damier parquet tomettes
+    ardoise cabochons calcaire chevrons grenat herbier
+    marbre noyer paon scene terrazzo versailles
   `),
 
   // Tables
