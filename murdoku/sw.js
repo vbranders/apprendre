@@ -85,6 +85,11 @@ const fichiers = [
 
   ...images('mobilier', `
     armoire armure bibliotheque
+    bibliotheque-courte bibliotheque-longue bibliotheque-escabeau
+    telephone-noir table-dressee table-echecs
+    table-angle table-solo telephone-rose
+    bibliotheque-courte-angle bibliotheque-courte-alcove bibliotheque-longue-angle
+    bibliotheque-longue-alcove bibliotheque-escabeau-angle bibliotheque-escabeau-alcove
     brouette coiffeuse commode-the
     divan fauteuil-club fauteuil
     fougere malle piano plante
@@ -184,7 +189,7 @@ async function installerMedia(cache,precedent,f){
 
 // Une image absente de la version active peut être réparée sans attendre
 // la prochaine publication. Laisser les fichiers de code à leur version.
-const imageDeTable=f=>f.startsWith('images/table/') || /\/(table|table-the|commode-the)\.webp$/.test(f)
+const imageDeTable=f=>f.startsWith('images/table/') || /\/(table|table-the|commode-the|table-(?:dressee|echecs|angle|solo)|telephone-(?:noir|rose)|bibliotheque-(?:courte|longue|escabeau)(?:-angle|-alcove)?)\.webp$/.test(f)
 const enCours=new Map()
 async function reparerImage(cache,f,lecture=false){
   if(!enCours.has(f)){

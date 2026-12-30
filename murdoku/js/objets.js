@@ -41,7 +41,7 @@
    regroupement bonus par case voisine identique de la même pièce. Une valeur
                positive rapproche, 0 est neutre, une valeur négative éloigne.
                Si le champ est absent, la valeur est -1. Concerne les obstacles.
-   formats     pour wardrobe, [[1,70],[2,30]] donne des poids de 70 et 30
+   formats     pour books et wardrobe, [[1,70],[2,30]] donne des poids de 70 et 30
                aux modèles simple et double. Un simple peut remplacer un double
                faute de place. Garder le format simple parmi les choix possibles.
 
@@ -62,11 +62,22 @@
    js/04-moteur.js. Les probabilités des extérieurs sont dans frequences.
    Ajouter un nouveau type demande aussi ses visuels, sa légende et ses textes.
    Éviter les minima supérieurs aux plafonds et les raretés impossibles à placer.
-   Après modification, depuis la racine du jeu : node tests/controle.cjs . 4
+   Contrôle facultatif depuis la racine du jeu avec node tests/mobilier.cjs
 */
 const Mobilier = (() => {
  const lieux = ['manoir','hotel','theatre','serres','chateau']
  const couverts = ['interieur','kiosque']
+ // Pourcentages de 0 à 100. Les retours sont calculés au dessin du plan.
+ // telephone : parmi les tirages téléphone/réveil, un seul des deux par plan.
+ // escabeau : parmi les grandes bibliothèques. echecs : parmi les tables.
+ const variantes={
+  telephone:80, escabeau:45,
+  // Bibliothèques. Pourcentages exclusifs, somme de 100 au maximum.
+  // Un mur latéral suffit pour le simple. Le double exige les deux murs.
+  // Le reste donne un meuble droit. Pour supprimer une variante, mettre 0.
+  retourSimple:100/3, retourDouble:100/5,
+  echecs:{manoir:50,hotel:15,theatre:10,serres:10,chateau:70}
+ }
  const receptions = {
   manoir:['le salon','la véranda'],hotel:['le bar','la salle à manger','le salon'],
   theatre:['le foyer','la loge'],serres:[],chateau:['le salon','la cour']
@@ -81,13 +92,15 @@ const Mobilier = (() => {
     preferences:['le salon','le bar','la scène','le foyer','le fumoir','la régie','kiosque']},
   plant: {minimum:2,poids:5,maxPiece:3,regroupement:.25,
     preferences:['la véranda','la galerie','la chapelle','la cour','le balcon']},
+  phone: {poids:3,maxPuzzle:1,contreMur:true,espaces:['interieur'],lieux:['manoir','hotel','theatre','chateau'],
+    preferences:['le bureau','le hall','la réception','la loge','la régie','le cabinet']},
   clock: {poids:3,maxPuzzle:1,espaces:['interieur'],lieux:['manoir','hotel','theatre','chateau'],
     preferences:['le bureau','le hall','la réception','la loge','la régie','la tour','le cabinet']},
   piano: {minimum:1,poids:1,maxPuzzle:2,maxPiece:1,espaces:couverts,
     preferences:['le salon','le bar','la scène','kiosque']},
   wardrobe: {poids:3,maxPuzzle:2,maxPiece:1,espaces:['interieur'],contreMur:true,
     preferences:['la loge','la salle d’armes','atelier'],formats:[[1,70],[2,30]]},
-  books: {poids:4,maxPiece:2,espaces:['interieur'],regroupement:.3,
+  books: {contreMur:true,poids:4,maxPiece:2,espaces:['interieur'],regroupement:.3,
     preferences:['le bureau','le fumoir','la galerie','la chapelle','la tour','le cabinet'],formats:[[1,70],[2,30]]},
   teaChest: {poids:3,maxPuzzle:2,maxPiece:1,preferences:['la véranda','le salon','la salle à manger']},
   tree: {minimum:1,poids:5,maxPiece:3,espaces:['jardin'],preferences:['verger'],regroupement:.15},
@@ -138,6 +151,6 @@ const Mobilier = (() => {
   return (!o.lieux||o.lieux.includes(p.lieu))&&(!o.espaces||o.espaces.includes(p.espace))&&
     (!o.pieces||o.pieces.includes(p.nom))&&!o.interdit?.includes(p.nom)
  }
- return {objets,tablePreferee,obstacles,rares,tirer,rare,secteurs,autorise}
+ return {objets,variantes,tablePreferee,obstacles,rares,tirer,rare,secteurs,autorise}
 })()
 if(typeof module!=='undefined')module.exports=Mobilier

@@ -30,7 +30,7 @@ const places=[
  ['Les serres de Belvédère','la serre','le pavillon','le patio','la rotonde','le kiosque','le labo'],
  ['Le château de Valmont','la chapelle','le salon','la galerie','la tour','la salle d’armes','le cabinet']
 ]
-const thing={malle:'une malle de voyage',coiffeuse:'une coiffeuse',brouette:'une brouette',armure:'une armure',divan:'un divan',plant:'une plante',table:'une table',wardrobe:'une armoire',books:'une bibliothèque',teaChest:'une commode à thé',chair:'un fauteuil',piano:'un piano',clock:'un réveil',disc:'le tourne-disque',rug:'un tapis',path:'une allée fleurie',tree:'un arbre',dial:'un cadran solaire',fountain:'une fontaine',bench:'un établi de jardinier'}
+const thing={malle:'une malle de voyage',coiffeuse:'une coiffeuse',brouette:'une brouette',armure:'une armure',divan:'un divan',plant:'une plante',table:'une table',wardrobe:'une armoire',books:'une bibliothèque',teaChest:'une commode à thé',chair:'un fauteuil',piano:'un piano',phone:'un téléphone',clock:'un réveil',disc:'le tourne-disque',rug:'un tapis',path:'une allée fleurie',tree:'un arbre',dial:'un cadran solaire',fountain:'une fontaine',bench:'un établi de jardinier'}
 const directions=['Plus haut','Plus bas','Plus à gauche','Plus à droite']
 const plans=[
  [
@@ -90,7 +90,12 @@ function domaine(level,seed,id=0,visites=0,n=6+level){
  if(![6,7,8].includes(n))throw new RangeError("Le plan doit compter 6, 7 ou 8 personnages.")
  const lieu=Math.floor(id/10),total=n-2,r=rng(seed^0xc15145)
  // Tirage indépendant des extérieurs et des tentatives du solveur.
- const tirerObjet=()=>catalogue.rare(lieu,visites,r,n)
+ const tirerObjet=()=>({
+  ...catalogue.rare(lieu,visites,r,n),
+  // Tirages séparés des essais du solveur et des choix de lieux.
+  accessoire:rng(seed^0x8c73aa)()*100<catalogue.variantes.telephone?'phone':'clock',
+  decor:seed^0x51b752
+ })
  if(lieu!==3){
   const piece=exterieurs[lieu]
   const dehors=piece&&r()*100<frequences[piece.type]?{m:piece.m,type:piece.type}:null
@@ -181,13 +186,19 @@ function scene(r,programme){
   chemins.push(voie.ligne)
   if(voie.libres.length)reserves.add(pick(voie.libres,r))
  }
- const longueur=pick(n>6?[2,3,3,4]:[2,2,3],r)
- const tables=bandes(null,longueur).filter(a=>a.every(x=>!reserves.has(x)&&edges[x].some(y=>!a.includes(y))))
+ // Les deux convives doivent pouvoir se faire face dans la même pièce.
+ // Les places restent jouables (fauteuil, tapis ou sol), sans devenir des indices.
+ const tables=[]
+ for(const x of all){
+  if(!place(x)||reserves.has(x))continue
+  const axes=[n,1].filter(d=>[x-d,x+d].every(y=>edges[x].includes(y)&&free(tiles[y])))
+  if(axes.length)tables.push({x,axes})
+ }
  if(!tables.length)return
- // Une table de réception, de lecture ou de répétition selon le lieu.
- const ideales=tables.filter(a=>catalogue.tablePreferee(pieces[rooms[a[0]]],jardins.length))
- const table=pick(ideales.length&&r()<.8?ideales:tables,r)
- table.forEach(x=>tiles[x]='table')
+ const ideales=tables.filter(({x})=>catalogue.tablePreferee(pieces[rooms[x]],jardins.length))
+ const {x:centre,axes}=pick(ideales.length&&r()<.8?ideales:tables,r)
+ const axe=pick(axes,r),table=[centre]
+ tiles[centre]='table'
  // Les surfaces utilisables sont choisies avant les obstacles simples.
  // Une assise par pièce reste disponible jusque dans les petits secteurs.
  const regles=catalogue.objets
@@ -228,7 +239,7 @@ function scene(r,programme){
  }
  if(rugs.length!==nbTapis)return
 
- const mobilier=planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
+ const mobilier=planifierMobilier({n,ids,programme,pieces,regles,rooms,table,axe,tiles,
    libres,all,edges,reserves,appui,r})
  if(!mobilier)return
  for(const m of ids){
@@ -246,7 +257,11 @@ function scene(r,programme){
  for(const [type,groupes] of [['divan',divans],['rug',rugs],['path',chemins]]){
   for(const cases of groupes)objets.push({type,cases})
  }
- const map={n,rooms,tiles,playable,table,rugs,objets,divans}
+ const decor=rng(programme.decor)
+ const styleTable=decor()*100<catalogue.variantes.echecs[pieces[rooms[centre]].lieu]?'chess':'dinner'
+ for(const o of mobilier)if(o.type==='books'&&o.cases.length===2)
+  o.escabeau=decor()*100<catalogue.variantes.escabeau
+ const map={n,rooms,tiles,playable,table,styleTable,angleTable:axe===n?0:90,rugs,objets,divans}
  if(parc)return {...map,chemins,types,organisation:programme.mode,...(kiosque?{kiosque:types.length-1}:{})}
  return {...map,noms,exterieur}
 }
@@ -269,16 +284,17 @@ function lignesCompatibles(n,tiles){
  return seq(n).every(i=>attribuerColonne(i,[]))
 }
 
-function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
+function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,axe,tiles,
   libres,all,edges,reserves,appui,r}){
  // Une seule sélection pondérée pour tous les lieux. Une option est un
  // meuble réalisable, quel que soit le nombre d'emplacements disponibles.
- const total={},parPiece=ids.map(()=>({})),dosProteges=new Set()
+ const total={},parPiece=ids.map(()=>({})),dosProteges=new Set([table[0]-axe,table[0]+axe])
  const charge=ids.map(m=>table.filter(x=>rooms[x]===m).length)
  const espace=ids.map(m=>libres(m).length)
  const mobilier=[],occupation=[]
  const prefere=(t,m)=>regles[t].preferences?.includes(pieces[m].nom)?1:0
  const typesPossibles=Object.keys(regles).filter(t=>!regles[t].surface&&
+   (t!=='phone'&&t!=='clock'||t===programme.accessoire)&&
    (regles[t].chance==null||programme.rare===t)&&pieces.some(p=>catalogue.autorise(t,p)))
  const impose=typesPossibles.flatMap(t=>Array(programme.rare===t?programme.quantite:regles[t].minimum||0).fill(t))
  impose.sort((a,b)=>Number(!!regles[b].contreMur)-Number(!!regles[a].contreMur)||
@@ -347,18 +363,18 @@ function planifierMobilier({n,ids,programme,pieces,regles,rooms,table,tiles,
 function openingPuzzle(){
  const n=6,rooms=[...'111133111333110333000022000222000222'].map(Number)
  const tiles=[
-  '', '', 'disc', '', '', 'clock',
+  '', '', 'disc', '', '', 'phone',
   '', '', 'chair', 'plant', '', '',
   'piano', '', '', '', 'chair', 'plant',
-  'rug', 'table', 'table', 'table', 'rug', 'wardrobe',
+  'rug', '', 'table', '', 'rug', 'wardrobe',
   'rug', '', '', '', 'rug', 'chair',
   '', 'wardrobe', 'chair', 'plant', '', ''
  ]
- const map={n,rooms,tiles,rugs:[[18,24],[22,28]],table:[19,20,21],playable:seq(36).filter(x=>free(tiles[x]))}
+ const map={n,rooms,tiles,rugs:[[18,24],[22,28]],table:[20],styleTable:'dinner',angleTable:90,playable:seq(36).filter(x=>free(tiles[x]))}
  const clues=[
   [{k:'near',t:'plant'},{k:'dir',j:4,d:1}],
   [{k:'on',t:'chair',only:true}],
-  [{k:'near',t:'clock'}],
+  [{k:'near',t:'phone'}],
   [{k:'in',m:2},{k:'bare'}],
   [{k:'on',t:'rug',only:true}],
   [{k:'victim'}]
@@ -388,7 +404,7 @@ function reference(map,t){
  const count=map.objets?map.objets.filter(o=>o.type===t).length:t==='table'&&map.table?1:map.tiles.filter(k=>k===t).length
  if(t==='wardrobe'&&count===1&&map.objets?.some(o=>o.type===t&&o.cases.length>1))return 'de la grande armoire'
  if(map.types&&t==='plant')return count===1?'de la plante en pot':'d’une plante en pot'
- const unique={armure:'de l’armure',malle:'de la malle de voyage',coiffeuse:'de la coiffeuse',brouette:'de la brouette',tree:'de l’arbre',fountain:'de la fontaine',dial:'du cadran solaire',bench:'de l’établi de jardinier',table:'de la table',plant:'de la plante',piano:'du piano',disc:'du tourne-disque',clock:'du réveil',wardrobe:'de l’armoire',books:'de la bibliothèque',teaChest:'de la commode à thé'}
+ const unique={armure:'de l’armure',malle:'de la malle de voyage',coiffeuse:'de la coiffeuse',brouette:'de la brouette',tree:'de l’arbre',fountain:'de la fontaine',dial:'du cadran solaire',bench:'de l’établi de jardinier',table:'de la table',plant:'de la plante',piano:'du piano',disc:'du tourne-disque',phone:'du téléphone',clock:'du réveil',wardrobe:'de l’armoire',books:'de la bibliothèque',teaChest:'de la commode à thé'}
  return count===1&&unique[t]?unique[t]:'d’'+thing[t]
 }
 function describe(g,i){

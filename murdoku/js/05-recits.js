@@ -109,6 +109,7 @@ const nearby={
  teaChest:['pour se verser du thé','pour remplir le sucrier','pour soulever le couvercle de la théière','pour y reposer une tasse','pour préparer un second service'],
  chair:['pour en redresser le coussin','pour en brosser le velours','pour en examiner les coutures','pour récupérer un gant tombé sous le siège','pour y déposer un châle'],
  piano:['pour tourner une page de la partition','pour en essayer les touches','pour en rabattre le couvercle','pour y poser une partition','pour chercher la première note de la valse'],
+ phone:['pour rappeler le commissariat','pour noter un numéro sur le calepin','pour demander une communication à la standardiste','pour laisser un message au crayon'],
  clock:['pour le remonter','pour en régler les aiguilles','pour vérifier l’heure','pour en arrêter la sonnerie','pour le mettre à l’heure'],
  disc:['pour changer le disque','pour en baisser le volume','pour en relever le bras','pour choisir la face suivante','pour remettre la valse au début'],
  rug:['pour en redresser la frange','pour en inspecter la bordure','pour en soulever un coin','pour en examiner une tache','pour en aplatir un pli']
@@ -192,7 +193,7 @@ function story(g){
  
        `Ce soir, au bal du manoir, ${v} promet de faire écouter un aveu de vol enregistré au dos d’un vieux disque. La salle plonge dans le noir au deuxième refrain de la valse et, quand la lumière revient, on retrouve ${v} sans vie et le disque a disparu.`,
  
-       `${name(0)} se tenait à côté d’une plante pour l’arroser et se trouvait plus au sud que ${name(4)}, la seule personne sur un tapis. ${name(2)} se trouvait juste à côté du réveil pour le remonter, tandis que ${name(3)} attendait sur le sol nu de la véranda. De toute la compagnie, seul${accord(1)} ${name(1)} était assis${accord(1)} dans un fauteuil.`,
+       `${name(0)} se tenait à côté d’une plante pour l’arroser et se trouvait plus au sud que ${name(4)}, la seule personne sur un tapis. ${name(2)} se trouvait juste à côté ${map.tiles.includes('phone')?'du téléphone pour noter un numéro sur le calepin':'du réveil pour le remonter'}, tandis que ${name(3)} attendait sur le sol nu de la véranda. De toute la compagnie, seul${accord(1)} ${name(1)} était assis${accord(1)} dans un fauteuil.`,
  
        `L’inspecteur a établi que ${v} était seul${accord(n-1)} dans la pièce avec le coupable au moment du meurtre.`
  
@@ -220,7 +221,10 @@ function story(g){
   let what='',suffix=''
   if(base.k==='near'){
    const choix=nouveau&&habitudes[place][base.t]
-   const action=option(choix||nearby[base.t])
+   const table=map.styleTable==='chess'
+    ? ['pour étudier le prochain coup','pour reprendre la partie interrompue','pour examiner la position des noirs']
+    : ['pour rectifier un couvert','pour plier une serviette','pour remplir les verres']
+   const action=option(base.t==='table'&&map.styleTable?table:choix||nearby[base.t])
    what=option(['se tenait à côté ','se trouvait juste à côté ','était à côté '])+E.reference(map,base.t)+' '+action
   }
   if(base.k==='on'){

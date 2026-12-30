@@ -3,6 +3,21 @@
 const embeddedArt={
 
   ...Personnages.portraits,
+  "dinnerCorner.webp":"images/mobilier/table-angle.webp",
+  "dinnerSingle.webp":"images/mobilier/table-solo.webp",
+  "phoneRose.webp":"images/mobilier/telephone-rose.webp",
+  "booksShortL.webp":"images/mobilier/bibliotheque-courte-angle.webp",
+  "booksShortU.webp":"images/mobilier/bibliotheque-courte-alcove.webp",
+  "booksLongL.webp":"images/mobilier/bibliotheque-longue-angle.webp",
+  "booksLongU.webp":"images/mobilier/bibliotheque-longue-alcove.webp",
+  "booksStepsL.webp":"images/mobilier/bibliotheque-escabeau-angle.webp",
+  "booksStepsU.webp":"images/mobilier/bibliotheque-escabeau-alcove.webp",
+  "phone.webp":"images/mobilier/telephone-noir.webp",
+  "dinner.webp":"images/mobilier/table-dressee.webp",
+  "chess.webp":"images/mobilier/table-echecs.webp",
+  "booksShort.webp":"images/mobilier/bibliotheque-courte.webp",
+  "booksLong.webp":"images/mobilier/bibliotheque-longue.webp",
+  "booksSteps.webp":"images/mobilier/bibliotheque-escabeau.webp",
   "malle.webp": "images/mobilier/malle.webp",
   "coiffeuse.webp": "images/mobilier/coiffeuse.webp",
   "brouette.webp": "images/mobilier/brouette.webp",
@@ -127,14 +142,119 @@ const Plan=(()=>{
   }
   return {dial:'cadran',fountain:'fontaine',bench:'etabli'}[t]
  }
+ // Ce calcul ne consulte ni la solution ni les portraits placés. Les directions
+ // 0, 1, 2, 3 suivent le sens horaire depuis le nord. -1 indique une cloison.
+ function voisinsPiece({n,rooms},x){
+  return [x-n,x%n===n-1?-1:x+1,x+n,x%n===0?-1:x-1]
+    .map(y=>y>=0&&rooms[y]===rooms[x]?y:-1)
+ }
+ function dresser(map){
+  if(map.styleTable==='chess')return {id:'chess',angle:0}
+  const x=map.table[0],voisins=voisinsPiece(map,x)
+  const accessibles=voisins.map(y=>y!==-1&&Enquete.free(map.tiles[y]))
+  // Un fauteuil club de travers ou un divan reste jouable. Un couvert
+  // exige cependant de la place au sol ou un fauteuil face à la table.
+  const places=voisins.map((y,i)=>{
+   if(!accessibles[i]||map.tiles[y]==='divan')return false
+   if(map.tiles[y]!=='chair')return true
+   let dos=voisinsPiece(map,y).indexOf(-1)
+   // Sur un balcon ou dans la cour, le siège est adossé en priorité à la façade.
+   if(map.exterieur?.m===map.rooms[y]){
+    const n=map.n
+    const facade=[y-n,y%n===n-1?-1:y+1,y+n,y%n?y-1:-1]
+     .findIndex(z=>map.rooms[z]!=null&&map.rooms[z]!==map.rooms[y])
+    if(facade>=0)dos=facade
+   }
+   return (dos<0?0:dos)===i
+  })
+  const axes=map.angleTable===90?[1,0]:[0,1]
+  for(const d of axes)if(places[d]&&places[d+2])return {id:'dinner',angle:d*90}
+  // L'original en angle est dressé à l'est et au sud. Le couvert seul est au sud.
+  for(let d=0;d<4;d++)if(places[(d+1)%4]&&places[(d+2)%4])
+   return {id:'dinnerCorner',angle:d*90}
+  const seul=places.includes(true)?places.indexOf(true):accessibles.indexOf(true)
+  return {id:'dinnerSingle',angle:seul<0?0:((seul+2)%4)*90}
+ }
+ function rayonnage({map,seed},o){
+  const n=map.n,arriere=[-n,1,n,-1].indexOf(o.dos)
+  const bord=d=>o.cases.some(x=>voisinsPiece(map,x)[d]===-1)
+  const gauche=bord((arriere+3)%4),droite=bord((arriere+1)%4)
+  const base=o.cases.length===1?'booksShort':o.escabeau?'booksSteps':'booksLong'
+  if(!gauche&&!droite)return {id:base}
+  // Tirage propre à ce meuble. Le plan et la légende retrouvent le même
+  // dessin après une reprise, sans consommer de tirage de l’enquête.
+  const r=Enquete.rng(Math.imul(seed,0x9e3779b1)^Math.imul(o.cases[0]+1,0x85ebca6b))
+  const {retourSimple,retourDouble}=Mobilier.variantes
+  const tirage=100*r()
+  if(tirage<retourSimple)return {id:base+'L',miroir:droite&&(!gauche||r()<.5)}
+  if(gauche&&droite&&tirage<retourSimple+retourDouble)return {id:base+'U'}
+  return {id:base}
+ }
+ // La bordure extérieure est hors de la grille. Une cloison occupe la
+ // largeur --wall dans la case. Garder du jeu seulement aux bouts libres.
+ // Le calcul se fait dans le sens de la bande, avant la symétrie du dessin.
+ function appuisBibliotheque({n,rooms},{cases,dos},angle){
+  const debut=cases[0],fin=cases[cases.length-1],pas=[1,n,-1,-n][angle/90]
+  function retrait(x,d){
+   if((d===1&&x%n===n-1)||(d===-1&&x%n===0)||rooms[x+d]==null)return '0px'
+   return rooms[x+d]===rooms[x]?'calc(var(--bout-libre) / '+cases.length+')':'var(--wall)'
+  }
+  return '--appui:'+retrait(debut,dos)+';--debut:'+retrait(debut,-pas)+';--fin:'+retrait(fin,pas)+';'
+ }
+ const accessoires=new WeakMap()
+ function telephone(g){
+  if(accessoires.has(g))return accessoires.get(g)
+  // Tirage visuel reproductible. Respecter les récits qui citent le calepin.
+  const rose=((Math.imul(g.seed,2654435761)>>>0)%100)<35
+  const papier=g.prologue||rose&&g.actors&&Recits.story(g).paras.some(t=>/calepin|crayon/i.test(t))
+  const id=rose&&!papier?'phoneRose':'phone'
+  accessoires.set(g,id)
+  return id
+ }
+ function angleTelephone(map,x,dos){
+  const {n,rooms,tiles}=map,v=voisinsPiece(map,x)
+  let dx=0,dy=0
+  rooms.forEach((m,y)=>{
+   if(m===rooms[x]){dx+=y%n-x%n;dy+=Math.floor(y/n)-Math.floor(x/n)}
+  })
+  const murs=[0,1,2,3].filter(d=>v[d]===-1)
+  const choix=murs.length?murs:[0,1,2,3]
+  const score=d=>{
+   const face=v[(d+2)%4]
+   const libre=face!==-1&&Enquete.free(tiles[face])
+   return (libre?3:face!==-1?1:0)+[dy,-dx,-dy,dx][d]/(1+Math.hypot(dx,dy))+
+     ([-n,1,n,-1][d]===dos ? .001 : 0)
+  }
+  return choix.reduce((a,b)=>score(b)>score(a)?b:a)*90
+ }
+ // La rotation s'effectue autour de la première case. Retourner ensuite
+ // le dessin entier si le mur se trouve en bas ou à gauche de la bande.
+ function nouveauMeuble(asset,angle=0,double=false,inverse=false,miroir=false){
+  return '<span class="strip" style="--cells:'+(double?2:1)+';--angle:'+angle+'deg">'+
+   pic(asset,'gravure '+asset+(inverse?' inverse':'')+(miroir?' miroir':''))+'</span>'
+ }
  function cell(g,x,keys=references(g)){
   const {n,rooms,tiles,rugs,table:area}=g.map,m=rooms[x],t=tiles[x],col=x%n,row=Math.floor(x/n)
   const adj=[x-n,col===n-1?-1:x+1,x+n,col===0?-1:x-1],sides=[0,1,2,3]
   const walls=sides.filter(j=>rooms[adj[j]]!==m),outer=walls.filter(j=>rooms[adj[j]]==null)
   const seed=(Math.imul(x+41,2654435761)^(g.seed+Math.imul(x,131071)))>>>0
-  let art=''
+  let art='',appuis=''
   const meuble=g.map.objets?.find(o=>o.type===t&&o.cases.includes(x))
-  if(coupes[t]&&meuble?.cases.length===2){
+  if(t==='table'&&g.map.styleTable){
+   const {id,angle}=dresser(g.map)
+   art=nouveauMeuble(id,angle)
+  }else if(t==='phone'){
+   art=nouveauMeuble(telephone(g),angleTelephone(g.map,x,meuble?.dos))
+  }else if(t==='books'&&meuble?.dos){
+   const {cases,dos}=meuble
+   if(x===cases[0]){
+    const double=cases.length===2,vertical=cases[1]===x+n
+    const angle=double?(vertical?90:0):[-n,1,n,-1].indexOf(dos)*90
+    const {id,miroir}=rayonnage(g,meuble)
+    appuis=appuisBibliotheque(g.map,meuble,angle)
+    art=nouveauMeuble(id,angle,double,double&&dos===(vertical?-1:n),miroir)
+   }
+  }else if(coupes[t]&&meuble?.cases.length===2){
    const a=meuble.cases
    if(x===a[0])art=span(a,meubleLong(t,meuble.dos===(a[1]===x+1?n:-1)))
   }else if(t==='divan'){
@@ -180,11 +300,17 @@ const Plan=(()=>{
   const borders=sides.map(j=>walls.includes(j)&&!outer.includes(j)?'var(--wall)':'0').join(' ')
   const shades=walls.map(j=>'linear-gradient('+[180,270,0,90][j]+'deg, #26130985, #54311424 11%, transparent 25%)')
   return {
-   style:(t&&!keys.has(t)?'--decor-opacity:.86;':'')+'--walls:'+borders+';--shade:'+(shades.join(',')||'none')+';--px:'+col*100/(n-1)+'%;--py:'+row*100/(n-1)+'%',
+   style:appuis+(t&&!keys.has(t)?'--decor-opacity:.86;':'')+'--walls:'+borders+';--shade:'+(shades.join(',')||'none')+';--px:'+col*100/(n-1)+'%;--py:'+row*100/(n-1)+'%',
    art:'<span class="planks floor'+floors[g.place][m]+'"></span>'+art
   }
  }
  function sample(g,kind){
+  if(kind==='table'&&g.map.styleTable)return pic(dresser(g.map).id,'exempleMobilier')
+  if(kind==='phone')return pic(telephone(g),'exempleMobilier')
+  if(kind==='books'){
+   const modeles=new Set(g.map.objets?.filter(o=>o.type==='books'&&o.dos).map(o=>rayonnage(g,o).id))
+   if(modeles.size)return '<span class="exemplesLivres">'+[...modeles].map(id=>pic(id,id)).join('')+'</span>'
+  }
   if(coupes[kind]&&g.map.objets?.some(o=>o.type===kind&&o.cases.length===2)){
    const simple=g.map.objets.some(o=>o.type===kind&&o.cases.length===1)
    return '<span class="formatsArmoire">'+(simple?pic(kind):'')+meubleLong(kind)+'</span>'

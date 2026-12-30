@@ -1,0 +1,37 @@
+/* La bande est fondée sur l’emprise logique, une ou deux cases.
+   Le même rectangle est utilisé pendant et après le chargement du WebP. */
+#grid .strip>.gravure{
+ position:absolute;display:block;object-fit:contain;pointer-events:none;
+ filter:sepia(.08) saturate(.91) drop-shadow(1px 2px 1px #2b170e99) drop-shadow(1px 3px 3px #35190652)
+}
+#grid .gravure:is(.dinner,.dinnerSingle,.dinnerCorner){inset:11.5%;width:77%;height:77%}
+#grid .gravure.chess{inset:9%;width:82%;height:82%}
+#grid .gravure:is(.phone,.phoneRose){left:17%;top:9.5%;width:66%;height:66%}
+/* Les neuf images sont à la même échelle (400 unités par case).
+   Le plateau mesure 264 unités. On ajoute le retour ou les marches
+   sans réduire le corps de la bibliothèque. */
+#grid .cell.books{--bout-libre:3.5%;--profondeur:66%}
+#grid .books .gravure{
+ --hauteur:var(--profondeur);
+ top:var(--appui);
+ left:var(--debut);
+ width:calc(100% - var(--debut) - var(--fin));
+ height:min(var(--hauteur), calc(98% - var(--appui)));
+ object-fit:fill
+}
+#grid .books :is(.booksShortL,.booksShortU,.booksLongL,.booksLongU){
+ --hauteur:calc(var(--profondeur) * 348 / 264)
+}
+#grid .books :is(.booksSteps,.booksStepsL,.booksStepsU){
+ --hauteur:calc(var(--profondeur) * 364 / 264)
+}
+#grid .books .miroir{transform:scaleX(-1)}
+#grid .books .inverse{top:auto;bottom:var(--appui);transform:rotate(180deg)}
+#grid .books .inverse.miroir{transform:rotate(180deg) scaleX(-1)}
+#grid.bv-parc .cell.table:has(.pa-sol) .gravure{
+ filter:drop-shadow(var(--bv-dx) var(--bv-dy) 2px #261d16b8)
+}
+.key .exempleMobilier,.key .exemplesLivres img{mix-blend-mode:normal}
+.exemplesLivres{display:grid;justify-items:center;gap:4px;width:min(100%,112px)}
+.key .exemplesLivres img{display:block;width:100%;height:auto}
+.key .exemplesLivres :is(.booksShort,.booksShortL,.booksShortU){width:53%}

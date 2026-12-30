@@ -1220,7 +1220,7 @@ function meubleDoublePresent(type='wardrobe'){
 $('help').onclick=()=>dialog('Comment jouer ?',`
  <p><b>Le but.</b> Retrouvez la place de chaque personne. La victime était seule dans une pièce avec le coupable. Les autres pièces peuvent être vides ou accueillir plusieurs personnes.</p>
  <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper ${positionsAutorisees()}. Tous les autres objets prennent la case.</p>
- <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.tiles.includes('divan')?'Un divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur un divan ne compte pas comme étant à côté d’un divan.':g.map.types?'Une allée fleurie ou une table de jardin peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.'} ${meubleDoublePresent()||meubleDoublePresent('books')?'Pour les meubles sur deux cases, chacune compte pour les indices de voisinage.':''}</p>
+ <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.tiles.includes('divan')?'Un divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur un divan ne compte pas comme étant à côté d’un divan.':g.map.types?'Une allée fleurie peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':g.map.table?.length>1?'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.':''} ${meubleDoublePresent()||meubleDoublePresent('books')?'Pour les meubles sur deux cases, chacune compte pour les indices de voisinage.':''}</p>
  <p><b>Au sud</b> signifie plus bas, même de plusieurs cases ou dans une autre pièce. Nord en haut, est à droite, ouest à gauche.</p>
  <p><b>Placer.</b> Chaque enquête commence en mode Brouillon. Votre choix reste actif quand vous passez au personnage suivant. À l’interrogatoire, le gris permet d’essayer plusieurs positions et la couleur de confirmer. Glissez un portrait sur le plan ou touchez-le puis touchez une case. La case du centre du portrait compte. Dans la lettre, tirez le côté gauche du portrait pour placer et le côté droit pour essayer. Confirmer retire les autres brouillons de ce personnage.</p>
  <p><b>Déplacer.</b> Glissez un portrait déjà posé pour le déplacer. Survolez-le pour le retirer ou changer son statut. Sur un écran tactile, touchez-le pour ouvrir le menu. Sortez-le du plan pour supprimer cette copie grise ou rendre le portrait en couleur à l’interrogatoire.</p>
@@ -1239,7 +1239,10 @@ $('legend').onclick=()=>{
  const armoires=['wardrobe','books'].filter(meubleDoublePresent).map(t=>
   '<p>'+PleinAir.texte(g,t==='books'?'La grande bibliothèque':'La grande armoire')+
   ' occupe deux cases. Les deux comptent pour « à côté ».</p>').join('')
- dialog('Légende du plan',assises+armoires+'<p>On peut occuper '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
+ const details=(g.map.styleTable?'<p>La table '+(g.map.styleTable==='chess'?'avec l’échiquier':'dressée')+' occupe une case.'+
+    (present('phone')?' Le guéridon fait partie du téléphone et ne compte pas comme une table.':'')+'</p>':'')+
+    (g.map.objets?.some(o=>o.escabeau)?'<p>L’escabeau fait partie de la bibliothèque. Il n’occupe aucune case supplémentaire.</p>':'')
+ dialog('Légende du plan',assises+armoires+details+'<p>On peut occuper '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
   PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')
  PleinAir.illustrerAllee?.(g,$('body').querySelector('.bv-exemple-allee'))
 }

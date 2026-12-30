@@ -329,7 +329,7 @@
     if(g.map.types&&texte==='une plante')return 'une plante en pot'
     return texte
       .replaceAll('commode à thé','desserte à thé')
-      .replaceAll('bibliothèque','boîte à livres')
+      .replaceAll('bibliothèque',g.map.styleTable?'bibliothèque':'boîte à livres')
       .replaceAll('armoire','armoire à outils')
       .replaceAll('pour y suspendre un manteau','pour y ranger une cisaille')
       .replaceAll('pour y prendre une veste','pour y prendre un sécateur')
