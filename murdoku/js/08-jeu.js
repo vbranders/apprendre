@@ -1490,7 +1490,7 @@ function revelationAlibi(coupable){
   const sol={chair:'dans un fauteuil',rug:'sur un tapis',path:'sur une allée fleurie',divan:'sur un divan'}[item(x)]||'sur '+E.sol(g.map,m)
   preuve='se trouvait '+PleinAir.situer(roomName(x))+roomName(x)+', '+sol
  }
- const texte=Recits.story(g).paras.slice(2,-1).find(s=>s.startsWith(nom+' ')||s.startsWith(nom+','))
+ const texte=Recits.story(g).paras.slice(1,-1).find(s=>s.startsWith(nom+' ')||s.startsWith(nom+','))
  return '<p><b>Le faux alibi '+Personnages.de(nom)+'</b><br>« '+texte+' »</p>'+
   '<p>'+PleinAir.texte(g,'En réalité, '+nom+' '+preuve+'.')+
   (i===coupable?' Ce mensonge dissimulait le meurtre.':' Malgré ce mensonge, '+nom+' était innocent'+accord+'.')+'</p>'
@@ -1560,7 +1560,7 @@ $('check').onclick=async ()=>{
   const cases=Object.keys(p.board).map(Number)
   const conflit=cases.some((x,i)=>cases.slice(i+1).some(y=>x%n()===y%n()||Math.floor(x/n())===Math.floor(y/n())))
   dialog('Le faux alibi',conflit?'<p>Deux portraits partagent une ligne ou une colonne.</p>':
-   '<p>Il reste '+left+' portrait'+(left>1?'s':'')+' à placer. Le carnet vérifiera l’ensemble du plan quand tous les portraits seront en couleur.</p>',
+   '<p>Il reste '+left+' portrait'+(left>1?'s':'')+' à placer. L’ensemble du plan sera vérifié quand tous les portraits seront en couleur.</p>',
    [['Retour au plan',()=>{}]])
   return
  }

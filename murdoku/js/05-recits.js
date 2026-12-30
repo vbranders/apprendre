@@ -214,7 +214,6 @@ function story(g,ouvertureSeule=false){
    .replaceAll('{a}',name(0))
  // Le lieu, les noms et la prémisse sont fixés avant le calcul des cases.
  const debut=[fill(intro)]
- if(g.alibi)debut.push('En marge du procès-verbal, l’inspecteur a noté au crayon rouge « Un seul témoin ment sur sa place. »')
  if(ouvertureSeule)return {title,paras:debut.map(Personnages.eliderQue)}
  const option=a=>a[Math.floor(r()*a.length)]
  const actions=E.shuffle(['cherchait ses lunettes','patientait','lisait une lettre','attendait des nouvelles','repliait un mouchoir','consultait sa montre','cherchait ses clefs','relisait un billet'],r)
@@ -272,7 +271,7 @@ function story(g,ouvertureSeule=false){
  const statements=E.shuffle(E.seq(n-1),r).map(part)
  // Une déposition par paragraphe, toujours sous le nom de son auteur.
  if(g.alibi)return {title,paras:[...debut,...statements.map(s=>s+'.'),
-  fill('L’inspecteur en est certain. Au moment du meurtre, {v} était seul{e} dans la pièce avec le coupable.')
+  fill('L’inspecteur n’a que deux certitudes. Au moment du meurtre, {v} était seul{e} dans la pièce avec le coupable. Et l’un des témoins a menti sur sa position.')
  ].map(Personnages.eliderQue)}
  const groups=[[],[],[]]
  // Répartir les témoignages longs puis mélanger les phrases, même en découverte.
