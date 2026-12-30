@@ -173,7 +173,7 @@ const endings=[
  'Au moment du crime, la victime et le coupable étaient seuls dans la même pièce.',
  'L’inspecteur en est sûr, {v} était seul{e} dans la pièce avec le coupable au moment du crime.'
 ]
-function story(g){
+function story(g,ouvertureSeule=false){
  const {actors,place,map,clues,storyId}=g,n=map.n,idx=storyId%10,r=E.rng(g.seed+43)
  const name = i => E.cast[actors[i]]
  const f = i => E.female.includes(actors[i])
@@ -212,6 +212,10 @@ function story(g){
    .replaceAll('{v}',v)
    .replaceAll('{e}',f(n-1)?'e':'')
    .replaceAll('{a}',name(0))
+ // Le lieu, les noms et la prémisse sont fixés avant le calcul des cases.
+ const debut=[fill(intro)]
+ if(g.alibi)debut.push('En marge du procès-verbal, l’inspecteur a noté au crayon rouge « Un seul témoin ment sur sa place. »')
+ if(ouvertureSeule)return {title,paras:debut.map(Personnages.eliderQue)}
  const option=a=>a[Math.floor(r()*a.length)]
  const actions=E.shuffle(['cherchait ses lunettes','patientait','lisait une lettre','attendait des nouvelles','repliait un mouchoir','consultait sa montre','cherchait ses clefs','relisait un billet'],r)
  if(nouveau)actions.push(...E.shuffle([...gestesDeLieu[place],actions.pop()],r))
@@ -266,6 +270,10 @@ function story(g){
  }
  // Le tirage du texte est stable pour ce dossier. Les fiches gardent leur ordre.
  const statements=E.shuffle(E.seq(n-1),r).map(part)
+ // Une déposition par paragraphe, toujours sous le nom de son auteur.
+ if(g.alibi)return {title,paras:[...debut,...statements.map(s=>s+'.'),
+  fill('L’inspecteur en est certain. Au moment du meurtre, {v} était seul{e} dans la pièce avec le coupable.')
+ ].map(Personnages.eliderQue)}
  const groups=[[],[],[]]
  // Répartir les témoignages longs puis mélanger les phrases, même en découverte.
  statements.sort((a,b)=>b.length-a.length).forEach((text,j)=>groups[j%3].push(text))
@@ -289,7 +297,7 @@ function casting(
   id,
   first=false,
   previous=[],
-  distribution=E.cast
+  distribution=E.cast.slice(0,32)
 ){
  const r=E.rng(Math.imul(puzzle.seed+31,0x9e3779b1))
  // Un seul portrait par initiale. Le prologue a ses propres noms.
@@ -305,25 +313,19 @@ function casting(
  })
  const groupes=E.shuffle([...familles.values()],r).slice(0,puzzle.map.n)
  const recents=new Set(E.shuffle(previous,r).slice(0,5))
- const candidatSolNu=[46]
-
-  const acteursFixes=[38,33,34,35,36]
-
-  // Éviter les doublons d'initiales
-  const disponibles=candidatSolNu.filter(id=>
-    !acteursFixes.some(a=>E.cast[a][0]===E.cast[id][0])
-  )
-
-  const acteursTapis=disponibles[
-    Math.floor(Math.random()*disponibles.length)
-  ]
-
- const actors=first?[acteursFixes[0], acteursFixes[1], acteursFixes[2], acteursTapis, acteursFixes[3], acteursFixes[4]]:groupes.map(groupe=>{
+ // Les six rôles d’ouverture appartiennent au catalogue public.
+ const actors=first?[0,1,2,3,4,5]:groupes.map(groupe=>{
   const autres=groupe.filter(acteur=>!recents.has(acteur))
   const choix=autres.length?autres:groupe
   return choix[Math.floor(r()*choix.length)]
  })
  return {...puzzle,actors,prologue:first,place:Math.floor(id/10),storyId:id}
 }
-return PleinAir.recits({story,casting,book,light})
+// Aucune grille temporaire ni déposition inventée pendant la recherche.
+function apercu({seed,id,programme,alibi},precedents,distribution){
+ const {n,types,mode,noms,dehors}=programme
+ const map={n,types,organisation:mode,noms,exterieur:dehors}
+ return casting({seed,map,alibi},id,false,precedents,distribution)
+}
+return PleinAir.recits({story,casting,book,light,apercu})
 })()

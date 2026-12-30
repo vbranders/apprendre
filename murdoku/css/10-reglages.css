@@ -72,3 +72,23 @@
  .reglages #body #retourOptions{margin-top:8px}
  .reglages #body .precision{margin:4px 0}
 }
+
+/* Le faux alibi reste séparé des trois difficultés classiques. */
+.reglages .dernierNiveau{
+ display:grid;grid-template-columns:minmax(0,4fr) minmax(3.65rem,1fr);
+ gap:6px;align-items:stretch;margin-bottom:6px
+}
+.reglages #body .dernierNiveau label{margin:0}
+.reglages #alibi{
+ font:bold 1.12rem var(--serif);padding:4px 2px;color:#742e28;
+ background:#f7ecdb;border:3px double #a96d55
+}
+.reglages #alibi:hover{background:#efdac1}
+.reglages #alibi[aria-pressed=true]{background:#742e28;color:#fff4d8;border-color:#e1bd8b}
+#enter:disabled{opacity:1;background:#605744;color:#fffaf0;cursor:progress}
+#arrival[data-alibi] #prose p+p,#letter[data-alibi] p+p{margin-top:.52em}
+@media(min-width:888px),(orientation:landscape) and (min-width:520px){
+ /* La feuille reste immobile quand les dépositions rejoignent l'introduction. */
+ #arrival[data-alibi] #paper{height:min(94dvh,52rem)}
+ #arrival[data-alibi] #prose{flex:1}
+}

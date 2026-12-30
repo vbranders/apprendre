@@ -618,7 +618,7 @@ function preciser(map,p,clues,autre,r){
  }
  return false
 }
-function build(map,p,level,r,index){
+function temoignages(map,p,level,r,index){
  let {n,rooms,tiles,playable}=map,last=n-1,S=seq(last),used=new Set()
  let clues=p.map((x,i)=>{
   if(i===last)return [{k:'victim'}]
@@ -659,6 +659,58 @@ function build(map,p,level,r,index){
   let i=pick(S.filter(i=>clues[i].length===1&&p.filter(y=>rooms[y]===rooms[p[i]]).length===1),r)
   if(i!=null)clues[i].push({k:'alone'})
  }
+ return clues
+}
+// Toutes les affirmations d'une même fiche portent sur la même case.
+// Les personnes citées conservent leurs positions réelles.
+function concorde(map,p,i,x,c){
+ const m=map.rooms[x]
+ switch(c.k){
+ case 'dir':return compare(map.n,x,p[c.j],c.d)
+ case 'alone':return p.every((y,j)=>j===i||map.rooms[y]!==m)
+ case 'pair':return map.rooms[p[c.j]]===m
+ default:return local(map,x,c)&&(!c.only||p.every((y,j)=>j===i||map.tiles[y]!==c.t))
+ }
+}
+function sans(clues,i){
+ return clues.map((cs,j)=>i===j?[]:cs)
+}
+function fauxAlibi(map,p,clues,r,index){
+ const temoins=shuffle(seq(map.n-1),r)
+ const libres=map.playable.filter(x=>!p.includes(x))
+ for(const i of temoins){
+  // La déposition disparaît, le portrait et les références à cette
+  // personne dans les autres témoignages restent sur le plan.
+  const reste=sans(clues,i)
+  const {solutions,nodes}=solve(map,reste)
+  if(solutions.length!==1||!solutions[0].every((x,j)=>x===p[j]))continue
+  const g=grade(map,reste)
+  if(g.left||!g.positions.every((x,j)=>x===p[j]))continue
+  for(const x of shuffle(libres,r).slice(0,12)){
+   const fiction=p.slice()
+   fiction[i]=x
+   // Même tirage et même vocabulaire que pour les témoins sincères.
+   const alibi=temoignages(map,fiction,2,r,index)?.[i]
+   if(!alibi||!alibi.every(c=>concorde(map,p,i,x,c))||
+      alibi.every(c=>concorde(map,p,i,p[i],c)))continue
+   if(alibi.some(c=>c.j!=null&&(clues[c.j].some(d=>d.j===i)||
+      x%map.n===p[c.j]%map.n||Math.floor(x/map.n)===Math.floor(p[c.j]/map.n))))continue
+   if(reste.some(cs=>JSON.stringify(cs)===JSON.stringify(alibi)))continue
+   const dossier=reste.slice()
+   dossier[i]=alibi
+   const {domains,ok}=compile(map,dossier)
+   if(domains.some(a=>a.length<2))continue
+   // Aucune contradiction immédiate entre deux dépositions prises isolément.
+   if(!domains[i].some(y=>domains.every((a,j)=>i===j||a.some(z=>ok(i,y,j,z)))))continue
+   if(solve(map,dossier,1).solutions.length)continue
+   if(temoins.some(j=>j!==i&&solve(map,sans(dossier,j),1).solutions.length))continue
+   return {clues:dossier,solution:p,alibi:{i},effort:{...g,nodes}}
+  }
+ }
+}
+function build(map,p,level,r,index,alibi){
+ const clues=temoignages(map,p,level,r,index)
+ if(!clues)return
  let facts=clues.flat()
  if(!facts.some(c=>c.k==='on')||!facts.some(c=>c.k==='near'&&c.t!=='chair'&&c.t!=='rug'&&c.t!=='path'&&c.t!=='divan'))return
  let D=compile(map,clues).domains
@@ -670,6 +722,7 @@ function build(map,p,level,r,index){
   ;({solutions,nodes}=solve(map,clues))
  }
  if(solutions.length!==1||!solutions[0].every((x,i)=>x===p[i]))return
+ if(alibi)return fauxAlibi(map,p,clues,r,index)
  const g=grade(map,clues,[0,1,3][level])
  if(g.left||!g.positions.every((x,i)=>x===p[i]))return
  if(!level&&g.rounds<2)return
@@ -680,7 +733,9 @@ function build(map,p,level,r,index){
  if(solve(map,without).solutions.length<2)return
  return {clues,solution:p,effort:{...g,nodes}}
 }
-function tryPlan(level,r,programme){
+// Le Worker peut enchaîner les essais. Sur le fil de l'interface, le même
+// parcours peut s'interrompre entre deux dossiers, sans changer le tirage.
+function* essaisPlan(level,r,programme,alibi){
  const map=scene(r,programme||domaine(level,0,0))
  if(!map)return
  const index=indexIndices(map)
@@ -688,19 +743,32 @@ function tryPlan(level,r,programme){
   let p=position(map,r)
   if(!p)continue
   for(let t=0;t<6;t++){
-   let puzzle=build(map,p,level,r,index)
+   let puzzle=build(map,p,level,r,index,alibi)
    if(puzzle)return {map,...puzzle,level}
+   yield
   }
  }
 }
-function generate(level,seed,cap=300,id=0,visites=0,n=6+level){
- const programme=domaine(level,seed,id,visites,n)
- let r=rng(seed)
+function* recherche(level,seed,programme,cap,alibi=false){
+ const r=rng(seed)
  for(let t=0;t<cap;t++){
-  let p=tryPlan(level,r,programme)
+  const p=yield* essaisPlan(level,r,programme,alibi)
   if(p)return {...p,seed,tries:t+1}
+  yield
  }
 }
-return {openingPuzzle,reference,generate,describe,sol,solve,compile,free,beside,grade,compare,cast,levels,places,thing,female,shuffle,rng,seq,tryPlan,domaine,frequences}
+function terminer(recherche){
+ let etape
+ do{etape=recherche.next()}while(!etape.done)
+ return etape.value
+}
+function tryPlan(level,r,programme,alibi=false){
+ return terminer(essaisPlan(level,r,programme,alibi))
+}
+function generate(level,seed,cap=300,id=0,visites=0,n=6+level,alibi=false){
+ const programme=domaine(level,seed,id,visites,n)
+ return terminer(recherche(level,seed,programme,cap,alibi))
+}
+return {recherche,terminer,concorde,openingPuzzle,reference,generate,describe,sol,solve,compile,free,beside,grade,compare,cast,levels,places,thing,female,shuffle,rng,seq,tryPlan,domaine,frequences}
 })()
 if(typeof module!=='undefined')module.exports=Enquete

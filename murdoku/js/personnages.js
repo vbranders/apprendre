@@ -1,6 +1,6 @@
 // Le Carnet des mystères — distribution
 // Modifier les fiches ici. Les sauvegardes identifient chaque personne par son id.
-// Pour ajouter une personne, choisir un nouvel id et déposer le fichier dans
+// Pour ajouter une personne, choisir un id libre hors de la plage réservée 32 à 46 et déposer le fichier dans
 // images/portraits/. Les six premiers rôles (id 0 à 5) ouvrent le prologue.
 // Garder six initiales distinctes pour eux et au moins huit au total.
 
@@ -37,24 +37,7 @@ const Personnages = (() => {
     { id: 28, nom: 'Madeleine', genre: 'F', couleur: '#943250', image: '28-madeleine.webp' },
     { id: 29, nom: 'Niels', genre: 'M', couleur: '#46566c', image: '29-nicolas.webp' },
     { id: 30, nom: 'Odette', genre: 'F', couleur: '#373951', image: '30-odette.webp' },
-    { id: 31, nom: 'Raymond', genre: 'M', couleur: '#884029', image: '31-raymond.webp' },
-
-    { id: 32, nom: 'Nathalie', genre: 'F', couleur: '#81002E', image: '32-portrait.webp' },
-    { id: 33, nom: 'Samuel', genre: 'M', couleur: '#004532', image: '33-portrait.webp' },
-    { id: 34, nom: 'Anne', genre: 'F', couleur: '#007679', image: '34-portrait.webp' },
-    { id: 35, nom: 'Françoise', genre: 'F', couleur: '#187813', image: '35-portrait.webp' },
-    { id: 36, nom: 'Louis', genre: 'M', couleur: '#63340F', image: '36-portrait.webp' },
-    { id: 37, nom: 'Ellie', genre: 'F', couleur: '#8237BC', image: '37-portrait.webp' },
-    { id: 38, nom: 'Vincent', genre: 'M', couleur: '#1C1917', image: '38-portrait.webp' },
-    { id: 39, nom: 'Pascale', genre: 'F', couleur: '#374055', image: '39-portrait.webp' },
-    { id: 40, nom: 'Hestia', genre: 'F', couleur: '#BD0C80', image: '40-portrait.webp' },
-    { id: 41, nom: 'Marius', genre: 'M', couleur: '#C21512', image: '41-portrait.webp' },
-    { id: 42, nom: 'Gabin', genre: 'M', couleur: '#184FCA', image: '42-portrait.webp' },
-    { id: 43, nom: 'Manu', genre: 'M', couleur: '#530E59', image: '43-portrait.webp' },
-    { id: 44, nom: 'Oscar', genre: 'M', couleur: '#647000', image: '44-portrait.webp' },
-    { id: 45, nom: 'Lucien', genre: 'M', couleur: '#AE4900', image: '45-portrait.webp' },
-    { id: 46, nom: 'Elphias', genre: 'M', couleur: '#416B83', image: '46-portrait.webp' }
-
+    { id: 31, nom: 'Raymond', genre: 'M', couleur: '#884029', image: '31-raymond.webp' }
   ]
 
 

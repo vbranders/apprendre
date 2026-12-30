@@ -17,6 +17,7 @@ function loadData(){
    // La partie antérieure garde les mêmes cases occupées et la même solution.
    for(const entry of [d,d.previous].filter(Boolean)){
     const game=entry.g
+    Album.adapter(game)
     const old=t=>t==='door'?'table':t
     game.map.tiles=game.map.tiles.map(old)
     for(const c of game.clues.flat())if(c.t)c.t=old(c.t)
@@ -31,13 +32,14 @@ function loadData(){
     }
    }
    if(![0,1,2].includes(d.level))d.level=d.g.level??0
+   d.alibi=d.level===2&&d.alibi===true
    if(![6,7,8].includes(d.taille))d.taille=6+d.level
    if(d.music==null)d.view='letter'
-   d.music??=false;d.autoCross??=true;d.bruits??=true;d.famille??=true
+   d.music??=false;d.autoCross??=true;d.bruits??=true;d.famille=Album.disponible&&(d.famille??true)
    return d
   }
  }catch{}
- return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:true,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
+ return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:Album.disponible,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
 let movingFrom=null,inkOnly=false
@@ -47,9 +49,9 @@ function usePlacement(kind=placement){
  mode=kind
 }
 const nameOf=i=>E.cast[g.actors[i]],place=()=>PleinAir.noms(g,E.places),roomName=x=>place()[g.map.rooms[x]+1],item=x=>g.map.tiles[x],n=()=>g.map.n
-const picture=i=>media(g.actors[i]+'.webp')
-const ink = i =>
-  Personnages.couleurs[g.actors[i]] ?? '#204b39'
+const picture=i=>Personnages.portraits[g.actors[i]+'.webp']
+const ink = (i,affaire=g) =>
+  Personnages.couleurs[affaire.actors[i]] ?? '#204b39'
 const initial=i=>'<b aria-hidden="true">'+nameOf(i)[0]+'</b>'
 const titleCase=s=>s[0].toUpperCase()+s.slice(1)
 const label=s=>titleCase(s.replace(/^(le |la |un |une )/,''))
@@ -57,7 +59,8 @@ const roomLabel=x=>label(roomName(x))
 const seq=()=>E.seq(n())
 const at=x=>p.board[x]?.id
 const locate=i=>Object.keys(p.board).find(x=>at(x)===i)
-const savedNumber=()=>'Enquête n° '+String(data.n).padStart(2,'0')+'  ·  '+E.levels[g.level]
+const nomNiveau=affaire=>affaire.alibi?'Le faux alibi':E.levels[affaire.level]
+const savedNumber=(affaire=g,numero=data.n)=>'Enquête n° '+String(numero).padStart(2,'0')+'  ·  '+nomNiveau(affaire)
 const pressed=(el,b)=>el.setAttribute('aria-pressed',String(b))
 let messageTimer
 function say(t,guide=false){
@@ -98,18 +101,18 @@ function mention(i){
   half('pen','Placer ')+half('draft','Brouillon de ')+
   '</span><button class="word" draggable="false" data-who="'+i+'" aria-pressed="'+(i===selected)+'">'+who+'</button></span>'
 }
-function paragraphs(parts,variant){
+function paragraphs(parts,variant,affaire=g,delai=440){
  let step=0
  return parts.map(s=>'<p>'+s.split(/([A-Za-zÀ-ÿ]+)/).map(w=>{
-  const i=g.actors.findIndex(id=>E.cast[id]===w)
+  const i=affaire.actors.findIndex(id=>E.cast[id]===w)
   if(variant==='letter')return i>=0?mention(i):w
-  const txt=variant==='flow'?[...w].map(c=>'<span style="--time:'+(440+step++*18)+'ms">'+c+'</span>').join(''):w
-  return i>=0?'<b style="color:'+ink(i)+'">'+txt+'</b>':txt
+  const txt=variant==='flow'?[...w].map(c=>'<span style="--time:'+(delai+step++*18)+'ms">'+c+'</span>').join(''):w
+  return i>=0?'<b style="color:'+ink(i,affaire)+'">'+txt+'</b>':txt
  }).join('')+'</p>').join('')
 }
 let lightSequence=0
 
-function transitionLumiere(attendreImage=false){
+function transitionLumiere(attendreImage=false,affaire=g){
 
   const root=document.documentElement
   const sequence=++lightSequence
@@ -131,7 +134,7 @@ function transitionLumiere(attendreImage=false){
         if(sequence!==lightSequence)return
 
         // Installation progressive de l'ambiance
-        root.dataset.light=lumiereChoisie()
+        root.dataset.light=lumiereChoisie(affaire)
 
       })
     })
@@ -199,49 +202,72 @@ function prechargerImages(){
     img.decode?.().catch(()=>{})
   }
 }
-function showCase(replay=false){
+// L'ouverture ne touche jamais à la sauvegarde. La lettre et le plateau
+// ne sont installés qu'une fois le dossier entièrement validé.
+function presenter(affaire,numero,narr,intro,flow){
  $('rubber').hidden=true
  rubMenu(false)
+ $('location').textContent=E.places[affaire.place][0]
+ $('number').textContent=savedNumber(affaire,numero)
+ $('scene').src=media('arrivee'+affaire.place+'.webp')
+ $('storyTitle').textContent=narr.title
+ $('prose').scrollTop=0
+ $('prose').innerHTML=paragraphs(narr.paras,flow?'flow':'',affaire)
+ $('prose').className=flow?'flow':''
+ $('instant').hidden=!flow
+ $('arrival').toggleAttribute('data-alibi',!!affaire.alibi)
+ $('arrival').hidden=!intro
+ $('game').hidden=intro
+ transitionLumiere(intro,affaire)
+ window.scrollTo(0,0)
+ if(intro)$('arrival').scrollIntoView?.({block:'start'})
+}
+function montrerDebut(demande,distribution){
+ const affaire=Recits.apercu(demande,g.actors,distribution)
+ const narr=Recits.story(affaire,true)
+ $('enter').disabled=true
+ $('enter').lastChild.textContent='Préparation…'
+ presenter(affaire,(data.total||data.n)+1,narr,true,!data.fast&&!prefersQuiet)
+ return {paras:narr.paras,debut:performance.now()}
+}
+function showCase(replay=false,ouverture=null){
  const narr=Recits.story(g)
  $('caseTitle').textContent=place()[0]
  $('chapter').textContent=savedNumber()
  $('front').src=media('arrivee'+g.place+'.webp')
- document.body.style.setProperty(
-  '--fond-lieu',
-  'url("'+$('front').src+'")'
-)
+ document.body.style.setProperty('--fond-lieu','url("'+$('front').src+'")')
  $('inspector').src=media('inspecteur.webp')
- $('location').textContent=place()[0]
- $('number').textContent=savedNumber()
- $('scene').src=media('arrivee'+g.place+'.webp')
- 
- $('storyTitle').textContent=narr.title
  Reglages.resumer()
- const flow=!data.fast&&!prefersQuiet&&!replay&&data.intro
- $('prose').scrollTop=0
  $('paperScroll').scrollTop=0
- $('prose').innerHTML=paragraphs(narr.paras,flow?'flow':'')
- $('prose').className=flow?'flow':''
- $('instant').hidden=!flow
  clearTimeout(historyTimer)
- if(flow)historyTimer=setTimeout(complete,narr.paras.join('').length*18+800)
- $('arrival').hidden=!data.intro;$('game').hidden=data.intro
+ let flow=!data.fast&&!prefersQuiet&&!replay&&data.intro
+ let duree=narr.paras.join('').length*18+800
+ if(ouverture&&ouverture.paras.every((s,i)=>s===narr.paras[i])){
+  // Conserver les lettres déjà révélées et la position de lecture. Un clic
+  // sur « Tout afficher » pendant l'attente vaut aussi pour les témoignages.
+  flow=flow&&$('prose').classList.contains('flow')
+  const suite=narr.paras.slice(ouverture.paras.length)
+  const delai=Math.max(0,440+ouverture.paras.join('').length*18-(performance.now()-ouverture.debut))
+  $('prose').insertAdjacentHTML('beforeend',paragraphs(suite,flow?'flow':'',g,delai))
+  duree=delai+suite.join('').length*18+360
+ }else presenter(g,data.n,narr,data.intro,flow)
+ if(flow)historyTimer=setTimeout(complete,duree)
+ $('letter').toggleAttribute('data-alibi',!!g.alibi)
  document.documentElement.classList.toggle('big',!!data.big)
  actualiserPlan()
- transitionLumiere(data.intro)
- window.scrollTo(0,0)
- if(data.intro)$('arrival').scrollIntoView?.({block:'start'})
  save()
 }
 function complete(e){
  e?.stopPropagation();clearTimeout(historyTimer)
  $('prose').className='';$('instant').hidden=true
 }
+$('enter').setAttribute('aria-live','polite')
 $('instant').onclick=complete
 $('arrival').onclick=e=>{
 
-  if(!data.intro||pending)return
+  if(!data.intro&&!pending)return
   if($('prose').classList.contains('flow') && $('paper').contains(e.target) && !$('enter').contains(e.target))return complete(e)
+  if(pending)return
 
   complete()
 
@@ -269,11 +295,7 @@ function anticiper(){
 async function fresh(){
  if(pending)return
   // Distribution disponible pour la prochaine enquête
- const distribution=data.famille
-   ? E.cast.map((nom,id)=>
-       id>=32 && id<=46 ? nom : null
-     )
-   : E.cast
+ const distribution=Album.distribution(data.famille)
 
  // Vérifier qu'on dispose de suffisamment d'initiales
  const initiales=new Set(
@@ -292,36 +314,47 @@ async function fresh(){
      '<p>La sélection actuelle en contient '+
      initiales.size+
      '.</p>'+
-     '<p>Choisissez moins de personnages ou désactivez le mode Famille.</p>',
+     '<p>Choisissez moins de personnages.</p>',
      [['Fermer',()=>{}]]
    )
 
    return
  }
- pending=true;complete();$('fresh').disabled=true;$('difficulty').disabled=true
  const demande=Preparation.preparer(g,data)
  const {id,restantes}=demande
+ const commandes=['fresh','difficulty','settings','replay','help']
+ pending=true
+ complete()
+ for(const k of commandes)$(k).disabled=true
  $('fresh').lastChild.textContent='Préparation…'
+ let ouverture=null,candidate
+ // Une demande déjà prête ne change pas d'écran deux fois.
+ const debut=demande.alibi?setTimeout(()=>{ouverture=montrerDebut(demande,distribution)},100):null
  try{
-  const candidate=await demande.pret
-  if(!candidate){
-   dialog('Préparation interrompue','<p>Le carnet n’a pas trouvé de plan satisfaisant. Votre enquête est conservée.</p>',
-    [['Réessayer',fresh],['Retour',()=>{}]])
-   return
-  }
-  const suivante=Recits.casting(candidate,id,false,g.actors,distribution)
-  data.previous={g,play:p,n:data.n,intro:data.intro,view:data.view}
-  g=data.g=suivante
-  data.seen=[...restantes,id];data.n=(data.total||data.n)+1;data.total=data.n
-  p=data.play=blank();data.intro=true;data.view='letter'
-  past=[];future=[];selected=null;usePlacement('draft')
-  if($('modal').open)$('modal').close()
+  candidate=await demande.pret
  }finally{
+  clearTimeout(debut)
   Preparation.arreter()
-  pending=false;$('fresh').disabled=false;$('difficulty').disabled=false
+  pending=false
+  for(const k of commandes)$(k).disabled=false
   $('fresh').lastChild.textContent='Nouvelle enquête'
+  $('enter').disabled=false
+  $('enter').lastChild.textContent='Ouvrir le plan'
  }
- showCase()
+ if(!candidate){
+  if(ouverture)showCase(true)
+  dialog('Préparation interrompue','<p>Le carnet n’a pas trouvé de plan satisfaisant. Votre enquête est conservée.</p>',
+   [['Réessayer',fresh],['Retour',()=>{}]])
+  return
+ }
+ const suivante=Recits.casting(candidate,id,false,g.actors,distribution)
+ data.previous={g,play:p,n:data.n,intro:data.intro,view:data.view}
+ g=data.g=suivante
+ data.seen=[...restantes,id];data.n=(data.total||data.n)+1;data.total=data.n
+ p=data.play=blank();data.intro=true;data.view='letter'
+ past=[];future=[];selected=null;usePlacement('draft')
+ if($('modal').open)$('modal').close()
+ showCase(false,ouverture)
  anticiper()
 }
 $('fresh').onclick=fresh
@@ -348,6 +381,11 @@ function marker(x,bars){
   return '<span class="ghost" data-kind="draft" data-who="'+id+'" data-cell="'+x+'" title="'+nameOf(id)+' · Brouillon" style="--d:'+loc.size*100+'%;left:'+loc.x*100+'%;top:'+loc.y*100+'%">'+face(id,true)+'</span>'
  }).join('')
 }
+function cellLabels(x,bars){
+ const N=n(),t=item(x),i=at(x),draft=p.draft[x]||[],bad=bars.has(x)
+ const title=roomLabel(x)+' · '+(t==='disc'?'Tourne-disque, musique et volume':t?label(PleinAir.texte(g,E.thing[t])):label(E.sol(g.map,g.map.rooms[x])))+(i!=null?' · '+nameOf(i):bad?' · Case écartée':draft.length?' · Brouillon '+draft.map(nameOf).join(', '):'')
+ return {title,aria:title+', rangée '+(Math.floor(x/N)+1)+', colonne '+(x%N+1)}
+}
 function boardMarkup(){
  const {rooms,tiles}=g.map,N=n(),grid=$('grid'),keys=Plan.references(g)
  grid.style.setProperty('--n',N)
@@ -355,10 +393,10 @@ function boardMarkup(){
  const bars=Gestures.bars(g.map,p,data.autoCross)
  let html=''
  for(let x=0;x<N*N;x++){
-  const m=rooms[x],t=tiles[x],i=at(x),draft=p.draft[x]||[],bad=bars.has(x)
+  const m=rooms[x],t=tiles[x]
   const {style,art}=Plan.cell(g,x,keys)
-  const title=roomLabel(x)+' · '+(t==='disc'?'Tourne-disque, musique et volume':t?label(PleinAir.texte(g,E.thing[t])):label(E.sol(g.map,g.map.rooms[x])))+(i!=null?' · '+nameOf(i):bad?' · Case écartée':draft.length?' · Brouillon '+draft.map(nameOf).join(', '):'')
-  html+='<button id="c'+x+'" class="cell room'+m+' '+t+(t==='disc'&&!sound.paused?' playing':'')+'" style="'+style+'" title="'+title+'" aria-label="'+title+', rangée '+(Math.floor(x/N)+1)+', colonne '+(x%N+1)+'" data-x="'+x+'">'+art+'<span class="marks" id="mark'+x+'">'+marker(x,bars)+'</span></button>'
+  const {title,aria}=cellLabels(x,bars)
+  html+='<button id="c'+x+'" class="cell room'+m+' '+t+(t==='disc'&&!sound.paused?' playing':'')+'" style="'+style+'" title="'+title+'" aria-label="'+aria+'" data-x="'+x+'">'+art+'<span class="marks" id="mark'+x+'">'+marker(x,bars)+'</span></button>'
  }
  // Étiqueter le plus long bord supérieur de chaque pièce.
  for(const m of new Set(rooms)){
@@ -605,12 +643,33 @@ function advice(){
  if(mode==='cross')return 'Glissez pour barrer. Partez d’une croix pour en retirer.'
  if(mode==='pencil')return 'Dessinez sur le plan ou le dossier. Retouchez le crayon pour le ranger.'
  if(selected!=null)return nameOf(selected)+(mode==='draft'&&movingFrom==null?' — touchez les cases possibles.':' — touchez sa place sur le plan.')
+ if(g.alibi)return 'Un seul témoin ment. Écartez toute sa déposition et placez son portrait.'
  if(data.view==='letter')return 'Portrait de la lettre · À gauche pour placer, à droite pour essayer.'
  if(mode==='draft')return 'Glissez un portrait gris pour essayer, un portrait en couleur pour confirmer.'
  return 'Une personne par ligne et par colonne, victime comprise.'
 }
-function draw(selectionSeule=false){
- const conserverFiches=selectionSeule===true && data.view==='clue' && !$('clues').hidden && $('people').childElementCount===n()
+// Dans Enquêteur, sélectionner un portrait ou modifier un brouillon ne change
+// aucun indice. Garder les boutons et les fiches évite de perturber la lecture.
+function updatePreview(cells){
+ for(const i of seq())pressed($('p'+i),selected===i)
+ for(const photo of $('lineup').querySelectorAll('button[data-who]')){
+  pressed(photo,selected===Number(photo.dataset.who)&&mode===photo.dataset.kind)
+ }
+ for(const token of $('grid').querySelectorAll('.token[data-who]')){
+  token.classList.toggle('picked',mode==='pen'&&selected===Number(token.dataset.who))
+ }
+ if(!cells.length)return
+ const bars=Gestures.bars(g.map,p,data.autoCross)
+ for(const x of new Set(cells)){
+  if(x==null)continue
+  const cell=$('c'+x),{title,aria}=cellLabels(x,bars)
+  $('mark'+x).innerHTML=marker(x,bars)
+  cell.title=title
+  cell.setAttribute('aria-label',aria)
+ }
+}
+function draw(changedCells=null){
+ const conserverFiches=Array.isArray(changedCells) && data.view==='clue' && !$('clues').hidden && $('people').childElementCount===n()
  const focus=document.activeElement?.id
  if(mode!=='draft'||!p.draft[movingFrom]?.includes(selected))movingFrom=null
 if(mode!=='erase')rubMenu(false)
@@ -622,27 +681,23 @@ if(mode!=='erase')rubMenu(false)
  if(mode!=='erase')$('rubber').hidden=true
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
  for(const k of views)pressed($(k+'Tab'),data.view===k)
- if(!conserverFiches){
-  $('pad').hidden=data.view!=='note';$('clues').hidden=data.view!=='clue';$('letter').hidden=data.view!=='letter'
- }
- $('notes').value=p.notes
- boardMarkup()
- drawLineup()
- // Un clic sur un prénom ne modifie ni les indices ni les portraits.
- // Garder les mêmes éléments préserve le focus et la position de lecture.
  if(conserverFiches){
-  for(const i of seq())pressed($('p'+i),selected===i)
+  updatePreview(changedCells)
  }else{
+  $('pad').hidden=data.view!=='note';$('clues').hidden=data.view!=='clue';$('letter').hidden=data.view!=='letter'
+  $('notes').value=p.notes
+  boardMarkup()
+  drawLineup()
   $('task').textContent='Choisissez un portrait, puis une case. Vous pouvez aussi le faire glisser sur le plan.'
   $('people').innerHTML=seq().map(i=>{
    let done=crossed(i),x=locate(i)
    return '<div class="person" style="--who:'+ink(i)+'"><button id="p'+i+'" data-who="'+i+'" aria-pressed="'+(selected===i)+'"><img draggable="false" alt="" src="'+picture(i)+'"><span><b>'+nameOf(i)+(i===n()-1?'<em>Victime</em>':'')+(x!=null?'<em class="placed">✓</em>':'')+'</b><span class="'+(done?'strike':'')+'">'+PleinAir.texte(g,E.describe(g,i))+'</span></span></button><button id="t'+i+'" aria-label="Barrer l’indice de '+nameOf(i)+'" aria-pressed="'+done+'"><span class="tick '+(done?'on':'')+'">'+(done?icon('check'):'')+'</span></button></div>'
   }).join('')
   for(const i of seq())$('t'+i).onclick=()=>{remember();toggle(p.marked,i);draw()}
+  let story=Recits.story(g)
+  $('letter').innerHTML='<h2>'+story.title+'</h2>'+paragraphs(story.paras,'letter')+'<p class="gloss">Une personne par ligne et par colonne, victime comprise. « À côté » signifie sur une case voisine par un côté, dans la même pièce, jamais en diagonale.</p>'
+  refreshLines()
  }
- let story=Recits.story(g)
- $('letter').innerHTML='<h2>'+story.title+'</h2>'+paragraphs(story.paras,'letter')+'<p class="gloss">Une personne par ligne et par colonne, victime comprise. « À côté » signifie sur une case voisine par un côté, dans la même pièce, jamais en diagonale.</p>'
- refreshLines()
  say(advice(),true)
  if(data.intro)return
  if(focus&&$(focus)&&document.activeElement!==$(focus))$(focus).focus({preventScroll:true})
@@ -656,7 +711,7 @@ function choose(i,kind=placement,from=null){
  selected=same?null:i
  movingFrom=from
  usePlacement(kind)
- if(data.view==='clue')return draw(true)
+ if(data.view==='clue')return draw([])
  draw()
  const rect=$('board').getBoundingClientRect()
  if(selected!=null&&(rect.bottom<120||rect.top>innerHeight-100))$('board').scrollIntoView({block:'center'})
@@ -702,14 +757,15 @@ function setPiece(i,pos,kind=mode,from=null,byDrag=false,keepSelection=false){
  }
  if(!keepSelection)usePlacement()
  p.cross=p.cross.filter(j=>j!==x)
- draw()
+ draw(kind==='draft'?[x,from]:null)
 }
 function takeOff(d,keepSelection=false){
  if(d.from==null)return
  remember()
  if(d.kind==='draft')forgetDraft(d.from,d.id)
  else{delete p.board[d.from];p.skips=[];p.done=false}
- if(!keepSelection)selected=null;draw()
+ if(!keepSelection)selected=null
+ draw(d.kind==='draft'?[d.from]:null)
  say(d.kind==='draft'?'Brouillon retiré.':nameOf(d.id)+' est de retour à l’interrogatoire.')
 }
 function editPiece(d,action){
@@ -971,9 +1027,8 @@ function showAim(x,y){
 }
 function autoScroll(){
  if(!drag?.active)return
- // En vue centrée, le menu ne doit pas revenir pendant une pose en haut du plan.
- if(document.documentElement.classList.contains('vue-jeu') &&
-    document.getElementById('game').offsetHeight <= innerHeight + 1) return
+ // Même avec un fort zoom, seul le joueur change de position d’accroche.
+ if(document.documentElement.classList.contains('vue-jeu'))return
  const dy=drag.y<62?-12:drag.y>innerHeight-60?12:0
  if(dy){window.scrollBy(0,dy);showAim(drag.x,drag.y)}
  drag.frame=requestAnimationFrame(autoScroll)
@@ -1032,7 +1087,7 @@ $('game').addEventListener('click',e=>{
  use(hit||{x,u:.5,v:.5})
 },true)
 window.addEventListener('keydown',e=>{
- if($('modal').open||data.intro||e.target.tagName==='TEXTAREA'||writing)return
+ if(pending||$('modal').open||data.intro||e.target.tagName==='TEXTAREA'||writing)return
  if(drag){if(e.key==='Escape')finishDrag({type:'cancel',pointerId:drag.pointer});return}
  if(e.key==='Escape'){selected=null;usePlacement();draw()}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){
@@ -1218,6 +1273,7 @@ function meubleDoublePresent(type='wardrobe'){
  return g.map.objets?.some(o=>o.type===type&&o.cases.length===2)
 }
 $('help').onclick=()=>dialog('Comment jouer ?',`
+ ${g.alibi?'<p><b>Le faux alibi.</b> Un seul témoin décrit une autre case. Écartez toute sa déposition, même si certains détails sont vrais. Gardez les indices des autres témoins qui parlent de cette personne. Placez tous les portraits. L’inspecteur dit toujours vrai et le témoin qui ment peut être innocent.</p>':''}
  <p><b>Le but.</b> Retrouvez la place de chaque personne. La victime était seule dans une pièce avec le coupable. Les autres pièces peuvent être vides ou accueillir plusieurs personnes.</p>
  <p><b>Sur le plan.</b> Une personne par ligne et par colonne, victime comprise. On peut occuper ${positionsAutorisees()}. Tous les autres objets prennent la case.</p>
  <p><b>À côté</b> signifie une case voisine dans la même pièce, par un côté. Les diagonales et les murs ne comptent pas. ${g.map.tiles.includes('divan')?'Un divan occupe deux cases. On peut s’asseoir sur l’une ou l’autre. Une personne sur un divan ne compte pas comme étant à côté d’un divan.':g.map.types?'Une allée fleurie peut couvrir plusieurs cases. On ne peut pas être à la fois sur une allée fleurie et à côté de cette même allée fleurie.':g.map.table?.length>1?'Une table peut couvrir plusieurs cases. Toutes ses bordures comptent.':''} ${meubleDoublePresent()||meubleDoublePresent('books')?'Pour les meubles sur deux cases, chacune compte pour les indices de voisinage.':''}</p>
@@ -1246,9 +1302,9 @@ $('legend').onclick=()=>{
   PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')
  PleinAir.illustrerAllee?.(g,$('body').querySelector('.bv-exemple-allee'))
 }
-function lumiereChoisie(){
+function lumiereChoisie(affaire=g){
   return ['dawn','day','evening','night'].includes(data.ambiance)
-    ? data.ambiance : Recits.light(g)
+    ? data.ambiance : Recits.light(affaire)
 }
 
 $('settings').onclick=()=>Reglages.accueil()
@@ -1412,8 +1468,103 @@ async function playSuspense(){
     })
   }
 }
+function revelationAlibi(coupable){
+ if(!g.alibi)return ''
+ const {i}=g.alibi,positions=g.solution,x=positions[i],m=g.map.rooms[x]
+ const c=g.clues[i].find(c=>!E.concorde(g.map,positions,i,x,c))
+ const nom=nameOf(i),accord=E.female.includes(g.actors[i])?'e':''
+ let preuve=''
+ if(c.k==='near'||c.k==='far'){
+  preuve=(c.k==='near'?'n’était pas':'était')+' à côté '+E.reference(g.map,c.t)
+ }else if(c.k==='dir'){
+  const inverse=['au sud','au nord','à l’est','à l’ouest'][c.d]
+  preuve=Personnages.eliderQue('se trouvait plus '+inverse+' que '+nameOf(c.j))
+ }else if(c.k==='alone'){
+  const autre=positions.findIndex((y,j)=>j!==i&&g.map.rooms[y]===m)
+  preuve='partageait la pièce '+Personnages.de(nameOf(autre))
+ }else if(c.k==='pair'){
+  preuve='ne se trouvait pas dans la même pièce que '+nameOf(c.j)
+ }else if(c.k==='on'&&item(x)===c.t){
+  preuve='n’était pas la seule personne '+({chair:'dans un fauteuil',rug:'sur un tapis',path:'sur une allée fleurie',divan:'sur un divan'})[c.t]
+ }else{
+  const sol={chair:'dans un fauteuil',rug:'sur un tapis',path:'sur une allée fleurie',divan:'sur un divan'}[item(x)]||'sur '+E.sol(g.map,m)
+  preuve='se trouvait '+PleinAir.situer(roomName(x))+roomName(x)+', '+sol
+ }
+ const texte=Recits.story(g).paras.slice(2,-1).find(s=>s.startsWith(nom+' ')||s.startsWith(nom+','))
+ return '<p><b>Le faux alibi '+Personnages.de(nom)+'</b><br>« '+texte+' »</p>'+
+  '<p>'+PleinAir.texte(g,'En réalité, '+nom+' '+preuve+'.')+
+  (i===coupable?' Ce mensonge dissimulait le meurtre.':' Malgré ce mensonge, '+nom+' était innocent'+accord+'.')+'</p>'
+}
+// Ce raccourci passe par le seul bouton Vérifier, y compris en vue centrée.
+// Une note ordinaire est évaluée localement et suit la vérification habituelle.
+async function ouvrirAlbum(){
+ const etat=p,texte=$('notes').value
+ if(!texte||texte!==etat.notes)return false
+ let racine
+ try{racine=await Album.dossier(texte)}catch{return false}
+ if(pending||etat!==p||texte!==p.notes||texte!==$('notes').value)return true
+ if(!racine)return false
+
+ const fenetre=$('modal'),controle=new AbortController()
+ const annuler=()=>controle.abort()
+ const delai=setTimeout(annuler,90000)
+ dialog('L’album de famille','<p id="etatAlbum" role="status">Ouverture de l’album…</p>')
+ const etape=$('etatAlbum')
+ fenetre.addEventListener('close',annuler,{once:true})
+ try{
+  await Album.obtenir(racine,controle.signal,(i,n)=>{
+   etape.textContent='Enregistrement des portraits… '+i+' / '+n
+  })
+  data.famille=true
+  if(p===etat&&p.notes===texte){
+   p.notes=''
+   $('notes').value=''
+   // Un retour en arrière ne doit pas faire réapparaître la commande.
+   for(const pile of [past,future]){
+    for(let i=pile.length-1;i>=0;i--){
+     if(!pile[i].notes||!texte.startsWith(pile[i].notes))break
+     pile[i].notes=''
+    }
+   }
+  }
+  save()
+  if(fenetre.open&&etape.isConnected)dialog('Bienvenue dans la famille !',
+   '<p>Les portraits sont enregistrés sur cet appareil. Vos proches apparaîtront dès la prochaine enquête.</p>'+
+   '<p>Vous pouvez maintenant choisir <b>Famille</b> dans <b>Options → Ambiance</b>.</p>',
+   [['Retour au carnet',()=>{}]])
+ }catch(err){
+  if(fenetre.open&&etape.isConnected){
+   const stockage=['QuotaExceededError','SecurityError','InvalidStateError','UnknownError'].includes(err?.name)
+   dialog('Album indisponible',stockage?
+    '<p>Le navigateur n’a pas pu conserver les portraits. Vérifiez l’espace disponible et le stockage du site, puis touchez à nouveau « Vérifier ».</p>':
+    '<p>Le téléchargement de l’album n’a pas abouti. Vérifiez votre connexion et touchez à nouveau « Vérifier ». Votre note est conservée.</p>',
+    [['Retour au carnet',()=>{}]])
+  }
+ }finally{
+  clearTimeout(delai)
+  fenetre.removeEventListener('close',annuler)
+  controle.abort()
+ }
+ return true
+}
 $('check').onclick=async ()=>{
- const errors=wrong(),left=n()-Object.keys(p.board).length
+ if(pending||$('check').disabled)return
+ if(p.notes){
+  $('check').disabled=true
+  try{if(await ouvrirAlbum())return}
+  finally{$('check').disabled=false}
+ }
+
+ const left=n()-Object.keys(p.board).length
+ if(g.alibi&&left){
+  const cases=Object.keys(p.board).map(Number)
+  const conflit=cases.some((x,i)=>cases.slice(i+1).some(y=>x%n()===y%n()||Math.floor(x/n())===Math.floor(y/n())))
+  dialog('Le faux alibi',conflit?'<p>Deux portraits partagent une ligne ou une colonne.</p>':
+   '<p>Il reste '+left+' portrait'+(left>1?'s':'')+' à placer. Le carnet vérifiera l’ensemble du plan quand tous les portraits seront en couleur.</p>',
+   [['Retour au plan',()=>{}]])
+  return
+ }
+ const errors=wrong()
 
  if(left===0){
    const partie=g
@@ -1427,9 +1578,10 @@ $('check').onclick=async ()=>{
      $('check').disabled=false
    }
 
-   if(g!==partie || JSON.stringify(p.board)!==positions)return
+   if(pending || g!==partie || JSON.stringify(p.board)!==positions)return
  }
  if(errors.length){
+  if(g.alibi)return dialog('À revoir','<p>Ce plan ne tient pas. Une seule déposition doit être écartée, en entier. Les autres témoins disent vrai.</p>',[['Retour au plan',()=>{}]])
   dialog('À revoir','<p>'+errors.map(x=>nameOf(at(x))).join(', ')+(errors.length===1?' est à déplacer.':' sont à déplacer.')+'</p>',[['Retour au plan',()=>{}]])
   return
  }
@@ -1477,6 +1629,7 @@ dialog('Enquête résolue !',`
     </div>
 
   </div>
+  ${revelationAlibi(culprit)}
 `,[
   ['Revoir le plan',()=>{}],
   ['Nouvelle enquête',fresh]

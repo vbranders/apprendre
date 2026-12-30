@@ -113,12 +113,6 @@ const fichiers = [
     30-odette 31-raymond inspecteur
   `),
 
-  // Portraits numérotés de 32 à 46
-
-  ...Array.from({length:15}, (_,i) =>
-    'images/portraits/' + (32+i) + '-portrait.webp'
-  ),
-
   // Sols
 
   ...images('sols', `

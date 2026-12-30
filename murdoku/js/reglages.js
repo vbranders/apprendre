@@ -45,37 +45,59 @@ const Reglages=(()=>{
  }
  function resumer(){
   initialiserAmbiance()
-  const choix=E.levels[data.level]+' · '+data.taille
+  const choix=(data.alibi?'Alibi':E.levels[data.level])+' · '+data.taille
   $('nextLevel').textContent=choix
   $('difficulty').setAttribute('aria-label','Prochaine enquête, '+choix+' personnages. Modifier la difficulté ou le nombre de personnages.')
   $('difficulty').title=choix+' personnages'
+ }
+ function expliquerAlibi(){
+  ouvrir('Le faux alibi',
+   '<p>Un seul témoin ment sur sa place. Tous ses indices décrivent une autre case. Écartez sa déposition en entier et placez tout le monde, y compris ce témoin.</p>'+
+   '<p>Les autres disent vrai, même quand ils parlent de cette personne. Le témoin qui ment peut être innocent.</p>'+
+   '<p class="precision">Variante expérimentale. Un témoignage contredit volontairement les autres. L’unicité et la cohérence de l’enquête ne sont pas garanties.</p>'+
+   '<button class="green" id="choisirAlibi">Choisir le faux alibi</button><button id="quitterAlibi">Retour</button>')
+  $('choisirAlibi').onclick=()=>{
+   data.level=2
+   data.alibi=true
+   resumer();save();anticiper();prochaine()
+   $('finChoix').focus()
+  }
+  $('quitterAlibi').onclick=()=>{prochaine();$('alibi').focus()}
  }
  function prochaine(){
   const descriptions=['Croiser les indices et éliminer les cases impossibles.',
    'Repérer les paires et raisonner sur la pièce de la victime.',
    'Combiner les positions possibles de plusieurs personnes.']
   const choix=(cle,options,desc)=>options.map(([i,t])=>
-    '<label><input type="radio" name="'+cle+'" value="'+i+'"'+(data[cle]===i?' checked':'')+'><span>'+t+
+    '<label><input type="radio" name="'+cle+'" value="'+i+'"'+(data[cle]===i&&!(cle==='level'&&data.alibi)?' checked':'')+'><span>'+t+
     (desc?'<small>'+desc[i]+'</small>':'')+'</span></label>').join('')
   ouvrir('Prochaine enquête',
-   '<fieldset class="niveaux"><legend>Difficulté</legend>'+choix('level',E.levels.map((t,i)=>[i,t]),descriptions)+'</fieldset>'+
+   '<fieldset class="niveaux"><legend>Difficulté</legend>'+
+   choix('level',[[0,E.levels[0]],[1,E.levels[1]]],descriptions)+
+   '<div class="dernierNiveau">'+choix('level',[[2,E.levels[2]]],descriptions)+
+   '<button type="button" id="alibi" aria-label="Alibi, le faux alibi" aria-pressed="'+!!data.alibi+'">Alibi</button></div></fieldset>'+
    '<fieldset class="effectifs"><legend>Personnages, victime comprise</legend><div>'+
    choix('taille',[6,7,8].map(n=>[n,n+' <small>'+n+' × '+n+'</small>']))+'</div></fieldset>'+
    '<p class="precision">Votre enquête en cours reste ouverte.</p><button class="green" id="finChoix">Terminé</button>')
   for(const champ of $('body').querySelectorAll('input[type=radio]')){
    champ.onchange=()=>{
     if(!champ.checked)return
+    if(champ.name==='level'){
+     data.alibi=false
+     pressed($('alibi'),false)
+    }
     data[champ.name]=+champ.value
     resumer();save();anticiper()
    }
   }
+  $('alibi').onclick=expliquerAlibi
   $('finChoix').onclick=()=>$('modal').close()
  }
  function accueil(focus){
   const installer=installationCarnet.visible()
   ouvrir('Options',ligne('historique','Mes enquêtes','Reprendre ou recommencer')+
    ligne('jeu','Jeu','Croix, indices, texte et récit')+
-   ligne('ambiance','Ambiance','Lumière, famille et sons')+
+   ligne('ambiance','Ambiance',Album.disponible?'Lumière, famille et sons':'Lumière et sons')+
    (installer?'<button id="installerCarnet">'+svg('installer')+'Installer le jeu</button>':'')+
    '<p class="precision" id="etatInstallation" role="status"></p><small class="versionJeu"></small>')
   $('etatInstallation').textContent=installationCarnet.sousTitre()
@@ -91,7 +113,7 @@ const Reglages=(()=>{
   ouvrir('Mes enquêtes',
    '<p class="precision">'+savedNumber()+' · '+g.map.n+' personnages</p>'+
    ligne('continuer','Continuer cette enquête',E.places[g.place][0],'reprendre')+
-   (autre?ligne('reprendre','Reprendre l’enquête n° '+autre.n,E.places[autre.g.place][0]+' · '+E.levels[autre.g.level]):'')+
+   (autre?ligne('reprendre','Reprendre l’enquête n° '+autre.n,E.places[autre.g.place][0]+' · '+nomNiveau(autre.g)):'')+
    ligne('refaire','Recommencer cette enquête','Seules vos notes écrites seront conservées.')+
    '<p class="precision">Votre partie est enregistrée dans ce navigateur.</p>','historique')
   $('opt-continuer').onclick=()=>{$('modal').close();if(data.intro)$('enter').click()}
@@ -187,7 +209,7 @@ const Reglages=(()=>{
       </div>
       <small id="aideAmbiance"></small>
     </div>
-    ${caseOption('famille','Famille','Uniquement vos proches dès la prochaine enquête.')}
+    ${Album.disponible?caseOption('famille','Famille','Uniquement vos proches dès la prochaine enquête.'):''}
     ${caseOption('bruits','Bruits du manoir')}
     <div class="disqueOptions">
       <div><strong>Tourne-disque</strong><button id="power"></button></div>
@@ -212,7 +234,8 @@ const Reglages=(()=>{
    expliquer()
    save()
   }
-  lier('famille','bruits')
+  if(Album.disponible)lier('famille')
+  lier('bruits')
   relierTourneDisque()
  }
  return {accueil,prochaine,resumer}

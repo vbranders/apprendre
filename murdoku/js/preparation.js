@@ -2,16 +2,17 @@
    l'historique et la distribution. Le Worker ne reçoit que le plan à préparer. */
 const Preparation=(()=>{
  const limite=480
+ function resultat(p){
+  if(!p)return null
+  const {tries,...affaire}=p
+  return affaire
+ }
  if(typeof document==='undefined'){
   const v=self.location.search
   importScripts('personnages.js'+v,'objets.js'+v,'04-moteur.js'+v)
-  self.onmessage=({data:{level,seed,programme}})=>{
-   const r=Enquete.rng(seed)
-   for(let i=0;i<limite;i++){
-    const p=Enquete.tryPlan(level,r,programme)
-    if(p){self.postMessage({...p,seed});return}
-   }
-   self.postMessage(null)
+  self.onmessage=({data:{level,seed,programme,alibi}})=>{
+   const essais=Enquete.recherche(level,seed,programme,limite,alibi)
+   self.postMessage(resultat(Enquete.terminer(essais)))
   }
   return
  }
@@ -24,7 +25,8 @@ const Preparation=(()=>{
  }
  function preparer(jeu,data){
   const taille=data.taille??(6+data.level)
-  if(attente?.jeu===jeu&&attente.level===data.level&&attente.taille===taille)return attente
+  const alibi=data.level===2&&!!data.alibi
+  if(attente?.jeu===jeu&&attente.level===data.level&&attente.taille===taille&&attente.alibi===alibi)return attente
   arreter()
   const restantes=data.seen.length>=50?[]:data.seen
   const ids=Enquete.seq(50).filter(i=>!restantes.includes(i))
@@ -42,26 +44,25 @@ const Preparation=(()=>{
    fini=true
    clearTimeout(timer);clearTimeout(delai)
    worker?.terminate()
+   // Un échec pendant la partie en cours ne condamne pas la demande suivante.
+   if(!p&&attente===demande)attente=null
    resoudre(p)
   }
-  const demande={jeu,level,taille,id,restantes,pret,annuler:()=>terminer(null)}
+  const demande={jeu,level,taille,alibi,seed,programme,id,restantes,pret,annuler:()=>terminer(null)}
   attente=demande
   // En ouverture directe du HTML ou si les Workers sont indisponibles,
   // rendre la main entre deux lots. La limite ne dépend pas du succès.
   function local(){
    if(fini||timer!=null)return
    worker?.terminate()
-   const r=Enquete.rng(seed)
-   let essais=0
+   const essais=Enquete.recherche(level,seed,programme,limite,alibi)
    function lot(){
     const debut=performance.now()
     try{
      do{
-      const p=Enquete.tryPlan(level,r,programme)
-      essais++
-      if(p)return terminer({...p,seed})
-     }while(essais<limite&&performance.now()-debut<7)
-     if(essais>=limite)return terminer(null)
+      const etape=essais.next()
+      if(etape.done)return terminer(resultat(etape.value))
+     }while(performance.now()-debut<7)
      timer=setTimeout(lot,4)
     }catch(err){console.error(err);terminer(null)}
    }
@@ -75,7 +76,7 @@ const Preparation=(()=>{
     worker.onmessage=e=>terminer(e.data)
     worker.onerror=e=>{e.preventDefault();local()}
     worker.onmessageerror=local
-    worker.postMessage({level,seed,programme})
+    worker.postMessage({level,seed,programme,alibi})
    }
   }catch{local()}
   return demande

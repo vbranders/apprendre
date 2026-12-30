@@ -126,7 +126,16 @@
     const version = '?v=' + encodeURIComponent(globalThis.CARNET_BUILD)
     const ajouter = ([chemin,id]) => charger(chemin, id, version)
     await Promise.all(css.map(ajouter))
-    await Promise.all(js.map(ajouter))
+    // Relire les portraits locaux avant de reprendre une enquête sauvegardée.
+    // Conserver le démarrage classique si l'ancienne version est encore active.
+    const coupure = js.findIndex(([f]) => f === 'js/08-jeu.js')
+    if(coupure > 0 && js.some(([f]) => f === 'js/album.js')){
+      await Promise.all(js.slice(0,coupure).map(ajouter))
+      await Album.restaurer()
+      await Promise.all(js.slice(coupure).map(ajouter))
+    }else{
+      await Promise.all(js.map(ajouter))
+    }
     page.classList.remove('chargement')
     document.dispatchEvent(new Event('carnet:pret'))
   }
