@@ -59,7 +59,7 @@ const fichiers = [
   // Jardins
 
   ...images('jardins', `
-    buissons cadran erable etabli
+    buissons erable etabli
     fleurs fontaine gazon hortensias
     iris lavandes magnolia pommier
     roses tulipes
@@ -92,7 +92,7 @@ const fichiers = [
     bibliotheque-longue-alcove bibliotheque-escabeau-angle bibliotheque-escabeau-alcove
     brouette coiffeuse commode-the
     divan fauteuil-club fauteuil
-    fougere malle piano plante
+    fougere malle piano plante trois-pots
     reveil table-the tapis-0
     tapis-1 tourne-disque
   `),

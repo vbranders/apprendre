@@ -105,7 +105,6 @@ const Mobilier = (() => {
   teaChest: {poids:3,maxPuzzle:2,maxPiece:1,preferences:['la véranda','le salon','la salle à manger']},
   tree: {minimum:1,poids:5,maxPiece:3,espaces:['jardin'],preferences:['verger'],regroupement:.15},
   fountain: {poids:3,maxPuzzle:1,espaces:['jardin']},
-  dial: {poids:3,maxPuzzle:1,espaces:['jardin']},
   bench: {poids:3,maxPuzzle:2,maxPiece:1,lieux:['serres'],espaces:['jardin','interieur'],preferences:['atelier']},
 
   // Le tirage des raretés précède les essais du solveur.

@@ -63,6 +63,7 @@ const embeddedArt={
   "lieu2.webp": "images/lieux/vignette-theatre.webp",
   "lieu3.webp": "images/lieux/vignette-serres.webp",
   "wardrobe.webp": "images/mobilier/armoire.webp",
+  "trio.webp": "images/mobilier/trois-pots.webp",
   "plant.webp": "images/mobilier/plante.webp",
   "setting2.webp": "images/table/couvert-rouge.webp",
   "fern.webp": "images/mobilier/fougere.webp",
@@ -70,7 +71,7 @@ const embeddedArt={
 };
 const media=path=>embeddedArt[path]
 const Plan=(()=>{
- const pic=(name,cls='')=>Secours.image(name,media(name+'.webp'),cls)
+ const pic=(name,cls='')=>Secours.image(name==='trio'?'plant':name,media(name+'.webp'),cls)
  const floors=[
   [0,1,2,3,4,5],[0,3,4,1,2,5],[1,3,0,4,5,2],[2,0,3,1,5,4],[1,0,3,2,4,5]
  ]
@@ -233,6 +234,23 @@ const Plan=(()=>{
   return '<span class="strip" style="--cells:'+(double?2:1)+';--angle:'+angle+'deg">'+
    pic(asset,'gravure '+asset+(inverse?' inverse':'')+(miroir?' miroir':''))+'</span>'
  }
+ // Un seul obstacle, même en présence de plusieurs pots. Les jardins,
+ // cours et balcons conservent leurs propres espèces et leur propre légende.
+ const plantesParPlan=new WeakMap()
+ function plantes(g){
+  if(plantesParPlan.has(g.map))return plantesParPlan.get(g.map)
+  const {tiles,rooms,types,exterieur}=g.map
+  const pots=new Map()
+  tiles.forEach((t,x)=>{
+   const m=rooms[x]
+   if(t!=='plant'||m===exterieur?.m)return
+   if(types&&!['serre','orchidees','hiver','orangerie','pavillon','atelier'].includes(types[m]))return
+   const rang=(pots.size+((g.seed>>>9)%3))%3
+   pots.set(x,['plant','fern','trio'][rang])
+  })
+  plantesParPlan.set(g.map,pots)
+  return pots
+ }
  function cell(g,x,keys=references(g)){
   const {n,rooms,tiles,rugs,table:area}=g.map,m=rooms[x],t=tiles[x],col=x%n,row=Math.floor(x/n)
   const adj=[x-n,col===n-1?-1:x+1,x+n,col===0?-1:x-1],sides=[0,1,2,3]
@@ -278,7 +296,7 @@ const Plan=(()=>{
   }else if(t){
    const variations={plant:'fern',chair:'armchair'}
    const alt=tiles.slice(0,x).filter(k=>k===t).length%2
-   const asset=botanique(g,x)||(t==='table'?'tea':(alt&&variations[t])||t)
+   const asset=(t==='plant'&&plantes(g).get(x))||botanique(g,x)||(t==='table'?'tea':(alt&&variations[t])||t)
    const wall=walls.length?walls[0]:0
    const face=wall*90
    // Adosser le meuble au mur en privilégiant une case libre devant lui.
@@ -286,9 +304,9 @@ const Plan=(()=>{
     const y=adj[(d+2)%4]
     return rooms[y]===m&&Enquete.free(tiles[y])
    })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
-   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'?90*(seed%4):seed%360,chair:face+((seed%11)-5),piano:face,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
-    pic(asset,'furn')+
+    pic(asset,asset==='trio'?'furn trio':'furn')+
     (t==='disc'
       ? '<span class="recordLayer">'+
         pic(asset,'rotatingRecord')+
@@ -305,6 +323,11 @@ const Plan=(()=>{
   }
  }
  function sample(g,kind){
+  if(kind==='plant'){
+   const ids=[...new Set(plantes(g).values())]
+   if(ids.length===1)return pic(ids[0])
+   if(ids.length)return '<span class="pa-exemples pots">'+ids.map(id=>pic(id)).join('')+'</span>'
+  }
   if(kind==='table'&&g.map.styleTable)return pic(dresser(g.map).id,'exempleMobilier')
   if(kind==='phone')return pic(telephone(g),'exempleMobilier')
   if(kind==='books'){
@@ -331,7 +354,14 @@ const Plan=(()=>{
  // Examiner chaque jonction une seule fois, depuis sa case en haut à gauche.
  const plan=PleinAir.plan({cell,references,sample})
  function avecRaccord(g,x,keys){
-  const rendu=plan.cell(g,x,keys)
+  let rendu=plan.cell(g,x,keys)
+  // Les façades remplacent parfois une fenêtre du pourtour. Ajouter le
+  // reflet seulement après cette sélection, sous les meubles et les marques.
+  if(rendu.art.includes('class="edge window')){
+   const art=rendu.art.replace(/<span class="edge window(?: pa-vitre)?" style="(--turn:[^"]+)"><\/span>/,
+    '<span aria-hidden="true" class="edge jour-vitre" style="$1"></span>$&')
+   rendu={...rendu,art}
+  }
   const {rooms,n}=g.map
   if(g.place===3||x%n===n-1||x+n>=rooms.length)return rendu
   const a=rooms[x],b=rooms[x+1],c=rooms[x+n],d=rooms[x+n+1]

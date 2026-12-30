@@ -1,35 +1,98 @@
-/* Le Carnet des mystères — Revêtements intérieurs.
-   Charger juste après 06-plan.js. Les noms sont ceux des pièces dans le jeu.
-   Le même matériau peut servir dans plusieurs pièces. Une pièce absente de
-   cette liste garde son sol d'origine. Seul le balcon est recalé en extérieur. */
+/* Le Carnet des mystères — Revêtements intérieurs. Charger après 06-plan.js. */
 ;(() => {
   'use strict'
   if (typeof Plan === 'undefined' || typeof Plan.cell !== 'function' ||
       typeof Enquete === 'undefined' || typeof PleinAir === 'undefined') return
 
+  // Chaque ligne définit une ambiance intérieure. Le pourcentage indique la
+  // chance de tirer la famille « autre ». Les valeurs par pièce remplacent
+  // le pourcentage du lieu. Exemple : 42 = 42 % de parquet dans le salon.
+  // Une préférence ne bloque aucun revêtement. Pour imposer un sol, voir fixes.
+  // Les nuances de chaque famille sont brassées sans répétition avant épuisement.
+  // Seule la scène possède un plancher dédié. Les extérieurs gardent leur décor.
   const lieux = [
     { // Manoir des Roses
-      'le salon':'chevrons', 'le bureau':'noyer', 'la véranda':'herbier',
-      'la galerie':'chevrons', 'le fumoir':'noyer', 'le hall':'damier'
+      principal:['chevrons miel','noyer tabac','chevrons ble','noyer cognac','chevrons chene','noyer miel'],
+      autre:['herbier ivoire','herbier amande','herbier sauge'], pourcent:18,
+      preferences:{'la véranda':70,'le hall':32,'le bureau':7,'le fumoir':6,'le salon':8}
     },
     { // Grand Hôtel des Dunes
-      'le bar':'noyer', 'la réception':'marbre', 'le salon':'grenat',
-      'la salle à manger':'terrazzo', 'le hall':'grenat', 'le bureau':'noyer'
+      principal:['grenat griotte','paon bruyere','grenat rose','paon prune','grenat rubis','paon lilas'],
+      autre:['marbre ivoire','marbre perle','marbre lin'], pourcent:17,
+      preferences:{'la réception':52,'le hall':37,'le salon':5,'le bar':12,'le bureau':8}
     },
     { // Théâtre du Paon
-      'le foyer':'terrazzo', 'la loge':'chevrons', 'la scène':'scene',
-      'le parterre':'paon', 'le hall':'terrazzo', 'la régie':'scene'
+      fixes:{'la scène':'scene plateau'},
+      principal:['paon paon','paon lilas','paon velours','paon bruyere','paon prune'],
+      autre:['noyer coulisse','noyer tabac','noyer cognac'], pourcent:34,
+      preferences:{'la régie':84,'la loge':47,'le parterre':8,'le foyer':16,'le hall':25}
     },
-    { // Serres de Belvédère
-      'la serre':'herbier', 'la serre aux orchidées':'herbier',
-      'le jardin d’hiver':'damier', 'le pavillon':'chevrons',
-      'l’orangerie':'tomettes', 'l’atelier du jardinier':'tomettes'
+    { // Serres de Belvédère, uniquement pour les espaces fermés
+      principal:['herbier sauge','herbier amande','herbier tilleul','herbier ivoire','herbier lin'],
+      autre:['calcaire sable','calcaire lin','calcaire perle'], pourcent:26,
+      preferences:{'l’atelier du jardinier':76,'le pavillon':50,'la serre aux orchidées':9,'la serre':12}
     },
     { // Château de Valmont
-      'la chapelle':'calcaire', 'le salon':'versailles', 'la galerie':'cabochons',
-      'la tour':'ardoise', 'la salle d’armes':'ardoise', 'le cabinet':'versailles'
+      principal:['calcaire lin','calcaire sable','ardoise brume','ardoise etain','calcaire perle','ardoise ivoire'],
+      autre:['versailles chene','versailles miel','versailles ble'], pourcent:20,
+      preferences:{'la chapelle':5,'la tour':9,'la galerie':16,'la salle d’armes':8,'le cabinet':53,'le salon':42}
     }
   ]
+
+  // Tirage local à partir du plan. La lettre, la légende et le rendu peuvent
+  // ainsi retrouver les mêmes sols dans n'importe quel ordre, même après reprise.
+  // Hauteurs de ton relatives. Un niveau d’écart suffit. La texture sert
+  // à départager les nuances, sans jamais ajouter une troisième matière.
+  const tons={
+    tabac:0,cognac:1,chene:1,miel:2,ble:3,ivoire:3,amande:2,sauge:0,tilleul:1,
+    griotte:0,prune:0,rubis:1,bruyere:2,rose:3,lilas:3,paon:1,velours:0,
+    plateau:2,coulisse:0,etain:0,brume:1,perle:1,sable:2,lin:3
+  }
+  function repartir(lieu,pieces,graine,noms,rooms,n){
+    const palette=lieux[lieu],resultat=[]
+    let etat=(graine ^ Math.imul(lieu+1,0x9e3779b1))>>>0
+    const hasard=()=>((etat=Math.imul(etat,1664525)+1013904223>>>0)/4294967296)
+    const serie=hasard()<.5?0:1
+    const sacs={principal:[],autre:[]}
+    const voisinsDe=new Map(pieces.map(m=>[m,new Set()]))
+    rooms.forEach((m,x)=>{
+      for(const y of [x%n?x-1:-1,x-n]){
+        const v=rooms[y]
+        if(v!==m && voisinsDe.has(m) && voisinsDe.has(v)){
+          voisinsDe.get(m).add(v)
+          voisinsDe.get(v).add(m)
+        }
+      }
+    })
+    for(const m of pieces){
+      const nom=(noms[m]||'').replaceAll("'", "’")
+      const fixe=palette.fixes?.[nom]
+      if(fixe){
+        const [sol,ton]=fixe.split(' ')
+        resultat[m]={sol,ton,serie:0}
+        continue
+      }
+      const chance=palette.preferences?.[nom]??palette.pourcent
+      const cle=hasard()*100<chance?'autre':'principal'
+      const sac=sacs[cle]
+      if(!sac.length)sac.push(...palette[cle])
+      const proches=[...voisinsDe.get(m)].map(v=>resultat[v]).filter(Boolean)
+      let meilleur=0,note=-Infinity
+      sac.forEach((option,i)=>{
+        const [sol,ton]=option.split(' ')
+        let score=hasard()
+        for(const v of proches){
+          if(sol===v.sol&&ton===v.ton)score-=10
+          else if(tons[ton]===tons[v.ton])score-=sol===v.sol?2:.55
+          else if(sol===v.sol&&Math.abs(tons[ton]-tons[v.ton])===1)score-=.23
+        }
+        if(score>note){note=score;meilleur=i}
+      })
+      const [sol,ton]=sac.splice(meilleur,1)[0].split(' ')
+      resultat[m]={sol,ton,serie}
+    }
+    return resultat
+  }
 
   // Repères mesurés sur une planche de 300 × 300, indépendants de la
   // résolution du WebP. Les deux listes délimitent les cases en x et en y.
@@ -131,12 +194,25 @@
       '<path d="'+d+'" stroke="#ffd9ae" stroke-width="1.1"/></g></svg>'
   }
   const cache = new WeakMap()
-  function matieres(g) {
-    if (!cache.has(g.map)) {
-      const noms = PleinAir.noms(g, Enquete.places).slice(1)
-      cache.set(g.map, noms.map(nom => lieux[g.place]?.[nom.replaceAll("'", "’")]))
+  function matieres(map,lieu){
+    if(cache.has(map))return cache.get(map)
+    if(lieu==null){
+      if(map.types)lieu=3
+      else if(map.noms)lieu=Enquete.places.findIndex(l=>l[1]===map.noms[0])
     }
-    return cache.get(g.map)
+    if(!lieux[lieu])return []
+    const pieces=[...new Set(map.rooms)].filter(m=>map.types
+      ? ['serre','orchidees','hiver','orangerie','pavillon','atelier'].includes(map.types[m])
+      : map.exterieur?.m!==m)
+    // Seule la géométrie intervient, jamais la position des personnages.
+    const graine=map.rooms.reduce((h,m)=>Math.imul(h^m,16777619),2166136261)
+    const noms=map.noms||(map.types?map.types.map(t=>({
+      serre:'la serre',orchidees:'la serre aux orchidées',hiver:'le jardin d’hiver',
+      orangerie:'l’orangerie',pavillon:'le pavillon',atelier:'l’atelier du jardinier'
+    })[t]):Enquete.places[lieu].slice(1))
+    const resultat=repartir(lieu,pieces,graine,noms,map.rooms,map.n)
+    cache.set(map,resultat)
+    return resultat
   }
 
   const dessiner = Plan.cell
@@ -150,11 +226,12 @@
     }
     if (!fond.test(rendu.art)) return rendu
     const {n, rooms} = g.map
-    const sol = matieres(g)[rooms[x]]
-    if (!sol) return rendu
+    const choix = matieres(g.map,g.place)[rooms[x]]
+    if (!choix) return rendu
+    const {sol,ton,serie}=choix
     const position = calage(sol, x%n, Math.floor(x/n), n, g.seed)
     const fil = (sol==='grenat'||sol==='paon') && !g.map.tiles[x] ? usure(g,x) : ''
-    const art = rendu.art.replace(fond, '$& data-sol="'+sol+'"'+position)
+    const art = rendu.art.replace(fond, '$& data-sol="'+sol+'" data-ton="'+ton+'" data-serie="'+serie+'"'+position)
       .replace(/^(<span class="planks [^>]+>)/, '$1'+fil)
     return {...rendu, art}
   }
@@ -163,12 +240,7 @@
   // Nommer la matière uniquement si la pièce est déjà donnée dans l'indice.
   function moquette(map, m) {
     if (m == null) return
-    let matiere = cache.get(map)?.[m]
-    if (!matiere && map.noms) {
-      // La lettre peut être écrite avant le premier affichage du plan.
-      const id = Enquete.places.findIndex(lieu => lieu[1] === map.noms[0])
-      matiere = lieux[id]?.[map.noms[m]]
-    }
+    const matiere = matieres(map)[m]?.sol
     if (matiere !== 'grenat' && matiere !== 'paon') return
     return map.tiles.some((t,x) => t === 'rug' && map.rooms[x] === m)
       ? 'la moquette, hors des tapis' : 'la moquette'

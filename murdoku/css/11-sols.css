@@ -65,3 +65,91 @@
   fill:none; stroke-linecap:round; stroke-linejoin:round;
   opacity:.26; pointer-events:none;
 }
+
+/* Finitions par pièce. On teint seulement la texture et ses joints.
+   La seconde série change la teinte de l'ensemble, sans toucher au mobilier. */
+#grid .planks:where([data-ton]) {
+  filter:var(--finition,none);
+  --finition: saturate(.83) contrast(.96);
+}
+#grid .planks[data-serie="1"] {
+  filter:var(--finition) sepia(.1) saturate(.94) brightness(1.035);
+}
+#grid [data-sol][data-ton="miel"]     {--patine:#f4c5785c}
+#grid [data-sol][data-ton="ble"]      {--patine:#ffe8b579}
+#grid [data-sol][data-ton="chene"]    {--patine:#c0997055}
+#grid [data-sol][data-ton="tabac"]    {--patine:#b3876154}
+#grid [data-sol][data-ton="cognac"]   {--patine:#e2af7582}
+#grid [data-sol][data-ton="ivoire"]   {--patine:#f4e3c67d}
+
+/* Grand hôtel. Liseré ivoire des tapis conservé sur les deux motifs. */
+#grid .planks[data-ton="griotte"]  {--patine:#a34b5859;--finition:hue-rotate(-8deg) saturate(.76) brightness(1.12)}
+#grid .planks[data-ton="rubis"]    {--patine:#e8a39a56;--finition:saturate(.8) brightness(1.08)}
+#grid .planks[data-ton="rose"]     {--patine:#efbabc73;--finition:hue-rotate(-9deg) saturate(.72)}
+#grid .planks[data-ton="bruyere"]  {--patine:#dba7bd65;--finition:hue-rotate(-12deg) saturate(.83)}
+#grid .planks[data-ton="prune"]    {--patine:#98668772;--finition:hue-rotate(-17deg) saturate(.72) brightness(1.06)}
+
+/* Théâtre */
+#grid .planks[data-ton="paon"]     {--patine:#da92a65e}
+#grid .planks[data-ton="lilas"]    {--patine:#d3b1c976}
+#grid .planks[data-ton="plateau"]  {--patine:#eec68526;--finition:none}
+#grid .planks[data-ton="velours"]  {--patine:#873d5252;--finition:hue-rotate(11deg) saturate(.88)}
+#grid .planks[data-ton="coulisse"] {--patine:#77543969}
+/* Serres */
+#grid .planks[data-ton="sauge"]    {--patine:#93aa8a72}
+#grid .planks[data-ton="amande"]   {--patine:#deedc074}
+#grid .planks[data-ton="tilleul"]  {--patine:#c1c58a63}
+/* Pierre */
+#grid .planks[data-ton="sable"]    {--patine:#c4a68469}
+#grid .planks[data-ton="lin"]      {--patine:#ede6d74a}
+#grid .planks[data-ton="perle"]    {--patine:#a8afaf74}
+#grid .planks[data-ton="brume"]    {--patine:#ddd6c968}
+#grid .planks[data-ton="etain"]    {--patine:#a2a19a58}
+
+#grid .plant .furn.trio {--size:93%}
+.key .pa-exemples .pots {display:contents}
+
+/* La fenêtre est sur l'axe du mur. Sa lumière reste dans la case.
+   La moulure extérieure mesure 5 px sur ordinateur et 3 px sur mobile. */
+#board {--epaisseur-cadre:5px}
+#game[data-gsm] #board {--epaisseur-cadre:3px}
+@media (orientation:landscape) and (min-width:520px) and (max-height:575px),
+       (orientation:landscape) and (min-width:520px) and (max-width:759px) {
+  #board {--epaisseur-cadre:3px}
+}
+#grid .edge.window {
+  background:none;
+  -webkit-mask:none;mask:none;
+  opacity:1;z-index:4;
+  --vitre:var(--epaisseur-cadre,5px);
+  --recul:calc(-1 * var(--vitre));
+}
+#grid .edge.window.pa-vitre {
+  --vitre:calc(2 * var(--wall));
+  --recul:calc(-1 * var(--wall));
+}
+#grid .window::before {
+  content:"";position:absolute;left:19%;width:62%;top:var(--recul);
+  height:var(--vitre);box-sizing:border-box;
+  background:
+    linear-gradient(var(--voile,transparent),var(--voile,transparent)),
+    linear-gradient(90deg,#39251b 0 3%,#b99966 3% 5%,transparent 5% 48%,
+      #483327 48% 52%,transparent 52% 95%,#b99966 95% 97%,#39251b 97%),
+    linear-gradient(165deg,#88a29e 4%,#e0e9d8 36%,#95b0ac 55%,#dce4cb 90%);
+  box-shadow:inset 0 .65px #342316,inset 0 -.65px #573829;
+}
+#grid .window.pa-vitre::before {
+  background-color:#dfb06c;
+  background-image:
+    linear-gradient(90deg,#332115 0 4%,transparent 4% 48%,#4c3522 48% 52%,transparent 52% 96%,#332115 96%),
+    linear-gradient(rgba(185,211,205,var(--pa-jour,1)),rgba(231,233,212,var(--pa-jour,1)));
+}
+/* Le seuil côté jardin ferait apparaître une deuxième fenêtre. 
+   Les halos du soir et de nuit sont déjà peints par le canevas extérieur. */
+#grid .pa-seuil {display:none}
+#grid .jour-vitre{
+  opacity:var(--soleil,1);
+  background:radial-gradient(ellipse 42% 68% at 50% 0%,#fff5c88c, #fff5cd42 43%,transparent 96%);
+  -webkit-mask-image:linear-gradient(90deg,#000 43%,#0007 50%,#000 57%);
+  mask-image:linear-gradient(90deg,#000 43%,#0007 50%,#000 57%);
+}
