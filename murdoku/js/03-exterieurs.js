@@ -217,7 +217,7 @@ const PleinAir=(()=>{
         .replace(/class="runner textile[01]"/,'class="runner pa-img-'+id+'"')
     }else if(id){
       const direction=(murs[0]?.d??bords[0]??0)
-      const angle=t==='plant'?k%360:direction*90+(t==='chair'?k%9-4:0)
+      const angle=t==='plant'?0:direction*90+(t==='chair'?k%9-4:0)
       art+='<span class="object pa-mobilier" style="--turn:'+angle+'deg">'+icone(id)+'</span>'
     }else art+=detail(type,k)
     for(const d of bords){

@@ -406,7 +406,7 @@
       contenu=contenu.replace('class="banquet"','class="banquet pa-table"')
         .replace(/class="runner textile[01]"/,'class="runner pa-img-'+id+'"')
     }else if(id){
-      const tour=objet==='plant'?(x*137+g.seed)%360:angle
+      const tour=objet==='plant'?0:angle
       contenu='<span class="object pa-mobilier" style="--turn:'+tour+'deg">'+image(id)+'</span>'
     }
     for(const a of p.vitrages)if(a.x===x)ajouts+=axe(a,'<span class="pa-seuil"></span>')

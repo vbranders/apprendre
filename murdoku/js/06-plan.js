@@ -380,7 +380,7 @@ const Plan=(()=>{
     return rooms[y]===m&&Enquete.free(tiles[y])
    })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
    const assise=(t==='chair'||t==='piano')?dosAssise(g.map,x)*90:0
-   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'||asset.startsWith('jardins/')?90*(seed%4):seed%360,chair:assise+((seed%11)-5),piano:assise,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:0,chair:assise+((seed%11)-5),piano:assise,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
     pic(asset,asset==='trio'||asset.endsWith('-trio')?'furn trio':'furn')+
     (t==='disc'
