@@ -17,40 +17,8 @@ document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMCon
   commandes.setAttribute('aria-label','Carnet et outils de résolution')
   jeu.after(commandes)
 
-  // Sur iPhone, la barre d'état peut n'accepter qu'une couleur.
-  // Utiliser le bas de l'illustration déjà chargée, sans toucher au plan.
-  if(navigator.standalone===true && CSS.supports('-webkit-background-clip','text')){
-    const bord=document.createElement('div')
-    bord.id='teinteIOS'
-    bord.setAttribute('aria-hidden','true')
-    document.body.append(bord)
-
-    const photo=document.getElementById('front')
-    function teinteDuLieu(){
-      page.style.removeProperty('--bas-du-lieu')
-      if(!photo.naturalWidth||!photo.naturalHeight)return
-      try{
-        // Échantillon du cadrage portrait centré, même au départ en paysage.
-        const w=photo.naturalWidth,h=photo.naturalHeight
-        const largeur=Math.min(w,h*Math.min(innerWidth,innerHeight)/Math.max(innerWidth,innerHeight))
-        const toile=document.createElement('canvas')
-        toile.width=16
-        toile.height=2
-        const c=toile.getContext('2d')
-        c.drawImage(photo,(w-largeur)/2,h*.925,largeur,h*.05,0,0,16,2)
-        const pixels=c.getImageData(0,0,16,2).data
-        const somme=[0,0,0]
-        for(let i=0;i<pixels.length;i+=4){
-          for(let j=0;j<3;j++)somme[j]+=pixels[i+j]
-        }
-        const rgb=somme.map(v=>Math.round(v/32)).join(',')
-        page.style.setProperty('--bas-du-lieu','rgb('+rgb+')')
-      }catch{ /* Une image illisible laisse la teinte de secours du CSS. */ }
-    }
-    photo?.addEventListener('load',teinteDuLieu)
-    photo?.addEventListener('error',()=>page.style.removeProperty('--bas-du-lieu'))
-    if(photo?.complete)teinteDuLieu()
-  }
+  // L’application iOS installée peut dessiner le décor sous la barre d’état.
+  page.toggleAttribute('data-app-ios',navigator.standalone===true)
 
   // Le choix de lecture appartient au joueur. Les notes ne le remplacent pas.
   data.lecture??=data.view==='clue'?'clue':'letter'
