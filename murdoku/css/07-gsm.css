@@ -446,3 +446,30 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
   #commandesJeu button {font-size:.91rem;gap:0}
   #commandesJeu i {display:none}
 }
+
+/* Encadrement de l'application installée */
+@media (display-mode: standalone) {
+
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])) {
+    --fond-systeme: #182F2C;
+    background-color: var(--fond-systeme);
+  }
+
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+    background-color: var(--fond-systeme);
+  }
+
+  html.vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+
+    border-top: env(safe-area-inset-top, 0px)
+                solid var(--fond-systeme);
+
+    border-bottom: env(safe-area-inset-bottom, 0px)
+                   solid var(--fond-systeme);
+  }
+}
