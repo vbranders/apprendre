@@ -6,7 +6,10 @@
 #grid{--wall:clamp(2px,.21vw,3px);isolation:isolate;background:#efd6ad}
 .cell,.cell:hover:not(:disabled){overflow:visible;background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .cell:hover:not(:disabled),.cell.aim{outline:none}
-.cell:before{content:'';position:absolute;inset:0;border:solid #372219;border-width:var(--walls);z-index:3;pointer-events:none;box-shadow:inset 0 0 0 .7px #36201499}
+.cell:before{content:'';position:absolute;inset:0;border:solid #372219;border-width:var(--walls);z-index:3;pointer-events:none}
+/* Au-dessus du mobilier, sous les murs, la lumière et les portraits. */
+#grid>.filets-interieurs{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#grid>.filets-interieurs path{fill:none;stroke:#362014;stroke-opacity:.6;stroke-width:1.25px;vector-effect:non-scaling-stroke}
 .cell:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2}
 .cell.aim:after{box-shadow:inset 0 0 0 3px #fdf2c6,inset 0 0 0 5px #184932;background:#fff2b433}
 .planks,.planks:after,.patina,.edge,.object,.marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

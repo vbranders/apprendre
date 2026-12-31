@@ -772,7 +772,9 @@ body:has(#game[hidden],#modal[open]) #faisceauJeu { display:none }
       rgba(115,120,187,.14)
     );
 
-  opacity:min(1, var(--brume));
+  /* Intensité de la brume sur le plan seul. 1 rétablit le voile initial. */
+  --brume-plan:.75;
+  opacity:calc(var(--brume-plan) * min(1, var(--brume)));
 }
 :root.reset-light{
   transition:none !important;

@@ -399,15 +399,38 @@ function cellLabels(x,bars){
  const title=roomLabel(x)+' · '+(t==='disc'?'Tourne-disque, musique et volume':t?label(PleinAir.texte(g,E.thing[t])):label(E.sol(g.map,g.map.rooms[x])))+(i!=null?' · '+nameOf(i):bad?' · Case écartée':draft.length?' · Brouillon '+draft.map(nameOf).join(', '):'')
  return {title,aria:title+', rangée '+(Math.floor(x/N)+1)+', colonne '+(x%N+1)}
 }
+// Un seul tracé pour tous les filets, sans superposition aux croisements.
+// Les murs et les sols extérieurs gardent leur propre dessin.
+function filetsInterieurs(N,rooms,interieur){
+ let d=''
+ for(let k=1;k<N;k++){
+  for(const vertical of [false,true]){
+   let debut=-1
+   for(let i=0;i<=N;i++){
+    const x=vertical?i*N+k:k*N+i
+    const voisin=x-(vertical?1:N)
+    const trait=i<N&&interieur[x]&&interieur[voisin]&&rooms[x]===rooms[voisin]
+    if(trait&&debut<0)debut=i
+    if(!trait&&debut>=0){
+     d+=vertical?'M'+k+' '+debut+'V'+i:'M'+debut+' '+k+'H'+i
+     debut=-1
+    }
+   }
+  }
+ }
+ return d?'<svg class="filets-interieurs" aria-hidden="true" focusable="false" viewBox="0 0 '+N+' '+N+'" preserveAspectRatio="none"><path d="'+d+'"/></svg>':''
+}
 function boardMarkup(){
  const {rooms,tiles}=g.map,N=n(),grid=$('grid'),keys=Plan.references(g)
  grid.style.setProperty('--n',N)
  grid.style.setProperty('--piece',Gestures.tokenSize*100+'%')
  const bars=Gestures.bars(g.map,p,data.autoCross)
+ const interieur=[]
  let html=''
  for(let x=0;x<N*N;x++){
   const m=rooms[x],t=tiles[x]
   const {style,art}=Plan.cell(g,x,keys)
+  interieur[x]=!art.includes('pa-sol')&&!art.includes('bv-sol')
   const {title,aria}=cellLabels(x,bars)
   html+='<button id="c'+x+'" class="cell room'+m+' '+t+(t==='disc'&&!sound.paused?' playing':'')+'" style="'+style+'" title="'+title+'" aria-label="'+aria+'" data-x="'+x+'">'+art+'<span class="marks" id="mark'+x+'">'+marker(x,bars)+'</span></button>'
  }
@@ -422,7 +445,7 @@ function boardMarkup(){
   const span=Math.max(width,2),centre=Math.max(span/2,Math.min(N-span/2,start%N+width/2))
   html+='<span class="label" aria-hidden="true" style="top:'+100*Math.floor(start/N)/N+'%;left:'+100*centre/N+'%">'+roomLabel(start)+'</span>'
  }
- grid.innerHTML=html
+ grid.innerHTML=html+filetsInterieurs(N,rooms,interieur)
  PleinAir.ciel(g,grid)
 // Éclairage adapté à l'architecture et au mobilier
 
