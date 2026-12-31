@@ -149,6 +149,37 @@ const Plan=(()=>{
   return [x-n,x%n===n-1?-1:x+1,x+n,x%n===0?-1:x-1]
     .map(y=>y>=0&&rooms[y]===rooms[x]?y:-1)
  }
+ // 0 nord, 1 est, 2 sud, 3 ouest. On choisit le devant, puis on
+ // retourne l'orientation du dossier utilisée par les illustrations.
+ function dosAssise(map,x){
+  const v=voisinsPiece(map,x),t=map.tiles[x]
+  const oppose=d=>(d+2)%4
+  const cible=v.findIndex(y=>y!==-1&&map.tiles[y]===(t==='chair'?'table':'chair'))
+  if(cible>=0){
+   // La table est prioritaire. Un piano ne pivote pas vers le dos
+   // d'un fauteuil qui sert déjà à table.
+   if(t==='chair'||!voisinsPiece(map,v[cible]).some(y=>y!==-1&&map.tiles[y]==='table'))
+    return oppose(cible)
+  }
+  if(t==='chair'){
+   const piano=v.findIndex(y=>y!==-1&&map.tiles[y]==='piano')
+   if(piano>=0)return oppose(piano)
+  }
+  // Sinon, regarder de préférence vers une case libre, avec le dos
+  // au mur. À égalité, préférer le côté qui ouvre le plus la vue.
+  let meilleur=0,note=-Infinity
+  for(let d=0;d<4;d++){
+   const y=v[d]
+   if(y===-1)continue
+   const libre=Enquete.free(map.tiles[y])
+   const mur=v[oppose(d)]===-1
+   let vue=0
+   for(let z=y;z!==-1&&Enquete.free(map.tiles[z]);z=voisinsPiece(map,z)[d])vue++
+   const score=(libre?30:0)+(mur?12:0)+vue
+   if(score>note){note=score;meilleur=oppose(d)}
+  }
+  return meilleur
+ }
  function dresser(map){
   if(map.styleTable==='chess')return {id:'chess',angle:0}
   const x=map.table[0],voisins=voisinsPiece(map,x)
@@ -158,24 +189,23 @@ const Plan=(()=>{
   const places=voisins.map((y,i)=>{
    if(!accessibles[i]||map.tiles[y]==='divan')return false
    if(map.tiles[y]!=='chair')return true
-   let dos=voisinsPiece(map,y).indexOf(-1)
-   // Sur un balcon ou dans la cour, le siège est adossé en priorité à la façade.
-   if(map.exterieur?.m===map.rooms[y]){
-    const n=map.n
-    const facade=[y-n,y%n===n-1?-1:y+1,y+n,y%n?y-1:-1]
-     .findIndex(z=>map.rooms[z]!=null&&map.rooms[z]!==map.rooms[y])
-    if(facade>=0)dos=facade
-   }
-   return (dos<0?0:dos)===i
+   return dosAssise(map,y)===i
   })
+  // Si deux services sont possibles, choisir celui qui inclut
+  // le fauteuil. Conserver la préférence pour le face-à-face à égalité.
+  const siege=voisins.findIndex(y=>y!==-1&&map.tiles[y]==='chair')
   const axes=map.angleTable===90?[1,0]:[0,1]
-  for(const d of axes)if(places[d]&&places[d+2])return {id:'dinner',angle:d*90}
-  // L'original en angle est dressé à l'est et au sud. Le couvert seul est au sud.
-  for(let d=0;d<4;d++)if(places[(d+1)%4]&&places[(d+2)%4])
-   return {id:'dinnerCorner',angle:d*90}
-  const seul=places.includes(true)?places.indexOf(true):accessibles.indexOf(true)
+  const choix=[]
+  function proposer(id,d,a,b){
+   if(places[a]&&places[b])choix.push({id,angle:d*90,avecSiege:a===siege||b===siege})
+  }
+  for(const d of axes)proposer('dinner',d,d,d+2)
+  for(let d=0;d<4;d++)proposer('dinnerCorner',d,(d+1)%4,(d+2)%4)
+  if(choix.length)return choix.find(c=>c.avecSiege)||choix[0]
+  const seul=places[siege]?siege:places.includes(true)?places.indexOf(true):accessibles.indexOf(true)
   return {id:'dinnerSingle',angle:seul<0?0:((seul+2)%4)*90}
  }
+
  function rayonnage({map,seed},o){
   const n=map.n,arriere=[-n,1,n,-1].indexOf(o.dos)
   const bord=d=>o.cases.some(x=>voisinsPiece(map,x)[d]===-1)
@@ -304,7 +334,8 @@ const Plan=(()=>{
     const y=adj[(d+2)%4]
     return rooms[y]===m&&Enquete.free(tiles[y])
    })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
-   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'?90*(seed%4):seed%360,chair:dos*90+((seed%11)-5),piano:dos*90,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   const assise=(t==='chair'||t==='piano')?dosAssise(g.map,x)*90:0
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'?90*(seed%4):seed%360,chair:assise+((seed%11)-5),piano:assise,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
     pic(asset,asset==='trio'?'furn trio':'furn')+
     (t==='disc'
@@ -355,6 +386,14 @@ const Plan=(()=>{
  const plan=PleinAir.plan({cell,references,sample})
  function avecRaccord(g,x,keys){
   let rendu=plan.cell(g,x,keys)
+  // Les sièges de jardin, de cour et de balcon reçoivent une autre
+  // illustration après le premier dessin. Aligner cette version aussi.
+  if(g.map.tiles[x]==='chair'&&rendu.art.includes('object pa-mobilier')){
+   const angle=90*dosAssise(g.map,x)
+   const art=rendu.art.replace(/class="object pa-mobilier" style="--turn:-?[0-9.]+deg"/,
+    'class="object pa-mobilier" style="--turn:'+angle+'deg"')
+   rendu={...rendu,art}
+  }
   // Les façades remplacent parfois une fenêtre du pourtour. Ajouter le
   // reflet seulement après cette sélection, sous les meubles et les marques.
   if(rendu.art.includes('class="edge window')){

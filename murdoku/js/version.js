@@ -1,6 +1,6 @@
 // À chaque publication, changer uniquement le numéro ci-dessous.
 // Utiliser un numéro inédit, puis publier ce fichier en dernier.
-globalThis.CARNET_BUILD = '1.4.4.1'
+globalThis.CARNET_BUILD = '1.4.4.2'
 
 // Ordre de chargement commun au site et à l’application hors connexion.
 // Le second élément éventuel est l’identifiant HTML de la ressource.
