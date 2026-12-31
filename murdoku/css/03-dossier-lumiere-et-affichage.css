@@ -531,6 +531,21 @@ body::before{
 }
 /* ─── Dénouement de l'enquête ─── */
 
+/* Reconstitution. Le voile recouvre aussi le carnet et les outils. */
+#reconstitution{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  z-index:200;
+  touch-action:none;
+  cursor:default;
+}
+body:has(> #reconstitution) :is(#faisceauJeu,#rubber){
+  display:none;
+}
+
 .revelation{
   margin:22px 0;
   text-align:center;

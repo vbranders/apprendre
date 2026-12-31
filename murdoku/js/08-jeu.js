@@ -1098,7 +1098,7 @@ $('game').addEventListener('click',e=>{
  use(hit||{x,u:.5,v:.5})
 },true)
 window.addEventListener('keydown',e=>{
- if(pending||$('modal').open||data.intro||e.target.tagName==='TEXTAREA'||writing)return
+ if(suspenseEnCours||pending||$('modal').open||data.intro||e.target.tagName==='TEXTAREA'||writing)return
  if(drag){if(e.key==='Escape')finishDrag({type:'cancel',pointerId:drag.pointer});return}
  if(e.key==='Escape'){selected=null;usePlacement();draw()}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){
@@ -1332,14 +1332,167 @@ $('modal').addEventListener('cancel',e=>{
 const wrong=()=>Object.keys(p.board).filter(x=>g.solution[at(x)]!==+x)
 let suspenseEnCours=false
 
-async function playSuspense(){
-  if(!data.volume || suspenseEnCours) return
+// Les trois coups et le verdict partagent la même horloge (millisecondes).
+const tempsDenouement={victime:480,piece:1120,verdict:1800}
 
+// Le dessin ne lit que les portraits posés et le découpage du plan.
+// Les coordonnées sont exprimées en cases. Le faisceau suit le portrait,
+// même si son centre a été déposé près d'un bord.
+function eclairageFinal(toile,reussite){
+ const c=toile.getContext('2d')
+ const grille=$('grid'),{n:taille,rooms}=g.map
+ const victime=Number(locate(taille-1)),piece=rooms[victime]
+ if(!c||piece==null)return null
+ const calme=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const contour=new Path2D()
+ const point=x=>({
+  x:x%taille+(p.board[x].u??.5),
+  y:Math.floor(x/taille)+(p.board[x].v??.5)
+ })
+ const v=point(victime)
+ let autre=null,portee=0
+ rooms.forEach((m,x)=>{
+  if(m!==piece)return
+  const u=x%taille,w=Math.floor(x/taille)
+  contour.rect(u,w,1,1)
+  portee=Math.max(portee,Math.hypot(Math.abs(u+.5-v.x)+.5,Math.abs(w+.5-v.y)+.5))
+  if(reussite&&x!==victime&&p.board[x])autre=point(x)
+ })
+
+ // On retire l'ombre au centre, puis on colore seulement le bord du halo.
+ function faisceau(p,force,rayon){
+  if(force<=0)return
+  const r=rayon*(calme?1:.72+.28*force)
+  const halo=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r)
+  halo.addColorStop(0,'#000')
+  halo.addColorStop(.38,'#000')
+  halo.addColorStop(.64,'#0009')
+  halo.addColorStop(1,'#0000')
+  c.globalAlpha=force
+  c.globalCompositeOperation='destination-out'
+  c.fillStyle=halo
+  c.fillRect(p.x-r,p.y-r,2*r,2*r)
+  const or=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r)
+  or.addColorStop(0,'#ffe6b300')
+  or.addColorStop(.29,'#ffe6b30a')
+  or.addColorStop(.44,'#ffd38250')
+  or.addColorStop(.66,'#ffb44c1f')
+  or.addColorStop(1,'#ffb44c00')
+  c.globalCompositeOperation='source-over'
+  c.fillStyle=or
+  c.fillRect(p.x-r,p.y-r,2*r,2*r)
+ }
+
+ let cadre=false
+ return function peindre(t){
+  const progression=(debut,duree)=>Math.min(1,Math.max(0,(t-debut)/duree))
+  const fondu=(debut,duree)=>{
+   const a=progression(debut,duree)
+   return a*a*(3-2*a)
+  }
+  const {victime:deux,piece:trois}=tempsDenouement
+  const vue=toile.getBoundingClientRect()
+  let plan=grille.getBoundingClientRect()
+  // En position basse sur téléphone, un bord du plan peut être hors écran.
+  // Le remettre dans le cadre sous le voile, avant le deuxième accord.
+  if(!cadre&&t>=270){
+   cadre=true
+   if(plan.top<vue.top-1||plan.bottom>vue.bottom+1){
+    const focus=document.documentElement.classList.contains('vue-jeu')
+    const cible=focus?$('game'):plan.height>vue.height?$('c'+victime):grille
+    cible.scrollIntoView({block:focus?'start':'center',behavior:'instant'})
+    plan=grille.getBoundingClientRect()
+   }
+  }
+  if(!plan.width||!vue.width||!vue.height)return
+  // Seul le voile est dessiné à faible résolution. Le plan, le texte et les
+  // portraits conservent leur netteté et restent à leur taille d'origine.
+  const echelle=Math.min(1,24*taille/plan.width,960/Math.max(vue.width,vue.height))
+  const w=Math.ceil(vue.width*echelle),h=Math.ceil(vue.height*echelle)
+  if(toile.width!==w||toile.height!==h){toile.width=w;toile.height=h}
+  c.setTransform(1,0,0,1,0,0)
+  c.clearRect(0,0,w,h)
+  c.globalCompositeOperation='source-over'
+  c.globalAlpha=.12+.72*fondu(0,290)
+  c.fillStyle='#080f14'
+  c.fillRect(0,0,w,h)
+  if(t<deux)return
+  const sx=w/vue.width,sy=h/vue.height
+  c.setTransform(plan.width*sx/taille,0,0,plan.height*sy/taille,
+                 (plan.left-vue.left)*sx,(plan.top-vue.top)*sy)
+  const ouverture=fondu(trois,490)
+  if(ouverture>0){
+   // La lumière traverse la pièce en suivant le dessin des murs, y compris
+   // dans les plans en L, les jardins ou les pièces à plusieurs retours.
+   const rayon=calme?portee+1:.32+(portee+.68)*ouverture
+   const lumiere=c.createRadialGradient(v.x,v.y,Math.max(0,rayon-1),v.x,v.y,rayon)
+   lumiere.addColorStop(0,'#000')
+   lumiere.addColorStop(1,'#0000')
+   c.save()
+   c.globalAlpha=.87*fondu(trois,calme?320:130)
+   c.globalCompositeOperation='destination-out'
+   c.shadowBlur=2.4
+   c.shadowColor='#0007'
+   c.fillStyle=lumiere
+   c.fill(contour)
+   c.restore()
+   c.globalAlpha=ouverture*.095
+   c.fillStyle='#ffbf68'
+   c.fill(contour)
+  }
+  faisceau(v,fondu(deux,220)*(1-.45*ouverture),.91)
+  if(autre)faisceau(autre,fondu(trois+280,225),.82)
+ }
+}
+
+async function playSuspense(reussite){
+ if(suspenseEnCours)return
  suspenseEnCours=true
- arreterBruit()
+ const debut=performance.now(),controle=new AbortController()
+ const toile=document.createElement('canvas')
+ const suspendus=document.querySelectorAll('body > :is(header,main):not([inert])')
+ let image,minuteur
+ try{
+  // Un contexte audio bloqué ne doit jamais retarder le résultat.
+  void accordsDenouement(debut,controle.signal)
+  toile.id='reconstitution'
+  toile.setAttribute('aria-hidden','true')
+  const peindre=eclairageFinal(toile,reussite)
+  if(!peindre)return
+  document.body.append(toile)
+  suspendus.forEach(el=>{el.inert=true})
+  toile.addEventListener('wheel',e=>e.preventDefault(),{passive:false})
+  await new Promise((resolve,reject)=>{
+   const ecoule=()=>performance.now()-debut
+   function trame(){
+    if(document.hidden||ecoule()>=tempsDenouement.verdict)return resolve()
+    try{peindre(ecoule())}catch(err){return reject(err)}
+    image=requestAnimationFrame(trame)
+   }
+   document.addEventListener('visibilitychange',resolve,{once:true,signal:controle.signal})
+   minuteur=setTimeout(resolve,Math.max(0,tempsDenouement.verdict-ecoule()))
+   trame()
+  })
+ }catch(err){
+  console.warn('Éclairage de la reconstitution indisponible',err)
+ }finally{
+  controle.abort()
+  clearTimeout(minuteur)
+  cancelAnimationFrame(image)
+  toile.remove()
+  suspendus.forEach(el=>{el.inert=false})
+  suspenseEnCours=false
+  if(data.music)playMusic(true)
+ }
+}
+
+async function accordsDenouement(debut,signal){
  let master
 
   try {
+    arreterBruit()
+    sound.pause()
+    if(!data.volume)return
     const ctx=ouvrirAudio()
 
     if(!ctx)return
@@ -1348,10 +1501,13 @@ async function playSuspense(){
       await ctx.resume()
     }
 
-    const now = ctx.currentTime
+    // Si le navigateur a retenu le son, ne pas lancer les trois coups
+    // en retard. Une reprise normale se cale sur le temps déjà écoulé.
+    const retard=(performance.now()-debut)/1000
+    if(signal.aborted||ctx.state!=='running'||retard>.15)return
+    const now=Math.max(0,ctx.currentTime-retard)
+    const deux=tempsDenouement.victime/1000,trois=tempsDenouement.piece/1000
     master = ctx.createGain()
-	sound.pause()
-
     master.gain.value=1.55
     master.connect(gainGeneral)
 
@@ -1444,43 +1600,33 @@ async function playSuspense(){
 	timbale(0,.75)
 
 	// TAN !
-	orchestre([155.56,185,233.08],.48,.36,.95)
-	timbale(.48,.85)
+	orchestre([155.56,185,233.08],deux,.36,.95)
+	timbale(deux,.85)
 
 	// TAAAAAAAAAN !
 	orchestre(
 	  [73.42,146.83,174.61,220,277.18],
-	  1.12,2.85,1
+	  trois,2.85,1
 	)
 
-	timbale(1.12,1)
+	timbale(trois,1)
 
 	// Note aiguë inquiétante
-	note(554.37,1.15,2.55,.18,'triangle')
+	note(554.37,trois+.03,2.55,.18,'triangle')
 
 	// Résonance grave finale
-	const fin = note(73.42,1.12,3.15,.55,'sine')
+	const fin = note(73.42,trois,3.15,.55,'sine')
 
     // Laisser la dernière note résonner naturellement
-    fin.onended = () => master.disconnect()
-    
-    // Instant de la révélation
-    const revealDelay = 1800
-    
-    await new Promise(resolve => {
-      setTimeout(resolve, revealDelay)
-    })
-
+    const couper=()=>{
+      master.disconnect()
+      document.removeEventListener('visibilitychange',couper)
+    }
+    fin.onended=couper
+    document.addEventListener('visibilitychange',couper,{once:true})
   } catch (err) {
     master?.disconnect()
     console.warn('Erreur audio suspense', err)
-  } finally {
-  
-    requestAnimationFrame(()=>{
-      suspenseEnCours=false
-  
-      if(data.music) playMusic(true)
-    })
   }
 }
 function revelationAlibi(coupable){
@@ -1582,13 +1728,14 @@ $('check').onclick=async ()=>{
  const errors=wrong()
 
  if(left===0){
+   if(drag||writing)return
    const partie=g
    const positions=JSON.stringify(p.board)
 
    $('check').disabled=true
 
    try{
-     await playSuspense()
+     await playSuspense(errors.length===0)
    }finally{
      $('check').disabled=false
    }
