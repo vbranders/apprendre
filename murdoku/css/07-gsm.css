@@ -324,21 +324,69 @@ html.vue-jeu #game[data-gsm] {
   background:transparent;
 }
 
-/* En portrait, le haut de #game est le point d’arrêt central.
-   La zone de sécurité fait partie de ses 100dvh, comme celle du bas. */
-@media (orientation:portrait) {
-  /* La barre translucide concerne aussi le menu du récit et la vue classique. */
+/* Conserver la protection du menu sur les tablettes installées. */
+@media (orientation:portrait) and (min-width:700px) {
   html[data-app-ios] header {
     padding-top:env(safe-area-inset-top,0px);
     background-clip:content-box;
   }
-  html[data-app-ios].vue-jeu #game[data-gsm] {
-    --marge-outils-ios:4px;
-    --haut:calc(env(safe-area-inset-top,0px) + var(--marge-outils-ios));
+}
+
+/* iPhone installé. Le verre système dépasse la zone de sécurité.
+   Une seule réserve au-dessus du défilement, commune aux trois positions. */
+@media (orientation:portrait) and (max-width:699px) {
+  html[data-app-ios] {
+    --encoche-ios:env(safe-area-inset-top,0px);
+    --debord-ios:min(32px,var(--encoche-ios));
+    --bandeau-ios:calc(var(--encoche-ios) + var(--debord-ios));
+    --accueil-ios:env(safe-area-inset-bottom,0px);
+    --ivoire-menu:#fffcf2;
   }
-  /* Laisser visibles le paysage de body::after et la lumière de body::before. */
+  html[data-app-ios] header {
+    background:var(--ivoire-menu);
+    padding-top:var(--bandeau-ios);
+  }
+  /* Si la fenêtre s’arrête déjà avant la barre d’accueil, ne pas
+     déduire une deuxième fois sa hauteur du carnet et des commandes. */
+  html[data-app-ios][data-bas-hors-vue] {
+    --accueil-ios:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--encoche-ios)));
+  }
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+    top:var(--bandeau-ios);
+    bottom:0;
+    height:auto;
+  }
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) header {
+    padding-top:0;
+  }
+  /* Le menu, le jeu et les commandes partagent la même fenêtre visible.
+     Les commandes débordent de main dans le défilement de body. */
+  html[data-app-ios].vue-jeu main:has(> #game[data-gsm]:not([hidden])) {
+    height:100%;
+  }
+  html[data-app-ios].vue-jeu #game[data-gsm] {
+    --haut:var(--bord);
+    --bas:calc(var(--bord) + var(--accueil-ios));
+    height:100%;
+    min-height:0;
+    /* Ici 100% représente la hauteur intérieure, marges déjà déduites. */
+    --plan-gsm:min(calc(100vw - 2 * var(--cote)),max(196px,calc(100% - 294px)));
+  }
+  html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu {
+    padding-bottom:calc(6px + var(--accueil-ios));
+  }
+  /* Hors du menu, le décor fixe et sa lumière restent derrière l’heure. */
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
     content:none;
+  }
+  html[data-app-ios][data-menu-visible].vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
+    content:"";
+    position:fixed;
+    inset:0 0 auto;
+    height:var(--bandeau-ios);
+    background:var(--ivoire-menu);
+    border:0;
+    pointer-events:none;
   }
 }
 

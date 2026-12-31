@@ -19,6 +19,29 @@ document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMCon
 
   // L’application iOS installée peut dessiner le décor sous la barre d’état.
   page.toggleAttribute('data-app-ios',navigator.standalone===true)
+  if(navigator.standalone===true){
+    const menu=document.querySelector('body > header')
+    // Changer seulement le fond derrière l’heure. Aucune modification
+    // de hauteur pendant le défilement ni dans le carnet.
+    new IntersectionObserver(entrees=>{
+      const entree=entrees[entrees.length-1]
+      page.toggleAttribute('data-menu-visible',entree.intersectionRatio>=.5)
+    },{root:document.body,threshold:.5}).observe(menu)
+
+    function mesurerBasIOS(){
+      // Sur certains iPhone, WebKit retranche la barre d’état au bas
+      // de la fenêtre. La hauteur du clavier ne doit pas servir de repère.
+      const haut=parseFloat(getComputedStyle(page).getPropertyValue('--encoche-ios'))||0
+      const manque=screen.height-page.clientHeight
+      const horsVue=haut>0 && Math.abs(screen.width-page.clientWidth)<=2 &&
+        Math.abs(manque-haut)<=2
+      page.toggleAttribute('data-bas-hors-vue',horsVue)
+    }
+    new ResizeObserver(mesurerBasIOS).observe(document.body)
+    window.addEventListener('pageshow',mesurerBasIOS)
+    window.addEventListener('resize',mesurerBasIOS)
+    mesurerBasIOS()
+  }
 
   // Le choix de lecture appartient au joueur. Les notes ne le remplacent pas.
   data.lecture??=data.view==='clue'?'clue':'letter'
