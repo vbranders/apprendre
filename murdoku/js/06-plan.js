@@ -3,21 +3,21 @@
 const embeddedArt={
 
   ...Personnages.portraits,
-  "dinnerCorner.webp":"images/mobilier/table-angle.webp",
-  "dinnerSingle.webp":"images/mobilier/table-solo.webp",
-  "phoneRose.webp":"images/mobilier/telephone-rose.webp",
-  "booksShortL.webp":"images/mobilier/bibliotheque-courte-angle.webp",
-  "booksShortU.webp":"images/mobilier/bibliotheque-courte-alcove.webp",
-  "booksLongL.webp":"images/mobilier/bibliotheque-longue-angle.webp",
-  "booksLongU.webp":"images/mobilier/bibliotheque-longue-alcove.webp",
-  "booksStepsL.webp":"images/mobilier/bibliotheque-escabeau-angle.webp",
-  "booksStepsU.webp":"images/mobilier/bibliotheque-escabeau-alcove.webp",
-  "phone.webp":"images/mobilier/telephone-noir.webp",
-  "dinner.webp":"images/mobilier/table-dressee.webp",
+  "dinnerCorner.webp":"images/mobilier/tables/table-angle.webp",
+  "dinnerSingle.webp":"images/mobilier/tables/table-solo.webp",
+  "phoneRose.webp":"images/mobilier/telephones/telephone-rose.webp",
+  "booksShortL.webp":"images/mobilier/bibliotheques/bibliotheque-courte-angle.webp",
+  "booksShortU.webp":"images/mobilier/bibliotheques/bibliotheque-courte-alcove.webp",
+  "booksLongL.webp":"images/mobilier/bibliotheques/bibliotheque-longue-angle.webp",
+  "booksLongU.webp":"images/mobilier/bibliotheques/bibliotheque-longue-alcove.webp",
+  "booksStepsL.webp":"images/mobilier/bibliotheques/bibliotheque-escabeau-angle.webp",
+  "booksStepsU.webp":"images/mobilier/bibliotheques/bibliotheque-escabeau-alcove.webp",
+  "phone.webp":"images/mobilier/telephones/telephone-noir.webp",
+  "dinner.webp":"images/mobilier/tables/table-dressee.webp",
   "chess.webp":"images/mobilier/table-echecs.webp",
-  "booksShort.webp":"images/mobilier/bibliotheque-courte.webp",
-  "booksLong.webp":"images/mobilier/bibliotheque-longue.webp",
-  "booksSteps.webp":"images/mobilier/bibliotheque-escabeau.webp",
+  "booksShort.webp":"images/mobilier/bibliotheques/bibliotheque-courte.webp",
+  "booksLong.webp":"images/mobilier/bibliotheques/bibliotheque-longue.webp",
+  "booksSteps.webp":"images/mobilier/bibliotheques/bibliotheque-escabeau.webp",
   "malle.webp": "images/mobilier/malle.webp",
   "coiffeuse.webp": "images/mobilier/coiffeuse.webp",
   "brouette.webp": "images/mobilier/brouette.webp",
@@ -38,40 +38,44 @@ const embeddedArt={
   "pommier.webp": "images/jardins/pommier.webp",
   "roses.webp": "images/jardins/roses.webp",
   
-  "rug0.webp": "images/mobilier/tapis-0.webp",
+  "rug0.webp": "images/mobilier/tapis/tapis-0.webp",
   "arrivee2.webp": "images/lieux/arrivee-theatre.webp",
-  "chair.webp": "images/mobilier/fauteuil.webp",
-  "books.webp": "images/mobilier/bibliotheque.webp",
-  "roast.webp": "images/table/roti.webp",
+  "chair.webp": "images/mobilier/fauteuils/fauteuil.webp",
+  "books.webp": "images/mobilier/bibliotheques/bibliotheque.webp",
+  "roast.webp": "images/mobilier/tables/roti.webp",
   "lieu1.webp": "images/lieux/vignette-hotel.webp",
-  "fruit.webp": "images/table/fruits.webp",
+  "fruit.webp": "images/mobilier/tables/fruits.webp",
   "piano.webp": "images/mobilier/piano.webp",
   "manoir.webp": "images/lieux/vignette-manoir.webp",
   "teaChest.webp": "images/mobilier/commode-the.webp",
-  "setting1.webp": "images/table/couvert-vert.webp",
-  "letters.webp": "images/table/courrier.webp",
+  "setting1.webp": "images/mobilier/tables/couvert-vert.webp",
+  "letters.webp": "images/mobilier/tables/courrier.webp",
   "arrivee4.webp": "images/lieux/arrivee-chateau.webp",
   "arrivee3.webp": "images/lieux/arrivee-serres.webp",
   "arrivee0.webp": "images/lieux/arrivee-manoir.webp",
   "lieu4.webp": "images/lieux/vignette-chateau.webp",
-  "armchair.webp": "images/mobilier/fauteuil-club.webp",
-  "tea.webp": "images/mobilier/table-the.webp",
+  "armchair.webp": "images/mobilier/fauteuils/fauteuil-club.webp",
+  "tea.webp": "images/mobilier/tables/table-the.webp",
   "arrivee1.webp": "images/lieux/arrivee-hotel.webp",
   "inspecteur.webp": "images/portraits/inspecteur.webp",
-  "tray.webp": "images/table/plateau.webp",
+  "tray.webp": "images/mobilier/tables/plateau.webp",
   "disc.webp": "images/mobilier/tourne-disque.webp",
   "lieu2.webp": "images/lieux/vignette-theatre.webp",
   "lieu3.webp": "images/lieux/vignette-serres.webp",
   "wardrobe.webp": "images/mobilier/armoire.webp",
-  "trio.webp": "images/mobilier/trois-pots.webp",
-  "plant.webp": "images/mobilier/plante.webp",
-  "setting2.webp": "images/table/couvert-rouge.webp",
-  "fern.webp": "images/mobilier/fougere.webp",
+  "trio.webp": "images/mobilier/plantes/trois-pots.webp",
+  "plant.webp": "images/mobilier/plantes/plante.webp",
+  "setting2.webp": "images/mobilier/tables/couvert-rouge.webp",
+  "fern.webp": "images/mobilier/plantes/fougere.webp",
   "clock.webp": "images/mobilier/reveil.webp",
 };
 const media=path=>embeddedArt[path]
 const Plan=(()=>{
- const pic=(name,cls='')=>Secours.image(name==='trio'?'plant':name,media(name+'.webp'),cls)
+ const pic=(name,cls='')=>{
+  const src=name.includes('/')?'images/'+name+'.webp':media(name+'.webp')
+  const id=name.startsWith('mobilier/')?'mobilier/'+name.split('/').pop():name
+  return Secours.image(id==='trio'?'plant':id,src,cls)
+ }
  const floors=[
   [0,1,2,3,4,5],[0,3,4,1,2,5],[1,3,0,4,5,2],[2,0,3,1,5,4],[1,0,3,2,4,5]
  ]
@@ -265,19 +269,50 @@ const Plan=(()=>{
   return '<span class="strip" style="--cells:'+(double?2:1)+';--angle:'+angle+'deg">'+
    pic(asset,'gravure '+asset+(inverse?' inverse':'')+(miroir?' miroir':''))+'</span>'
  }
- // Un seul obstacle, même en présence de plusieurs pots. Les jardins,
- // cours et balcons conservent leurs propres espèces et leur propre légende.
+ // Un tirage décoratif stable par case, séparé du solveur et des témoignages.
+ function tirageDecor(g,x){
+  return Enquete.rng(Math.imul(g.seed^0x61722d31,0x9e3779b1)^Math.imul(x+1,0x85ebca6b))()
+ }
+ // Les miniatures gardent leur identifiant, indépendamment du dossier de l’image.
+ const dossiersLieu={bureauMinistre:'bureaux',comptoir:'comptoirs',coffre:'coffres',chariot:'chariots'}
+ function gravureLieu(g,o){
+  const liste=Mobilier.objets[o.type]?.dessins?.[o.cases.length]
+  if(liste){
+   const nom=liste[Math.floor(tirageDecor(g,o.cases[0])*liste.length)]
+   const dossier=dossiersLieu[o.type]
+   return 'mobilier/'+(dossier?dossier+'/':'')+nom
+  }
+ }
+ function meubleDeLieu(g,o,id,walls){
+  const {cases,dos}=o,n=g.map.n
+  const vertical=cases[1]===cases[0]+n
+  const inverse=cases.length>1&&dos===(vertical?-1:n)
+  const angle=cases.length>1?(vertical?90:0):90*(dos?[-n,1,n,-1].indexOf(dos):(walls[0]??0))
+  const cls='gravure meubleLieu'+(inverse?' inverse':'')
+  return '<span class="strip" style="--cells:'+cases.length+';--angle:'+angle+'deg">'+pic(id,cls)+'</span>'
+ }
+ // Une case de pots reste un seul obstacle, même si le dessin en montre trois.
  const plantesParPlan=new WeakMap()
  function plantes(g){
   if(plantesParPlan.has(g.map))return plantesParPlan.get(g.map)
   const {tiles,rooms,types,exterieur}=g.map
   const pots=new Map()
+  const {jardins,trioJardin}=Mobilier.variantes
+  const seuil=Math.max(0,Math.min(100,trioJardin))
+  let rang=(g.seed>>>9)%3
   tiles.forEach((t,x)=>{
    const m=rooms[x]
    if(t!=='plant'||m===exterieur?.m)return
-   if(types&&!['serre','orchidees','hiver','orangerie','pavillon','atelier'].includes(types[m]))return
-   const rang=(pots.size+((g.seed>>>9)%3))%3
-   pots.set(x,['plant','fern','trio'][rang])
+   const serie=jardins[types?.[m]]
+   if(serie){
+    const u=100*tirageDecor(g,x)
+    const variante=u<seuil?'trio':u<(100+seuil)/2?'1':'2'
+    pots.set(x,'jardins/'+serie+'-'+variante)
+    if(types[m]==='hiver')rang++ // préserver l’alternance des autres pièces
+    return
+   }
+   if(types&&!['serre','orchidees','orangerie','pavillon','atelier'].includes(types[m]))return
+   pots.set(x,['plant','fern','trio'][rang++%3])
   })
   plantesParPlan.set(g.map,pots)
   return pots
@@ -301,6 +336,8 @@ const Plan=(()=>{
    }
   }else if(t==='chess'){
    art=nouveauMeuble('chess')
+  }else if(meuble&&Mobilier.objets[t]?.dessins){
+   if(x===meuble.cases[0])art=meubleDeLieu(g,meuble,gravureLieu(g,meuble),walls)
   }else if(t==='phone'){
    art=nouveauMeuble(telephone(g),angleTelephone(g.map,x,meuble?.dos))
   }else if(t==='books'&&meuble?.dos){
@@ -343,9 +380,9 @@ const Plan=(()=>{
     return rooms[y]===m&&Enquete.free(tiles[y])
    })??walls.find(d=>rooms[adj[(d+2)%4]]===m)??wall
    const assise=(t==='chair'||t==='piano')?dosAssise(g.map,x)*90:0
-   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'?90*(seed%4):seed%360,chair:assise+((seed%11)-5),piano:assise,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
+   const angle={malle:dos*90,coiffeuse:dos*90,brouette:dos*90+(seed%13)-6,armure:dos*90,bench:face,tree:seed%360,dial:0,fountain:0,plant:asset==='trio'||asset.startsWith('jardins/')?90*(seed%4):seed%360,chair:assise+((seed%11)-5),piano:assise,wardrobe:meuble?.dos!=null?[-n,1,n,-1].indexOf(meuble.dos)*90:face,books:face,teaChest:face,disc:face,clock:face,table:0}[t]
    art='<span class="object" style="--turn:'+angle+'deg">'+
-    pic(asset,asset==='trio'?'furn trio':'furn')+
+    pic(asset,asset==='trio'||asset.endsWith('-trio')?'furn trio':'furn')+
     (t==='disc'
       ? '<span class="recordLayer">'+
         pic(asset,'rotatingRecord')+
@@ -362,6 +399,10 @@ const Plan=(()=>{
   }
  }
  function sample(g,kind){
+  if(Mobilier.objets[kind]?.dessins){
+   const o=g.map.objets.find(o=>o.type===kind)
+   if(o)return pic(gravureLieu(g,o),'exempleLieu')
+  }
   if(kind==='plant'){
    const ids=[...new Set(plantes(g).values())]
    if(ids.length===1)return pic(ids[0])

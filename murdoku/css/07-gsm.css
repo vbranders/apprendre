@@ -324,6 +324,43 @@ html.vue-jeu #game[data-gsm] {
   background:transparent;
 }
 
+/* iPhone installé, en portrait. Conserver la grille, les 4 px de marge
+   et les trois positions de défilement. Le décor reste celui de body::after. */
+#teinteIOS { display:none }
+@media (display-mode:standalone) and (orientation:portrait) {
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])):has(> body > #teinteIOS) {
+    /* Teinte de raccord quand iOS réserve la zone de l'heure. */
+    --fond-systeme:var(--teinte-ciel,#28333a);
+  }
+  @supports (color:color-mix(in srgb, black, white)) {
+    html.vue-jeu:has(#game[data-gsm]:not([hidden])):has(> body > #teinteIOS) {
+      --fond-systeme:color-mix(in srgb, var(--bas-du-lieu,#243540) 22%, var(--teinte-ciel,#28333a));
+    }
+  }
+  html[data-light="night"]   { --teinte-ciel:#101f2c }
+  html[data-light="dawn"]    { --teinte-ciel:#433d52 }
+  html[data-light="evening"] { --teinte-ciel:#462c22 }
+
+  /* Enlever uniquement le cadre uni de l'application installée. */
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])):has(> body > #teinteIOS)::after {
+    content:none;
+  }
+
+  /* WebKit peut reprendre la couleur d'un élément fixe de plus de 10 px.
+     Sans texte, ce repère ne peint rien, même au-dessus des boutons. */
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])) > body > #teinteIOS {
+    display:block;
+    position:fixed;
+    inset:0 0 auto;
+    height:12px;
+    z-index:101;
+    pointer-events:none;
+    background-color:var(--fond-systeme);
+    -webkit-background-clip:text;
+    background-clip:text;
+  }
+}
+
 /* Réorganisation des outils */
 .tools {
   grid-template-columns:repeat(3,minmax(0,1fr));

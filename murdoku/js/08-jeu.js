@@ -53,6 +53,8 @@ function loadData(){
  return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:Album.disponible,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
+// Même valeur par défaut pour une nouvelle partie et une ancienne sauvegarde.
+data.tanTan??=true
 let movingFrom=null,inkOnly=false
 // Le crayon, la gomme et les croix ne remplacent le mode de placement que temporairement.
 function usePlacement(kind=placement){
@@ -1124,23 +1126,14 @@ function audioUI(){
 let fadeMusicFrame
 let fonduValse=1
 let contexteSon
-let gainGeneral
 
 let arreterBruit=()=>{}
 
-// Volume commun à tous les sons
+// Le curseur et le fondu ne règlent que le tourne-disque.
 function appliquerVolume(){
-
   const niveau=data.volume/100
-
-  // Valse avec son fondu éventuel
   sound.volume=niveau*fonduValse
   sound.muted=niveau===0
-
-  // Bruitages et révélation
-  if(gainGeneral){
-    gainGeneral.gain.value=niveau
-  }
 }
 
 // Contexte partagé par les sons synthétisés
@@ -1153,16 +1146,7 @@ function ouvrirAudio(){
   if(!Audio)return null
 
   if(!contexteSon || contexteSon.state==='closed'){
-
     contexteSon=new Audio()
-
-    gainGeneral=contexteSon.createGain()
-
-    gainGeneral.gain.value=data.volume/100
-
-    gainGeneral.connect(
-      contexteSon.destination
-    )
   }
 
   return contexteSon
@@ -1308,7 +1292,10 @@ $('legend').onclick=()=>{
   ' occupe deux cases. Les deux comptent pour « à côté ».</p>').join('')
  const tables=Mobilier.tables(g.map)
  const longue=tables.some(o=>o.cases.length>1)
- const details=(tables.length>1?'<p>« À côté d’une table » vaut pour n’importe laquelle des tables du plan.</p>':'')+
+ const grands=(g.map.objets||[]).filter(o=>o.cases.length>1&&Mobilier.objets[o.type]?.dessins)
+ const details=grands.map(o=>'<p>'+label(E.thing[o.type])+' · '+o.cases.length+
+    ' cases. Chacune compte pour « à côté ». Ce meuble ne compte pas comme une table.</p>').join('')+
+    (tables.length>1?'<p>« À côté d’une table » vaut pour n’importe laquelle des tables du plan.</p>':'')+
     (longue?'<p>Une table longue compte pour un seul meuble. Chaque case du plateau compte pour « à côté ».</p>':'')+
     (present('phone')||present('chess')?'<p>Un guéridon ne compte pas comme une table. L’indice désigne directement '+(present('phone')&&present('chess')?'le téléphone ou l’échiquier':present('phone')?'le téléphone':'l’échiquier')+'.</p>':'')+
     (present('clock')?'<p>Le support du réveil fait partie du réveil. Il ne compte pas comme une table.</p>':'')+
@@ -1445,7 +1432,23 @@ function eclairageFinal(toile,reussite){
  }
 }
 
-async function playSuspense(reussite){
+// Niveau des trois accords, indépendant de la valse et des bruits du manoir.
+const volumeDenouement=.24
+let couperAccords=null
+
+// Demander le son pendant le clic, avant la lecture asynchrone des notes.
+async function preparerAccords(){
+ try{
+  const ctx=ouvrirAudio()
+  if(ctx&&ctx.state!=='running')await ctx.resume()
+  return ctx
+ }catch(err){
+  console.warn('Son du dénouement indisponible',err)
+  return null
+ }
+}
+
+async function playSuspense(reussite,audio){
  if(suspenseEnCours)return
  suspenseEnCours=true
  const debut=performance.now(),controle=new AbortController()
@@ -1454,7 +1457,7 @@ async function playSuspense(reussite){
  let image,minuteur
  try{
   // Un contexte audio bloqué ne doit jamais retarder le résultat.
-  void accordsDenouement(debut,controle.signal)
+  if(audio)void accordsDenouement(debut,controle.signal,audio)
   toile.id='reconstitution'
   toile.setAttribute('aria-hidden','true')
   const peindre=eclairageFinal(toile,reussite)
@@ -1486,30 +1489,27 @@ async function playSuspense(reussite){
  }
 }
 
-async function accordsDenouement(debut,signal){
+async function accordsDenouement(debut,signal,audio){
  let master
 
   try {
+    const ctx=await audio
+    const retard=performance.now()-debut
+    if(!data.tanTan||signal.aborted||document.hidden||retard>=tempsDenouement.verdict)return
+    if(ctx?.state!=='running')return
+
+    couperAccords?.()
     arreterBruit()
     sound.pause()
-    if(!data.volume)return
-    const ctx=ouvrirAudio()
 
-    if(!ctx)return
-    
-    if(ctx.state!=='running'){
-      await ctx.resume()
-    }
-
-    // Si le navigateur a retenu le son, ne pas lancer les trois coups
-    // en retard. Une reprise normale se cale sur le temps déjà écoulé.
-    const retard=(performance.now()-debut)/1000
-    if(signal.aborted||ctx.state!=='running'||retard>.15)return
-    const now=Math.max(0,ctx.currentTime-retard)
-    const deux=tempsDenouement.victime/1000,trois=tempsDenouement.piece/1000
+    // Garder le dernier accord calé sur l'éclairage de la pièce, même si
+    // le téléphone a mis un peu de temps à réveiller le contexte audio.
+    const now=ctx.currentTime+.01
+    const trois=Math.max(0,(tempsDenouement.piece-retard)/1000)
+    const deux=trois*tempsDenouement.victime/tempsDenouement.piece
     master = ctx.createGain()
-    master.gain.value=1.55
-    master.connect(gainGeneral)
+    master.gain.value=1.55*volumeDenouement
+    master.connect(ctx.destination)
 
     // Grande révélation — orchestre de vieux polar
 
@@ -1595,13 +1595,16 @@ async function accordsDenouement(debut,signal){
 	  osc.stop(t+.7)
 	}
 
-	// TAN !
-	orchestre([146.83,174.61,220],0,.36,.85)
-	timbale(0,.75)
-
-	// TAN !
-	orchestre([155.56,185,233.08],deux,.36,.95)
-	timbale(deux,.85)
+    // En cas de réveil très tardif, ne pas empiler les attaques manquées.
+    if(deux>=.30){
+      orchestre([146.83,174.61,220],0,.36,.85)
+      timbale(0,.75)
+    }
+    if(trois>=.36){
+      const attaque=deux>=.30?deux:0
+      orchestre([155.56,185,233.08],attaque,.36,.95)
+      timbale(attaque,.85)
+    }
 
 	// TAAAAAAAAAN !
 	orchestre(
@@ -1620,8 +1623,10 @@ async function accordsDenouement(debut,signal){
     // Laisser la dernière note résonner naturellement
     const couper=()=>{
       master.disconnect()
+      if(couperAccords===couper)couperAccords=null
       document.removeEventListener('visibilitychange',couper)
     }
+    couperAccords=couper
     fin.onended=couper
     document.addEventListener('visibilitychange',couper,{once:true})
   } catch (err) {
@@ -1710,6 +1715,7 @@ async function ouvrirAlbum(){
 }
 $('check').onclick=async ()=>{
  if(pending||$('check').disabled)return
+ const audio=data.tanTan&&Object.keys(p.board).length===n()?preparerAccords():null
  if(p.notes){
   $('check').disabled=true
   try{if(await ouvrirAlbum())return}
@@ -1735,7 +1741,7 @@ $('check').onclick=async ()=>{
    $('check').disabled=true
 
    try{
-     await playSuspense(errors.length===0)
+     await playSuspense(errors.length===0,audio)
    }finally{
      $('check').disabled=false
    }

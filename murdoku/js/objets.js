@@ -79,6 +79,11 @@ const Mobilier = (() => {
  // telephone : parmi les tirages téléphone/réveil, un seul des deux par plan.
  // escabeau : parmi les grandes bibliothèques. echecs : chance de présence du guéridon avec échiquier par enquête.
  const variantes={
+  // Par plante, pour les huit nouvelles séries seulement. 20 = 1 chance sur 5.
+  // Le reste est réparti à égalité entre les deux pots simples.
+  trioJardin:20,
+  jardins:{roses:'roseraie',iris:'iris',francais:'francais',simples:'simples',
+    verger:'verger',ete:'ete',tropical:'tropical',hiver:'hiver'},
   telephone:80, escabeau:45,
   // Bibliothèques. Pourcentages exclusifs, somme de 100 au maximum.
   // Un mur latéral suffit pour le simple. Le double exige les deux murs.
@@ -111,6 +116,22 @@ const Mobilier = (() => {
   tree: {minimum:1,poids:5,maxPiece:3,espaces:['jardin'],preferences:['verger'],regroupement:.15},
   fountain: {poids:3,maxPuzzle:1,espaces:['jardin']},
   bench: {poids:3,maxPuzzle:2,maxPiece:1,lieux:['serres'],espaces:['jardin','interieur'],preferences:['atelier']},
+
+  // Meubles de lieu, facultatifs. Poids relatif, au plus un de chaque par plan.
+  // formats : [longueur en cases, poids]. Illustrations classées par longueur.
+  // Ne pas ajouter de format sans image. Si trois cases ne tiennent pas, essayer deux.
+  bureauMinistre:{lieux:['manoir'],espaces:['interieur'],poids:4,maxPuzzle:1,
+    contreMur:true,preferences:['le bureau','le fumoir'],formats:[[2,70],[3,30]],
+    dessins:{2:['bureau-de-ministre-2-cases'],3:['bureau-de-ministre-3-cases']}},
+  comptoir:{lieux:['hotel'],espaces:['interieur'],poids:4,maxPuzzle:1,
+    contreMur:true,pieces:['la réception','le hall'],preferences:['la réception'],
+    formats:[[2,70],[3,30]],dessins:{2:['comptoir-2-cases'],3:['comptoir-3-cases']}},
+  coffre:{lieux:['chateau'],espaces:['interieur'],poids:2,maxPuzzle:1,
+    contreMur:true,preferences:['la tour','la salle d’armes','le cabinet'],
+    dessins:{1:['coffre-chene-miel','coffre-chene-fonce']}},
+  chariot:{lieux:['hotel'],espaces:['interieur'],poids:2,maxPuzzle:1,
+    preferences:['le hall','la réception','le salon'],
+    dessins:{1:['chariot-linge-ecru','chariot-linge-gris-vert']}},
 
   // Le tirage des raretés précède les essais du solveur.
   divan: {lieux:['manoir'],apres:2,chance:35,quantites:[[1,65],[2,30],[3,5]],

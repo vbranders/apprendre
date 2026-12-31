@@ -4,6 +4,14 @@
  position:absolute;display:block;object-fit:contain;pointer-events:none;
  filter:sepia(.08) saturate(.91) drop-shadow(1px 2px 1px #2b170e99) drop-shadow(1px 3px 3px #35190652)
 }
+/* Une seule image pour toute la longueur, même à la verticale. */
+#grid .strip>.meubleLieu{inset:2%;width:96%;height:96%}
+#grid .meubleLieu.inverse{transform:rotate(180deg)}
+.key img.exempleLieu{width:100%;max-width:122px;mix-blend-mode:normal}
+.key .pa-exemples.pots:has(img:nth-child(4)){
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto
+}
+.key .pa-exemples.pots:has(img:nth-child(4)) img{width:100%;height:auto;max-height:46px}
 #grid .gravure:is(.dinner,.dinnerSingle,.dinnerCorner){inset:11.5%;width:77%;height:77%}
 #grid .gravure.chess{inset:9%;width:82%;height:82%}
 #grid .gravure:is(.phone,.phoneRose){left:17%;top:9.5%;width:66%;height:66%}

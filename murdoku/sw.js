@@ -53,7 +53,7 @@ const fichiers = [
     citron fer geranium grass
     hedge hortensia jonc lanterne
     laurier lime osier rayures
-    service stones table tresse
+    service stones tresse
   `),
 
   // Jardins
@@ -64,6 +64,10 @@ const fichiers = [
     iris lavandes magnolia pommier
     roses tulipes
   `),
+
+  // Séries de Belvédère.
+  ...['roseraie','iris','ete','tropical','verger','simples','francais','hiver']
+    .flatMap(n=>images('jardins',n+'-1 '+n+'-2 '+n+'-trio')),
 
   // Lieux et images de fond
 
@@ -84,18 +88,27 @@ const fichiers = [
   // Mobilier
 
   ...images('mobilier', `
-    armoire armure bibliotheque
-    bibliotheque-courte bibliotheque-longue bibliotheque-escabeau
-    telephone-noir table-dressee table-echecs
-    table-angle table-solo telephone-rose
-    bibliotheque-courte-angle bibliotheque-courte-alcove bibliotheque-longue-angle
-    bibliotheque-longue-alcove bibliotheque-escabeau-angle bibliotheque-escabeau-alcove
-    brouette coiffeuse commode-the
-    divan fauteuil-club fauteuil
-    fougere malle piano plante trois-pots
-    reveil table-the tapis-0
-    tapis-1 tourne-disque
+    armoire armure brouette coiffeuse commode-the divan
+    malle piano reveil table-echecs tourne-disque
   `),
+  ...images('mobilier/tables', `
+    table-angle table-dressee table-solo table-the table-exterieure
+    courrier couvert-rouge couvert-vert fruits plateau roti
+  `),
+  ...images('mobilier/bibliotheques', `
+    bibliotheque bibliotheque-courte bibliotheque-longue bibliotheque-escabeau
+    bibliotheque-courte-angle bibliotheque-courte-alcove
+    bibliotheque-longue-angle bibliotheque-longue-alcove
+    bibliotheque-escabeau-angle bibliotheque-escabeau-alcove
+  `),
+  ...images('mobilier/plantes', 'plante fougere trois-pots'),
+  ...images('mobilier/bureaux', 'bureau-de-ministre-2-cases bureau-de-ministre-3-cases'),
+  ...images('mobilier/comptoirs', 'comptoir-2-cases comptoir-3-cases'),
+  ...images('mobilier/chariots', 'chariot-linge-ecru chariot-linge-gris-vert'),
+  ...images('mobilier/coffres', 'coffre-chene-miel coffre-chene-fonce'),
+  ...images('mobilier/telephones', 'telephone-noir telephone-rose'),
+  ...images('mobilier/fauteuils', 'fauteuil fauteuil-club'),
+  ...images('mobilier/tapis', 'tapis-0 tapis-1'),
 
   // Personnages
 
@@ -119,13 +132,6 @@ const fichiers = [
     carreaux damier parquet tomettes
     ardoise cabochons calcaire chevrons grenat herbier
     marbre noyer paon scene terrazzo versailles
-  `),
-
-  // Tables
-
-  ...images('table', `
-    courrier couvert-rouge couvert-vert
-    fruits plateau roti
   `)
 
 ]
@@ -183,7 +189,8 @@ async function installerMedia(cache,precedent,f){
 
 // Une image absente de la version active peut être réparée sans attendre
 // la prochaine publication. Laisser les fichiers de code à leur version.
-const imageDeTable=f=>f.startsWith('images/table/') || /\/(table|table-the|commode-the|table-(?:dressee|echecs|angle|solo)|telephone-(?:noir|rose)|bibliotheque-(?:courte|longue|escabeau)(?:-angle|-alcove)?)\.webp$/.test(f)
+const imageDeTable=f=>f.startsWith('images/mobilier/tables/') ||
+  /\/(?:commode-the|table-echecs|telephone-(?:noir|rose)|bibliotheque-(?:courte|longue|escabeau)(?:-angle|-alcove)?)\.webp$/.test(f)
 const enCours=new Map()
 async function reparerImage(cache,f,lecture=false){
   if(!enCours.has(f)){

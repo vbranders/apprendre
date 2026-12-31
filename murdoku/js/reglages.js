@@ -140,6 +140,7 @@ const Reglages=(()=>{
    el.onchange=()=>{
     data[k]=el.checked
     if(k==='bruits'&&!data.bruits)arreterBruit()
+    if(k==='tanTan'&&!data.tanTan)couperAccords?.()
     if(k==='fast'&&data.fast)complete()
     if(k==='autoCross')p.skips=[]
     if(k==='big')document.documentElement.classList.toggle('big',!!data.big)
@@ -209,8 +210,11 @@ const Reglages=(()=>{
       </div>
       <small id="aideAmbiance"></small>
     </div>
-    ${Album.disponible?caseOption('famille','Famille','Uniquement vos proches dès la prochaine enquête.'):''}
-    ${caseOption('bruits','Bruits du manoir')}
+    <div>
+      ${Album.disponible?caseOption('famille','Famille','Uniquement vos proches dès la prochaine enquête.'):''}
+      ${caseOption('bruits','Bruits du manoir')}
+      ${caseOption('tanTan','Tan Tan TAAAAN')}
+    </div>
     <div class="disqueOptions">
       <div><strong>Tourne-disque</strong><button id="power"></button></div>
       <label for="vol">Volume <output id="volume" for="vol"></output></label>
@@ -235,7 +239,7 @@ const Reglages=(()=>{
    save()
   }
   if(Album.disponible)lier('famille')
-  lier('bruits')
+  lier('bruits','tanTan')
   relierTourneDisque()
  }
  return {accueil,prochaine,resumer}

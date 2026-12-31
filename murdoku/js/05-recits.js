@@ -92,6 +92,10 @@ function light(g){
   return 'day'
 }
 const nearby={
+ bureauMinistre:['pour signer une lettre','pour remplir un stylo à l’encre','pour déplacer la lampe de lecture'],
+ comptoir:['pour signer le registre','pour réclamer la clé de sa chambre','pour sonner à la réception'],
+ coffre:['pour en soulever le couvercle','pour en vérifier le fermoir','pour examiner les ferrures'],
+ chariot:['pour prendre une serviette propre','pour y déposer du linge','pour recompter les serviettes'],
  malle:['pour en resserrer une sangle','pour lire le nom sur l’étiquette','pour en vérifier les fermoirs','pour en essayer la petite clef de cuivre'],
  coiffeuse:['pour y reprendre un poudrier','pour y chercher une épingle à cheveux','pour reboucher un flacon de parfum','pour y déposer une brosse à cheveux'],
  brouette:['pour y reprendre ses gants de jardinage','pour y déposer une pelle à main','pour vérifier si la roue était bien gonflée','pour y prendre un peu de terreau'],

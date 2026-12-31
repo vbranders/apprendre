@@ -150,7 +150,7 @@
  --pa-rayures:url("../images/exterieurs/rayures.webp");
  --pa-service:url("../images/exterieurs/service.webp");
  --pa-stones:url("../images/exterieurs/stones.webp");
- --pa-table:url("../images/exterieurs/table.webp");
+ --pa-table:url("../images/mobilier/tables/table-exterieure.webp");
  --pa-tresse:url("../images/exterieurs/tresse.webp");
 }
 .pa-img-citron{--pa-fabric:var(--pa-citron)}

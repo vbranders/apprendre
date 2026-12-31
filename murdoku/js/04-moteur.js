@@ -33,7 +33,10 @@ const places=[
  ['Les serres de Belvédère','la serre','le pavillon','le patio','la rotonde','le kiosque','le labo'],
  ['Le château de Valmont','la chapelle','le salon','la galerie','la tour','la salle d’armes','le cabinet']
 ]
-const thing={malle:'une malle de voyage',coiffeuse:'une coiffeuse',brouette:'une brouette',armure:'une armure',divan:'un divan',plant:'une plante',table:'une table',chess:'un échiquier',wardrobe:'une armoire',books:'une bibliothèque',teaChest:'une commode à thé',chair:'un fauteuil',piano:'un piano',phone:'un téléphone',clock:'un réveil',disc:'le tourne-disque',rug:'un tapis',path:'une allée fleurie',tree:'un arbre',dial:'un cadran solaire',fountain:'une fontaine',bench:'un établi de jardinier'}
+const thing={
+ bureauMinistre:'un bureau de ministre',comptoir:'un comptoir de réception',
+ coffre:'un coffre',chariot:'un chariot d’étage',
+ malle:'une malle de voyage',coiffeuse:'une coiffeuse',brouette:'une brouette',armure:'une armure',divan:'un divan',plant:'une plante',table:'une table',chess:'un échiquier',wardrobe:'une armoire',books:'une bibliothèque',teaChest:'une commode à thé',chair:'un fauteuil',piano:'un piano',phone:'un téléphone',clock:'un réveil',disc:'le tourne-disque',rug:'un tapis',path:'une allée fleurie',tree:'un arbre',dial:'un cadran solaire',fountain:'une fontaine',bench:'un établi de jardinier'}
 const directions=['Plus haut','Plus bas','Plus à gauche','Plus à droite']
 const plans=[
  [
@@ -413,7 +416,7 @@ function planifierMobilier({n,ids,programme,pieces,regles,rooms,tiles,
  }
  // Chaque meuble imposé doit laisser au moins une case à chacun des suivants.
  function poserFormat(t,limite){
-  const max=t==='table'?n-4:2
+  const max=t==='table'?n-4:regles[t].dessins?3:2
   const formats=(regles[t].formats||[[1,1]]).filter(([a,p])=>a<=limite&&a<=max&&p>0)
   if(!formats.length)return false
   const taille=formats.length===1?formats[0][0]:catalogue.tirer(formats,r)
@@ -478,7 +481,10 @@ function reference(map,t){
  const count=map.objets?map.objets.filter(o=>o.type===t).length:t==='table'&&map.table?1:map.tiles.filter(k=>k===t).length
  if(t==='wardrobe'&&count===1&&map.objets?.some(o=>o.type===t&&o.cases.length>1))return 'de la grande armoire'
  if(map.types&&t==='plant')return count===1?'de la plante en pot':'d’une plante en pot'
- const unique={armure:'de l’armure',malle:'de la malle de voyage',coiffeuse:'de la coiffeuse',brouette:'de la brouette',tree:'de l’arbre',fountain:'de la fontaine',dial:'du cadran solaire',bench:'de l’établi de jardinier',table:'de la table',chess:'de l’échiquier',plant:'de la plante',piano:'du piano',disc:'du tourne-disque',phone:'du téléphone',clock:'du réveil',wardrobe:'de l’armoire',books:'de la bibliothèque',teaChest:'de la commode à thé'}
+ const unique={
+  bureauMinistre:'du bureau de ministre',comptoir:'du comptoir de réception',
+  coffre:'du coffre',chariot:'du chariot d’étage',
+  armure:'de l’armure',malle:'de la malle de voyage',coiffeuse:'de la coiffeuse',brouette:'de la brouette',tree:'de l’arbre',fountain:'de la fontaine',dial:'du cadran solaire',bench:'de l’établi de jardinier',table:'de la table',chess:'de l’échiquier',plant:'de la plante',piano:'du piano',disc:'du tourne-disque',phone:'du téléphone',clock:'du réveil',wardrobe:'de l’armoire',books:'de la bibliothèque',teaChest:'de la commode à thé'}
  return count===1&&unique[t]?unique[t]:'d’'+thing[t]
 }
 function describe(g,i){
