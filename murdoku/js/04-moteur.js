@@ -4,6 +4,9 @@ const Enquete=(()=>{
 // Balcon et cour sont indépendants. Les cinq lignes des Serres totalisent 100.
 const catalogue=typeof Mobilier!=='undefined'?Mobilier:require('./objets.js')
 const frequences={
+ // Poids relatifs des tracés à chaque tentative hors kiosque.
+ // 0 exclut une famille. Trois zéros rétablissent les plans d'origine.
+ plans:{avecL:55, rectangles:15, origine:30},
  balcon:45,  // Grand Hôtel des Dunes
  cour:40,    // Château de Valmont
  // Par lieu, hors prologue. « apres » indique le nombre de premières
@@ -46,6 +49,63 @@ const plans=[
  ['00001111','00001111','00441115','24444555','22444555','22243355','22233333','22223333'],
  ['00000111','00004111','00444111','24444551','22245553','22225533','22255333','22555333']
  ]]
+// Un chiffre par pièce. Par taille : quatre plans associant des L et
+// des rectangles, puis un second catalogue de pièces toutes rectangulaires.
+const plansAvecL=[
+ [
+  ['000011','000011','002211','332211','332222','332222'],
+  ['000111','000111','001111','222333','222333','222333'],
+  ['000011','000011','002211','002233','222233','222233'],
+  ['000011','000011','222211','222333','222333','222333']
+ ],
+ [
+  ['0000111','0000111','0022111','0022333','4422333','4422233','4422233'],
+  ['0001111','0001111','0022211','0022211','3322244','3333444','3333444'],
+  ['0000111','0000111','0022111','0022111','3322244','3322244','3322244'],
+  ['0001111','0001111','0001122','3334422','3334422','3334422','3334422']
+ ],
+ [
+  ['00001111','00001111','00221111','00223333','44223333','44225555','44445555','44445555'],
+  ['00011122','00011122','00001122','00001122','33334422','33334422','55554444','55554444'],
+  ['00001111','00001111','00222211','00222211','33334455','33334455','33444455','33444455'],
+  ['00001111','00001111','00002211','33332211','33332244','55552244','55552244','55552244']
+ ]
+]
+const plansRectangles=[
+ [
+  ['000111','000111','222111','222333','222333','222333'],
+  ['001111','001111','001111','222233','222233','222233']
+ ],
+ [
+  ['0000111','0000111','2222111','2222111','3333444','3333444','3333444'],
+  ['0001111','0001111','0001111','2233344','2233344','2233344','2233344']
+ ],
+ [
+  ['00011111','00011111','00022222','00022222','33444555','33444555','33444555','33444555'],
+  ['00001122','00001122','00001122','33331122','33331122','44445555','44445555','44445555']
+ ]
+]
+
+function choisirPlan(n,kiosque,r){
+ const taille=n-6
+ if(kiosque)return pick(plansJardins[taille],r)
+ const poids=v=>Number.isFinite(v)&&v>0?v:0
+ const {avecL,rectangles,origine}=frequences.plans
+ const a=poids(avecL),b=poids(rectangles),c=poids(origine)
+ if(!a&&!b)return pick(plans[taille],r)
+ // Un tirage unique pour la famille et le tracé. Réutiliser la fraction
+ // restante dans l'intervalle de la famille sélectionnée.
+ let u=r()*(a+b+c)
+ for(const [part,catalogue] of [[a,plansAvecL],[b,plansRectangles],[c,plans]]){
+  if(u<part){
+   const choix=catalogue[taille]
+   return choix[Math.min(choix.length-1,Math.floor(u/part*choix.length))]
+  }
+  u-=part
+ }
+ // Arrondi éventuel en fin d'intervalle.
+ return (c?plans:b?plansRectangles:plansAvecL)[taille][0]
+}
 function rng(seed){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
@@ -121,7 +181,7 @@ function scene(r,programme){
  const {lieu,kiosque,types,abris,noms,dehors:exterieur}=programme
  const parc=lieu===3
  const n=programme.n,all=seq(n*n),ids=seq(n-2)
- const plan=pick((kiosque?plansJardins:plans)[n-6],r),flip=Math.floor(r()*8)
+ const plan=choisirPlan(n,kiosque,r),flip=Math.floor(r()*8)
  const palette=shuffle(ids,r)
  function attribuer(piece,forme){
   const j=palette.indexOf(piece)
