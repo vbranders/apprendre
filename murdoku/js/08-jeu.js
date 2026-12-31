@@ -21,6 +21,17 @@ function loadData(){
     const old=t=>t==='door'?'table':t
     game.map.tiles=game.map.tiles.map(old)
     for(const c of game.clues.flat())if(c.t)c.t=old(c.t)
+    // Ancien plan à une seule table avec échiquier. Renommer ensemble
+    // les cases, le meuble et les dépositions, sans déplacer un portrait.
+    if(game.map.styleTable==='chess'){
+     const m=game.map
+     m.tiles=m.tiles.map(t=>t==='table'?'chess':t)
+     for(const o of m.objets||[])if(o.type==='table')o.type='chess'
+     for(const c of game.clues.flat())if(c.t==='table')c.t='chess'
+     delete m.table
+     delete m.styleTable
+     delete m.angleTable
+    }
     entry.play.skips??=[];entry.play.pins??={}
     if(game.seed===54&&game.storyId===0&&game.actors.join()==='0,1,2,3,4,5'){
      game.prologue=true
@@ -1295,8 +1306,12 @@ $('legend').onclick=()=>{
  const armoires=['wardrobe','books'].filter(meubleDoublePresent).map(t=>
   '<p>'+PleinAir.texte(g,t==='books'?'La grande bibliothèque':'La grande armoire')+
   ' occupe deux cases. Les deux comptent pour « à côté ».</p>').join('')
- const details=(g.map.styleTable?'<p>La table '+(g.map.styleTable==='chess'?'avec l’échiquier':'dressée')+' occupe une case.'+
-    (present('phone')?' Le guéridon fait partie du téléphone et ne compte pas comme une table.':'')+'</p>':'')+
+ const tables=Mobilier.tables(g.map)
+ const longue=tables.some(o=>o.cases.length>1)
+ const details=(tables.length>1?'<p>« À côté d’une table » vaut pour n’importe laquelle des tables du plan.</p>':'')+
+    (longue?'<p>Une table longue compte pour un seul meuble. Chaque case du plateau compte pour « à côté ».</p>':'')+
+    (present('phone')||present('chess')?'<p>Un guéridon ne compte pas comme une table. L’indice désigne directement '+(present('phone')&&present('chess')?'le téléphone ou l’échiquier':present('phone')?'le téléphone':'l’échiquier')+'.</p>':'')+
+    (present('clock')?'<p>Le support du réveil fait partie du réveil. Il ne compte pas comme une table.</p>':'')+
     (g.map.objets?.some(o=>o.escabeau)?'<p>L’escabeau fait partie de la bibliothèque. Il n’occupe aucune case supplémentaire.</p>':'')
  dialog('Légende du plan',assises+armoires+details+'<p>On peut occuper '+positions+'.</p><div class="choices">'+vignettes+'</div>'+
   PleinAir.legende(g)+'<p>Les cadres et les marques d’usure laissent la case libre.</p><p>Le nord est en haut, le sud en bas. L’ouest est à gauche, l’est à droite. Les murs séparent les pièces.</p><p>Touchez le tourne-disque sur le plan pour la musique.</p>')

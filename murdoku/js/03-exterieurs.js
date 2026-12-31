@@ -210,7 +210,7 @@ const PleinAir=(()=>{
     const ombre=murs.map(a=>'linear-gradient('+[180,270,0,90][a.d]+'deg,#21160791,#43250926 11%,transparent 26%)')
     const style=ancien.style+';--shade:'+(ombre.join(',')||'none')+';--pa-halos:'+lumieres(p,x,n)+';'
     let art='<span class="planks pa-sol pa-'+type+'"></span>'
-    if(t==='rug'||t==='table'){
+    if(t==='rug'||t==='table'||t==='chess'){
       // Le moteur dessine la bande en une seule fois depuis la première case.
       const strip=ancien.art.indexOf('<span class="strip"')
       if(strip!==-1)art+=ancien.art.slice(strip).replace('class="banquet"','class="banquet pa-table"')
@@ -243,7 +243,7 @@ const PleinAir=(()=>{
         const {motifs,cases}=preparer(g),{tiles,rooms}=g.map
         const variants=[...new Set(cases.filter(x=>tiles[x]===kind).map(x=>motifs[x]).filter(Boolean))]
         if(!variants.length)return base
-        if(kind==='table')return base.replace('class="banquet"','class="banquet pa-table"')
+        if(kind==='table')return base
         const interieur=tiles.some((t,x)=>t===kind&&rooms[x]!==exterieur(g).m)
         return '<span class="pa-exemples">'+(interieur?base:'')+variants.map(icone).join('')+'</span>'
       }

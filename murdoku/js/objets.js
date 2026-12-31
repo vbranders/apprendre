@@ -33,7 +33,7 @@
                vaut deux fois un poids de 2 parmi les candidats compatibles.
                Absent ou 0 = aucune copie facultative. Ce n'est pas un pourcentage.
    Les plafonds comptent les meubles. Une grande armoire occupe deux cases et
-   compte une fois. Le budget obstacles, plus bas, compte les cases hors table.
+   compte une fois. Le budget obstacles, plus bas, compte les cases, tables comprises.
    Exemple : pour deux plantes au plus par pièce, mettre maxPiece:2 sur plant.
 
    3. Où les placer de préférence ?
@@ -44,6 +44,14 @@
    formats     pour books et wardrobe, [[1,70],[2,30]] donne des poids de 70 et 30
                aux modèles simple et double. Un simple peut remplacer un double
                faute de place. Garder le format simple parmi les choix possibles.
+               Pour table, de 1 à 4 cases, au plus 2 en 6×6 et 3 en 7×7.
+               Les poids portent sur les longueurs possibles avant placement.
+               Si la longueur tirée ne tient pas, essayer plus court.
+               Le téléphone et l’échiquier ont chacun leur propre guéridon.
+               Ce support ne compte jamais comme une table.
+   presence    pourcentage par lieu avant les essais du solveur. Quand le
+               tirage réussit, minimum s’applique normalement. Sans effet
+               sur le tirage des objets rares.
 
    4. Objets rares
    chance      de 0 à 100, en pour cent par enquête éligible. La présence de
@@ -58,7 +66,7 @@
                ou 4 sur 8×8 avant application de maxPuzzle. Le mur est préféré.
 
    5. Limites
-   Les tables, fauteuils, tapis et allées ont une construction dédiée dans
+   Les fauteuils, tapis et allées ont une construction dédiée dans
    js/04-moteur.js. Les probabilités des extérieurs sont dans frequences.
    Ajouter un nouveau type demande aussi ses visuels, sa légende et ses textes.
    Éviter les minima supérieurs aux plafonds et les raretés impossibles à placer.
@@ -69,7 +77,7 @@ const Mobilier = (() => {
  const couverts = ['interieur','kiosque']
  // Pourcentages de 0 à 100. Les retours sont calculés au dessin du plan.
  // telephone : parmi les tirages téléphone/réveil, un seul des deux par plan.
- // escabeau : parmi les grandes bibliothèques. echecs : parmi les tables.
+ // escabeau : parmi les grandes bibliothèques. echecs : chance de présence du guéridon avec échiquier par enquête.
  const variantes={
   telephone:80, escabeau:45,
   // Bibliothèques. Pourcentages exclusifs, somme de 100 au maximum.
@@ -78,16 +86,13 @@ const Mobilier = (() => {
   retourSimple:100/3, retourDouble:100/5,
   echecs:{manoir:50,hotel:15,theatre:10,serres:10,chateau:70}
  }
- const receptions = {
-  manoir:['le salon','la véranda'],hotel:['le bar','la salle à manger','le salon'],
-  theatre:['le foyer','la loge'],serres:[],chateau:['le salon','la cour']
- }
- function tablePreferee(piece,nbJardins){
-  // Laisser de la place aux arbres si le domaine ne compte qu'un jardin.
-  if(nbJardins)return nbJardins>1||piece.espace!=='jardin'
-  return receptions[piece.lieu].includes(piece.nom)
- }
  const objets = {
+  // Tables facultatives, au plus une par pièce et deux par plan.
+  table: {minimum:0,poids:2,maxPuzzle:2,maxPiece:1,
+    formats:[[1,85],[2,11],[3,3],[4,1]],
+    preferences:['le salon','la véranda','le bar','la salle à manger','le foyer','la loge','la cour']},
+  chess: {presence:variantes.echecs,minimum:1,maxPuzzle:1,maxPiece:1,
+    preferences:['le salon','la véranda','le fumoir','le foyer','la galerie','la cour']},
   disc: {minimum:1,maxPuzzle:1,espaces:['interieur','kiosque','jardin'],
     preferences:['le salon','le bar','la scène','le foyer','le fumoir','la régie','kiosque']},
   plant: {minimum:2,poids:5,maxPiece:3,regroupement:.25,
@@ -116,9 +121,15 @@ const Mobilier = (() => {
   armure: {lieux:['chateau'],apres:2,chance:30,maxPuzzle:2,maxPiece:2,contreMur:true,
     quantites:[[1,75],[2,25]],espaces:['interieur'],regroupement:.8,preferences:['la salle d’armes','la tour']}
  }
- // Les fauteuils, les surfaces jouables et la table sont réservés séparément.
- // Nombre de cases bloquées hors table, corrigé si la table est courte.
- const obstacles = {6:8,7:11,8:15}
+ // Budget en cases bloquées. Un plateau de trois cases consomme trois places.
+ const obstacles = {6:10,7:14,8:19}
+ // Un meuble par table. Les anciennes sauvegardes et le prologue ont un plan global.
+ function tables(map){
+  const liste=map.objets?.filter(o=>o.type==='table')||[]
+  if(liste.length&&liste[0].style)return liste
+  if(map.table?.length)return [{type:'table',cases:map.table,style:map.styleTable||'banquet',angle:map.angleTable}]
+  return liste
+ }
  const rares=Object.fromEntries(Object.entries(objets).filter(([,o])=>o.chance!=null))
  function tirer(paires,r){
   const total=paires.reduce((s,[,p])=>s+Math.max(0,p),0)
@@ -150,6 +161,6 @@ const Mobilier = (() => {
   return (!o.lieux||o.lieux.includes(p.lieu))&&(!o.espaces||o.espaces.includes(p.espace))&&
     (!o.pieces||o.pieces.includes(p.nom))&&!o.interdit?.includes(p.nom)
  }
- return {objets,variantes,tablePreferee,obstacles,rares,tirer,rare,secteurs,autorise}
+ return {objets,variantes,tables,obstacles,rares,tirer,rare,secteurs,autorise}
 })()
 if(typeof module!=='undefined')module.exports=Mobilier

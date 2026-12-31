@@ -274,7 +274,7 @@
         if(quatre.every(k=>rooms[k]===m)){
           // Préserver le dégagement devant les marches du 2 × 2.
           if(n===8&&g.map.kiosque!=null&&((i===4&&Math.abs(j-4)===2)||(j===4&&Math.abs(i-4)===2)))continue
-          const prix=quatre.reduce((s,k)=>s+(tiles[k]==='path'||tiles[k]==='rug'||tiles[k]==='table'?2:tiles[k]?1:0),0)
+          const prix=quatre.reduce((s,k)=>s+(tiles[k]==='path'||tiles[k]==='rug'||tiles[k]==='table'||tiles[k]==='chess'?2:tiles[k]?1:0),0)
           coins.push({u:j*100,v:i*100,prix})
         }
       }
@@ -329,7 +329,7 @@
     if(g.map.types&&texte==='une plante')return 'une plante en pot'
     return texte
       .replaceAll('commode à thé','desserte à thé')
-      .replaceAll('bibliothèque',g.map.styleTable?'bibliothèque':'boîte à livres')
+      .replaceAll('bibliothèque',(g.map.objets||g.map.styleTable)?'bibliothèque':'boîte à livres')
       .replaceAll('armoire','armoire à outils')
       .replaceAll('pour y suspendre un manteau','pour y ranger une cisaille')
       .replaceAll('pour y prendre une veste','pour y prendre un sécateur')
@@ -389,7 +389,7 @@
     const decalage=p.croix?18:6
     if(t==='kiosque')style+=';--bv-x:'+((angles.includes(3)?1:0)-(angles.includes(1)?1:0))*decalage+'%;--bv-y:'+((angles.includes(0)?1:0)-(angles.includes(2)?1:0))*decalage+'%'
     const id=p.sujets[x],angle=(angles[0]??0)*90
-    if(objet==='table'&&g.map.table?.[0]===x&&g.map.table[1]===x+n)
+    if(objet==='table'&&Mobilier.tables(g.map).some(o=>o.cases[0]===x&&o.cases[1]===x+n))
       style+=';--bv-table-u:var(--bv-dy);--bv-table-v:calc(-1 * var(--bv-dx))'
     const fond='<span class="planks bv-sol bv-'+t+(jardin(t)?' pa-sol':'')+'"></span>'
     let contenu=art.replace(/^<span class="planks [^"]*"><\/span>/,'')
@@ -422,7 +422,7 @@
         const variantes=[...new Set(ids.map(x=>p.sujets[x]).filter(Boolean))]
         const base=api.sample(g,kind)
         if(!variantes.length)return base
-        if(kind==='table')return base.replace('class="banquet"','class="banquet pa-table"')
+        if(kind==='table')return base
         const interieur=ids.some(x=>ferme(p.genre(x)))
         return '<span class="pa-exemples">'+(interieur?base:'')+variantes.map(image).join('')+'</span>'
       }

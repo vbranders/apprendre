@@ -103,6 +103,7 @@ const nearby={
  dial:['pour déchiffrer la devise gravée sur le socle','pour retirer une feuille du cadran','pour recopier une inscription'],
  bench:['pour y reprendre une paire de gants','pour y poser un pot de terre cuite','pour y chercher une pelle à main'],
  plant:['pour l’arroser','pour en admirer les feuilles','pour en tailler les pousses','pour vérifier si la terre était sèche','pour y planter un tuteur','pour retirer une feuille jaunie'],
+ chess:['pour étudier le prochain coup','pour reprendre la partie interrompue','pour examiner la position des noirs'],
  table:['pour y poser une lettre','pour en ôter les miettes','pour en retirer un verre vide','pour y déposer ses gants','pour y reprendre son carnet'],
  wardrobe:['pour y suspendre un manteau','pour en refermer les portes','pour y prendre une veste','pour y chercher une écharpe','pour en essayer la clef'],
  books:['pour y ranger un roman','pour chercher un atlas','pour retrouver un vers de Verlaine','pour remettre un livre à sa place','pour choisir un livre à emporter'],
@@ -224,10 +225,17 @@ function story(g,ouvertureSeule=false){
   let what='',suffix=''
   if(base.k==='near'){
    const choix=nouveau&&habitudes[place][base.t]
-   const table=map.styleTable==='chess'
-    ? ['pour étudier le prochain coup','pour reprendre la partie interrompue','pour examiner la position des noirs']
-    : ['pour rectifier un couvert','pour plier une serviette','pour remplir les verres']
-   const action=option(base.t==='table'&&map.styleTable?table:choix||nearby[base.t])
+   let gestes=choix||nearby[base.t]
+   if(base.t==='table'){
+    // Un détail de service ne doit jamais désigner une seule des tables possibles.
+    // Ne pas consulter la solution, y compris pour un faux témoignage.
+    const tables=Mobilier.tables(map)
+    const style=tables.length===1?tables[0].style:null
+    if(style==='dinner')gestes=['pour rectifier un couvert','pour plier une serviette','pour remplir un verre']
+    else if(style==='banquet'&&tables[0].service===0)gestes=['pour découper le rôti','pour proposer une seconde part du rôti']
+    else gestes=choix||['pour y poser une lettre','pour y déposer ses gants','pour y reprendre son carnet']
+   }
+   const action=option(gestes)
    what=option(['se tenait à côté ','se trouvait juste à côté ','était à côté '])+E.reference(map,base.t)+' '+action
   }
   if(base.k==='on'){

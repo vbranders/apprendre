@@ -158,10 +158,12 @@ const Plan=(()=>{
   if(cible>=0){
    // La table est prioritaire. Un piano ne pivote pas vers le dos
    // d'un fauteuil qui sert déjà à table.
-   if(t==='chair'||!voisinsPiece(map,v[cible]).some(y=>y!==-1&&map.tiles[y]==='table'))
+   if(t==='chair'||!voisinsPiece(map,v[cible]).some(y=>y!==-1&&['table','chess'].includes(map.tiles[y])))
     return oppose(cible)
   }
   if(t==='chair'){
+   const jeu=v.findIndex(y=>y!==-1&&map.tiles[y]==='chess')
+   if(jeu>=0)return oppose(jeu)
    const piano=v.findIndex(y=>y!==-1&&map.tiles[y]==='piano')
    if(piano>=0)return oppose(piano)
   }
@@ -180,9 +182,8 @@ const Plan=(()=>{
   }
   return meilleur
  }
- function dresser(map){
-  if(map.styleTable==='chess')return {id:'chess',angle:0}
-  const x=map.table[0],voisins=voisinsPiece(map,x)
+ function dresser(map,meuble){
+  const x=meuble.cases[0],voisins=voisinsPiece(map,x)
   const accessibles=voisins.map(y=>y!==-1&&Enquete.free(map.tiles[y]))
   // Un fauteuil club de travers ou un divan reste jouable. Un couvert
   // exige cependant de la place au sol ou un fauteuil face à la table.
@@ -194,7 +195,7 @@ const Plan=(()=>{
   // Si deux services sont possibles, choisir celui qui inclut
   // le fauteuil. Conserver la préférence pour le face-à-face à égalité.
   const siege=voisins.findIndex(y=>y!==-1&&map.tiles[y]==='chair')
-  const axes=map.angleTable===90?[1,0]:[0,1]
+  const axes=meuble.angle===90?[1,0]:[0,1]
   const choix=[]
   function proposer(id,d,a,b){
    if(places[a]&&places[b])choix.push({id,angle:d*90,avecSiege:a===siege||b===siege})
@@ -282,15 +283,24 @@ const Plan=(()=>{
   return pots
  }
  function cell(g,x,keys=references(g)){
-  const {n,rooms,tiles,rugs,table:area}=g.map,m=rooms[x],t=tiles[x],col=x%n,row=Math.floor(x/n)
+  const {n,rooms,tiles,rugs}=g.map,m=rooms[x],t=tiles[x],col=x%n,row=Math.floor(x/n)
   const adj=[x-n,col===n-1?-1:x+1,x+n,col===0?-1:x-1],sides=[0,1,2,3]
   const walls=sides.filter(j=>rooms[adj[j]]!==m),outer=walls.filter(j=>rooms[adj[j]]==null)
   const seed=(Math.imul(x+41,2654435761)^(g.seed+Math.imul(x,131071)))>>>0
   let art='',appuis=''
   const meuble=g.map.objets?.find(o=>o.type===t&&o.cases.includes(x))
-  if(t==='table'&&g.map.styleTable){
-   const {id,angle}=dresser(g.map)
-   art=nouveauMeuble(id,angle)
+  if(t==='table'){
+   const plateau=meuble?.style?meuble:Mobilier.tables(g.map).find(o=>o.cases.includes(x))
+   if(!plateau)art='<span class="object">'+pic('tea','furn')+'</span>'
+   else if(plateau.cases[0]===x){
+    if(plateau.style==='banquet')art=table(plateau.cases,plateau.service??g.seed)
+    else{
+     const {id,angle}=dresser(g.map,plateau)
+     art=nouveauMeuble(id,angle)
+    }
+   }
+  }else if(t==='chess'){
+   art=nouveauMeuble('chess')
   }else if(t==='phone'){
    art=nouveauMeuble(telephone(g),angleTelephone(g.map,x,meuble?.dos))
   }else if(t==='books'&&meuble?.dos){
@@ -321,12 +331,10 @@ const Plan=(()=>{
   }else if(t==='path'){art=''}else if(t==='rug'){
    const k=rugs.findIndex(a=>a[0]===x)
    if(k!==-1)art=carpet(rugs[k],k%2)
-  }else if(t==='table'&&area){
-   if(area[0]===x)art=table(area,g.seed)
   }else if(t){
    const variations={plant:'fern',chair:'armchair'}
    const alt=tiles.slice(0,x).filter(k=>k===t).length%2
-   const asset=(t==='plant'&&plantes(g).get(x))||botanique(g,x)||(t==='table'?'tea':(alt&&variations[t])||t)
+   const asset=(t==='plant'&&plantes(g).get(x))||botanique(g,x)||((alt&&variations[t])||t)
    const wall=walls.length?walls[0]:0
    const face=wall*90
    // Adosser le meuble au mur en privilégiant une case libre devant lui.
@@ -359,7 +367,24 @@ const Plan=(()=>{
    if(ids.length===1)return pic(ids[0])
    if(ids.length)return '<span class="pa-exemples pots">'+ids.map(id=>pic(id)).join('')+'</span>'
   }
-  if(kind==='table'&&g.map.styleTable)return pic(dresser(g.map).id,'exempleMobilier')
+  if(kind==='table'){
+   const modeles=new Map()
+   for(const o of Mobilier.tables(g.map)){
+    if(o.style!=='banquet'){
+     const {id}=dresser(g.map,o)
+     modeles.set(id,pic(id,'exempleMobilier'))
+    }else{
+     const count=o.cases.length
+     const m=g.map.rooms[o.cases[0]]
+     const dehors=o.dehors??(g.map.exterieur?.m===m||g.map.chemins?.some(a=>g.map.rooms[a[0]]===m))
+     let bande=table(Array.from({length:count},(_,i)=>i),o.service??g.seed)
+     if(dehors)bande=bande.replace('class="banquet"','class="banquet pa-table"')
+     modeles.set('longue'+count,'<span class="sample" style="height:'+Math.min(52,108/count)+'px"><span style="width:'+100/count+'%">'+bande+'</span></span>')
+    }
+   }
+   if(modeles.size)return [...modeles.values()].join('')
+  }
+  if(kind==='chess')return pic('chess','exempleMobilier')
   if(kind==='phone')return pic(telephone(g),'exempleMobilier')
   if(kind==='books'){
    const modeles=new Set(g.map.objets?.filter(o=>o.type==='books'&&o.dos).map(o=>rayonnage(g,o).id))
@@ -373,10 +398,6 @@ const Plan=(()=>{
   if(['tree','bench','fountain','dial'].includes(kind)){
    const images=new Set(g.map.tiles.flatMap((t,x)=>t===kind?[botanique(g,x)]:[]))
    return '<span class="pa-exemples">'+[...images].map(i=>pic(i)).join('')+'</span>'
-  }
-  if(kind==='table'&&g.map.table){
-   const count=g.map.table.length
-   return '<span class="sample"><span style="width:'+100/count+'%">'+table(Array.from({length:count},(_,i)=>i),g.seed)+'</span></span>'
   }
   return pic(kind==='rug'?'rug0':kind==='table'?'tea':kind)
  }
