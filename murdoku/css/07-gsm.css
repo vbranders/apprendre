@@ -355,7 +355,7 @@ html.vue-jeu #game[data-gsm] {
      sur tout l’écran. Seul le contenu défile entre les zones système. */
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
     --fond-systeme:transparent;
-    background:#1a2934 url(../images/lieux/fond.webp) center/cover;
+    background:#fffcf2 url(../images/lieux/fond.webp) center/cover;
   }
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
     top:var(--bandeau-ios);
@@ -511,30 +511,19 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
   #commandesJeu i {display:none}
 }
 
-/* Encadrement de l'application installée */
+/* Application installée hors iOS (Android) : mêmes bords que sur iPhone. */
 @media (display-mode: standalone) {
-
-  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden])) {
-    --fond-systeme: #182F2C;
-    background-color: var(--fond-systeme);
-  }
-
-  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden])) body {
-    background-color: var(--fond-systeme);
-  }
-
   html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 100;
-
-    border-top: env(safe-area-inset-top, 0px)
-                solid var(--fond-systeme);
-
-    border-bottom: env(safe-area-inset-bottom, 0px)
-                   solid var(--fond-systeme);
+    content:"";
+    position:fixed;
+    inset:0 0 auto;
+    height:env(safe-area-inset-top,0px);
+    pointer-events:none;
+    z-index:100;
+    background:#fffcf2;
+  }
+  html:not([data-app-ios]).vue-jeu #game[data-gsm] {
+    --bas:calc(4px + max(14px,env(safe-area-inset-bottom,0px)));
   }
 }
 
@@ -547,7 +536,7 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
    le défilement s’arrête avant les zones système. */
 @media (orientation:landscape) and (max-height:575px) and (max-width:1024px) {
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
-    background:#1a2934 url(../images/lieux/fond.webp) center/cover;
+    background:#fffcf2 url(../images/lieux/fond.webp) center/cover;
   }
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
     top:env(safe-area-inset-top,0px);
@@ -604,11 +593,12 @@ html[data-app-ios] #bandeEtat {
   height:11px;
   z-index:2147483647;
   pointer-events:none;
-  background-color:#fffcf2; /* hors jeu : ivoire du menu */
+  background-color:#fffcf2; /* ivoire du menu */
   -webkit-background-clip:text;
   background-clip:text;
 }
-/* En jeu : relevé sur la capture, juste au-dessus des outils. */
-html[data-app-ios].vue-jeu:has(#game:not([hidden])) #bandeEtat {
-  background-color:#695f55;
-}
+
+/* Menu ouvert : la bande est retirée, puis recréée à la fermeture,
+   pour qu’iOS relise sa couleur. */
+html:has(dialog[open]) #bandeEtat { display:none !important }
+
