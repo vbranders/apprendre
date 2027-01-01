@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/webp" href="images/interface/icone.webp">
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Carnet des mystères</title>
+<meta name="theme-color" content="#182F2C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<link rel="apple-touch-icon"
+      sizes="180x180"
+      href="./images/interface/apple-touch-icon.png">
+
+<style>
+  html.chargement body{visibility:hidden}
+  html.chargement{background:#f7efdb}
+  html.chargement::before{
+    content:"Le Carnet des mystères…";position:fixed;inset:0;display:grid;
+    place-items:center;font:1.3rem Georgia,serif;color:#21483b
+  }
+</style>
+<script>document.documentElement.classList.add('chargement')</script>
+</head>
+<body>
+<div id="bandeEtat" aria-hidden="true"></div>
+<header>
+<nav aria-label="Enquête">
+ <strong><i data-i="search"></i>Carnet des mystères</strong>
+ <button id="help"><i data-i="book"></i>Règles</button>
+ <button id="settings" title="Options" aria-label="Options"><i data-i="gear"></i></button>
+ <div class="new">
+  <button id="difficulty" aria-label="Choisir la difficulté de la prochaine enquête"><span id="nextLevel"></span><i data-i="down"></i></button>
+  <button id="fresh" class="green"><i data-i="plus"></i>Nouvelle enquête</button>
+ </div>
+</nav>
+</header>
+<main>
+ <section id="arrival" hidden aria-labelledby="location">
+  <img id="scene" alt="">
+  <div class="caption"><div class="meta" id="number"></div><h1 id="location"></h1></div>
+  <div id="paper">
+   <div class="ornament" aria-hidden="true">❦</div>
+   <h2 id="storyTitle"></h2>
+   <div id="prose"></div>
+   <div class="read"><button id="instant">Tout afficher</button><button class="green" id="enter"><i data-i="map"></i>Ouvrir le plan</button></div>
+  </div>
+ </section>
+ <section id="game" hidden aria-labelledby="caseTitle">
+  <section id="forecourt" aria-label="Interrogatoire devant le bâtiment">
+   <div class="gate">
+    <img id="front" alt="" draggable="false">
+    <div class="cordon" aria-hidden="true"></div>
+    <img id="inspector" alt="Un policier relève les témoignages devant le bâtiment." draggable="false">
+    <div class="address">
+     <div id="chapter"></div>
+     <h1 id="caseTitle" tabindex="-1"></h1>
+     <button id="replay" aria-label="Relire le récit" title="Relire le récit"><i data-i="book"></i>Relire le récit</button>
+    </div>
+   </div>
+   <div class="ledger">
+    <h2>Interrogatoire</h2>
+    <div id="lineup" role="group" aria-label="Portraits à faire glisser sur le plan"></div>
+   </div>
+    <div class="tools" role="group" aria-label="Outils du plan">
+     <h2>Outils de l’enquêteur</h2>
+     <button id="pencil" aria-label="Crayon"><i data-i="quill"></i>Crayon</button>
+     <button id="cross" aria-label="Croix" title="Écarter une case"><i data-i="cross"></i>Croix</button>
+     <div id="rubTool">
+      <button id="erase" aria-label="Gomme" aria-expanded="false" aria-controls="rubMenu"><i data-i="erase"></i><span id="rubLabel">Gomme</span></button>
+      <div id="rubMenu" role="group" aria-label="Effacer" hidden>
+       <button id="eraseAll" aria-pressed="true">Tout</button>
+       <button id="eraseInk" aria-pressed="false">Crayon seul</button>
+      </div>
+     </div>
+     <div class="history">
+     <button id="undo" aria-label="Annuler" title="Annuler"><i data-i="undo"></i></button>
+     <button id="redo" aria-label="Rétablir" title="Rétablir"><i data-i="redo"></i></button>
+     </div>
+    </div>
+  </section>
+  <div class="desk">
+   <div class="left">
+    <div class="mapArea"><div class="surface" id="board"><div id="grid" role="group" aria-label="Plan des lieux"></div><svg class="drawing" id="inkBoard" aria-label="Tracés sur le plan"></svg></div></div>
+    <p id="msg" role="status"></p>
+    <div class="guide"><button id="legend"><i data-i="map"></i>Légende</button><div class="north"><i data-i="north"></i>Nord en haut</div><button id="hint"><i data-i="bulb"></i>Coup de pouce</button></div>
+   </div>
+   <aside>
+    <div class="tabs"><button id="letterTab"><i data-i="mail"></i>Lettre</button><button id="clueTab"><i data-i="list"></i>Enquêteur</button><button id="noteTab"><i data-i="note"></i>Mes notes</button></div>
+    <div class="paperScroll" id="paperScroll"><div class="surface" id="folder"><div id="letter" hidden></div><div id="clues"><p id="task"></p><div id="people"></div></div>
+    <div id="pad" hidden><label for="notes">Votre carnet personnel</label><textarea id="notes" placeholder="Écrivez ici toutes vos idées…"></textarea></div>
+    <svg class="drawing" id="inkPage" aria-label="Tracés sur le dossier"></svg></div></div><footer><button id="check" class="green"><i data-i="check"></i>Vérifier</button></footer>
+   </aside>
+  </div>
+ </section>
+</main><div id="drag" hidden></div>
+<div id="rubber" aria-hidden="true" hidden></div>
+<dialog id="modal" aria-labelledby="modalName"><form method="dialog"><button aria-label="Fermer">×</button></form><div id="body"></div></dialog>
+<audio id="sound" preload="none" loop src="audio/valse.mp3"></audio>
+
+<noscript>Activez JavaScript pour ouvrir le Carnet des mystères.</noscript>
+<script>
+;(() => {
+  const page = document.documentElement
+
+  function charger(chemin, id, parametre){
+    const css = chemin.endsWith('.css')
+    const element = document.createElement(css ? 'link' : 'script')
+    if(id) element.id = id
+    if(css) element.rel = 'stylesheet'
+    else element.async = false // Téléchargement en parallèle, exécution dans l'ordre.
+    return new Promise((ok, erreur) => {
+      element.onload = ok
+      element.onerror = () => erreur(new Error(chemin))
+      element[css ? 'href' : 'src'] = chemin + parametre
+      document.head.append(element)
+    })
+  }
+
+  async function ouvrir(){
+    // En HTTP simple, cette adresse est neuve même si le navigateur a gardé
+    // l'ancien version.js. En mode installé, le worker fournit sa version active.
+    const lecture = location.protocol === 'file:' ? '' : '?lecture=' + Date.now()
+    await charger('js/version.js', '', lecture)
+    const {css, js} = globalThis.CARNET_RESSOURCES
+    const version = '?v=' + encodeURIComponent(globalThis.CARNET_BUILD)
+    const ajouter = ([chemin,id]) => charger(chemin, id, version)
+    await Promise.all(css.map(ajouter))
+    // Relire les portraits locaux avant de reprendre une enquête sauvegardée.
+    // Conserver le démarrage classique si l'ancienne version est encore active.
+    const coupure = js.findIndex(([f]) => f === 'js/08-jeu.js')
+    if(coupure > 0 && js.some(([f]) => f === 'js/album.js')){
+      await Promise.all(js.slice(0,coupure).map(ajouter))
+      await Album.restaurer()
+      await Promise.all(js.slice(coupure).map(ajouter))
+    }else{
+      await Promise.all(js.map(ajouter))
+    }
+    page.classList.remove('chargement')
+    document.dispatchEvent(new Event('carnet:pret'))
+  }
+
+  ouvrir().catch(erreur => {
+    console.error('Chargement du carnet', erreur)
+    const message = document.createElement('p')
+    message.textContent = 'Le carnet n’a pas pu charger tous ses fichiers. Vérifiez la connexion puis réessayez.'
+    const bouton = document.createElement('button')
+    bouton.textContent = 'Réessayer'
+    bouton.onclick = () => location.reload()
+    document.body.replaceChildren(message,bouton)
+    page.classList.remove('chargement')
+  })
+})()
+</script>
+</body></html>

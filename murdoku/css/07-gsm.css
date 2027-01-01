@@ -337,9 +337,9 @@ html.vue-jeu #game[data-gsm] {
 @media (orientation:portrait) and (max-width:699px) {
   html[data-app-ios] {
     --encoche-ios:env(safe-area-inset-top,0px);
-    --debord-ios:min(32px,var(--encoche-ios));
+    --debord-ios:min(44px,var(--encoche-ios)); /* portée du flou, à ajuster */
     --bandeau-ios:calc(var(--encoche-ios) + var(--debord-ios));
-    --accueil-ios:env(safe-area-inset-bottom,0px);
+    --accueil-ios:min(14px,env(safe-area-inset-bottom,0px));
     --ivoire-menu:#fffcf2;
   }
   html[data-app-ios] header {
@@ -385,18 +385,6 @@ html.vue-jeu #game[data-gsm] {
   /* Le message est fixe par rapport à l’écran, pas au carnet. */
   html[data-app-ios].vue-jeu #game[data-gsm] #msg.notice {
     bottom:calc(50px + var(--bas) + var(--accueil-ios));
-  }
-  /* Un fondu derrière les icônes blanches, limité au décor.
-     Laisser le même fond en ouvrant le menu ou les commandes. */
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
-    content:"";
-    position:fixed;
-    inset:0 0 auto;
-    height:var(--bandeau-ios);
-    pointer-events:none;
-    border:0;
-    z-index:1;
-    background:linear-gradient(to bottom,#10213080 0%,#10213066 45%,transparent 100%);
   }
 }
 
@@ -526,16 +514,16 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
 /* Encadrement de l'application installée */
 @media (display-mode: standalone) {
 
-  html.vue-jeu:has(#game[data-gsm]:not([hidden])) {
+  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden])) {
     --fond-systeme: #182F2C;
     background-color: var(--fond-systeme);
   }
 
-  html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden])) body {
     background-color: var(--fond-systeme);
   }
 
-  html.vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
+  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
     content: "";
     position: fixed;
     inset: 0;
@@ -548,4 +536,80 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
     border-bottom: env(safe-area-inset-bottom, 0px)
                    solid var(--fond-systeme);
   }
+}
+
+/* Safari : couleur reprise par le système autour de la page. */
+@media (max-width:699px), (max-height:575px) and (max-width:1024px) {
+  html.vue-jeu:has(#game[data-gsm]:not([hidden])) { background-color:#1a2934 }
+}
+
+/* iPhone installé en paysage : même principe qu’en portrait,
+   le défilement s’arrête avant les zones système. */
+@media (orientation:landscape) and (max-height:575px) and (max-width:1024px) {
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
+    background:#1a2934 url(../images/lieux/fond.webp) center/cover;
+  }
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+    top:env(safe-area-inset-top,0px);
+    bottom:min(14px,env(safe-area-inset-bottom,0px));
+    height:auto;
+    background:none;
+  }
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) header { padding-top:0 }
+  html[data-app-ios].vue-jeu main:has(> #game[data-gsm]:not([hidden])) { height:100% }
+  html[data-app-ios].vue-jeu #game[data-gsm] {
+    --haut:var(--bord);
+    --bas:var(--bord);
+    --utile:calc(100dvh - env(safe-area-inset-top,0px) - min(14px,env(safe-area-inset-bottom,0px)) - 2 * var(--bord));
+    height:100%;
+    min-height:0;
+  }
+  html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu { padding-bottom:6px }
+  html[data-app-ios].vue-jeu #game[data-gsm] #msg.notice {
+    bottom:calc(50px + var(--bas) + min(14px,env(safe-area-inset-bottom,0px)));
+  }
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:575px) and (max-width:1024px) {
+  html[data-app-ios].vue-jeu #game[data-gsm] {
+    grid-template-columns:min(var(--utile),calc(100% - 266px)) minmax(0,1fr);
+  }
+}
+@media (orientation:landscape) and (min-width:540px) and (max-aspect-ratio:9/5) and (max-height:575px) and (max-width:1024px) {
+  html[data-app-ios].vue-jeu #game[data-gsm] {
+    grid-template-columns:min(53%,calc(var(--utile) - 48px)) minmax(0,1fr);
+  }
+}
+
+/* Le jeu descend jusqu’au bord : son propre fond remplit le vide du bas. */
+html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) { --accueil-ios:0px }
+html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body { bottom:0 }
+html[data-app-ios].vue-jeu #game[data-gsm] { --bas:calc(var(--bord) + 14px) }
+html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu { padding-bottom:20px }
+
+/* Évite la coupure du bas sur une icône encore en mode transparent.
+   Sans effet avec la barre opaque. */
+@media (orientation:portrait) and (max-width:699px) {
+  html[data-app-ios] {
+    min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));
+  }
+}
+
+/* Barre d’état unie, sans flou ni réserve. */
+#bandeEtat { display:none }
+html[data-app-ios] #bandeEtat {
+  display:block;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:11px;
+  z-index:2147483647;
+  pointer-events:none;
+  background-color:#fffcf2; /* hors jeu : ivoire du menu */
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+/* En jeu : relevé sur la capture, juste au-dessus des outils. */
+html[data-app-ios].vue-jeu:has(#game:not([hidden])) #bandeEtat {
+  background-color:#695f55;
 }
