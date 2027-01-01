@@ -20,14 +20,6 @@ document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMCon
   // L’application iOS installée peut dessiner le décor sous la barre d’état.
   page.toggleAttribute('data-app-ios',navigator.standalone===true)
   if(navigator.standalone===true){
-    const menu=document.querySelector('body > header')
-    // Changer seulement le fond derrière l’heure. Aucune modification
-    // de hauteur pendant le défilement ni dans le carnet.
-    new IntersectionObserver(entrees=>{
-      const entree=entrees[entrees.length-1]
-      page.toggleAttribute('data-menu-visible',entree.intersectionRatio>=.5)
-    },{root:document.body,threshold:.5}).observe(menu)
-
     function mesurerBasIOS(){
       // Sur certains iPhone, WebKit retranche la barre d’état au bas
       // de la fenêtre. La hauteur du clavier ne doit pas servir de repère.
@@ -109,7 +101,9 @@ document.addEventListener(globalThis.CARNET_RESSOURCES ? 'carnet:pret' : 'DOMCon
   }
   // Si la navigation au clavier atteint une commande hors écran, dévoiler les deux rangées.
   commandes.addEventListener('focusin',e=>{
-    if(e.target.matches(':focus-visible')&&commandes.getBoundingClientRect().bottom>innerHeight+1)
+    if(!e.target.matches(':focus-visible'))return
+    const limite=jeu.hasAttribute('data-gsm') ? document.body.getBoundingClientRect().bottom : innerHeight
+    if(commandes.getBoundingClientRect().bottom>limite+1)
       commandes.scrollIntoView({block:'end',behavior:'instant'})
   })
   paysage.addEventListener('change',()=>{

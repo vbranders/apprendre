@@ -351,10 +351,17 @@ html.vue-jeu #game[data-gsm] {
   html[data-app-ios][data-bas-hors-vue] {
     --accueil-ios:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--encoche-ios)));
   }
+  /* Le lieu et son voile (body::after et body::before) restent fixes
+     sur tout l’écran. Seul le contenu défile entre les zones système. */
+  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
+    --fond-systeme:transparent;
+    background:#1a2934 url(../images/lieux/fond.webp) center/cover;
+  }
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
     top:var(--bandeau-ios);
-    bottom:0;
+    bottom:var(--accueil-ios);
     height:auto;
+    background:none;
   }
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) header {
     padding-top:0;
@@ -366,27 +373,30 @@ html.vue-jeu #game[data-gsm] {
   }
   html[data-app-ios].vue-jeu #game[data-gsm] {
     --haut:var(--bord);
-    --bas:calc(var(--bord) + var(--accueil-ios));
+    --bas:var(--bord);
     height:100%;
     min-height:0;
     /* Ici 100% représente la hauteur intérieure, marges déjà déduites. */
     --plan-gsm:min(calc(100vw - 2 * var(--cote)),max(196px,calc(100% - 294px)));
   }
   html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu {
-    padding-bottom:calc(6px + var(--accueil-ios));
+    padding-bottom:6px;
   }
-  /* Hors du menu, le décor fixe et sa lumière restent derrière l’heure. */
+  /* Le message est fixe par rapport à l’écran, pas au carnet. */
+  html[data-app-ios].vue-jeu #game[data-gsm] #msg.notice {
+    bottom:calc(50px + var(--bas) + var(--accueil-ios));
+  }
+  /* Un fondu derrière les icônes blanches, limité au décor.
+     Laisser le même fond en ouvrant le menu ou les commandes. */
   html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
-    content:none;
-  }
-  html[data-app-ios][data-menu-visible].vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
     content:"";
     position:fixed;
     inset:0 0 auto;
     height:var(--bandeau-ios);
-    background:var(--ivoire-menu);
-    border:0;
     pointer-events:none;
+    border:0;
+    z-index:1;
+    background:linear-gradient(to bottom,#10213080 0%,#10213066 45%,transparent 100%);
   }
 }
 
