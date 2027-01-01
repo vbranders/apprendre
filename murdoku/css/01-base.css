@@ -2,7 +2,13 @@
 :root{--ink:#1e372e;--line:#cfc9b7;--green:#204d40;--gold:#865924;--ivory:#fffbef;--serif:Georgia,'Times New Roman',serif;color:var(--ink);font:100%/1.45 Arial,sans-serif}
 html.big{font-size:117%}
 [hidden]{display:none!important}
-body{margin:0;background:#f6ebd6 url(../images/lieux/fond.webp) center/cover fixed;min-height:100vh}
+/* Fond de la page, sous le décor de l’enquête et son voile. */
+html{
+  min-height:100%;
+  background:#f6ebd6 url(../images/lieux/fond.webp) center/cover repeat-y;
+}
+@media (hover:hover) and (pointer:fine){html{background-attachment:fixed}}
+body{margin:0;min-height:100vh}
 button,textarea,input{font:inherit;color:inherit}
 button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:none;font-weight:600;min-height:44px;padding:8px 13px;border-radius:8px;line-height:1.2}
 button:hover:not(:disabled){background:#e8e7d8}
@@ -12,7 +18,7 @@ button.green,button.active{background:var(--green);color:white;box-shadow:0 2px 
 button.green:hover:not(:disabled),button.active:hover{background:#113a31}
 i{display:inline-flex;align-items:center}
 i svg,button>svg,.tick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header{background:#fffcf2;border-bottom:1px solid #bcb195;position:relative;z-index:2}
+header{background:var(--ivoire-menu,#fffcf2);border-bottom:1px solid #bcb195;position:relative;z-index:2}
 nav,.tools,.guide,.north,.tabs,footer,.person,.read,.new,nav strong{display:flex;align-items:center}
 nav{width:min(1200px,94%);margin:auto;min-height:74px;gap:10px}
 nav strong{margin-right:auto;gap:10px;font:700 1.8rem var(--serif);letter-spacing:-.8px}

@@ -294,7 +294,12 @@ html.vue-jeu #game[data-gsm] aside {
 /* ───── Cadrage du jeu sur téléphone ───── */
 
 html.vue-jeu:has(#game[data-gsm]:not([hidden])) {
+  /* Le body fixe ne donne aucune hauteur à html. Le fond doit
+     garder une surface à peindre même au-delà du défilement. */
+  height:100dvh;
+  min-height:0;
   overflow:hidden;
+  overscroll-behavior-y:none;
 }
 
 html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
@@ -307,7 +312,7 @@ html.vue-jeu:has(#game[data-gsm]:not([hidden])) body {
   overflow-y:auto;
 
   scroll-snap-type:y mandatory;
-  overscroll-behavior-y:none;
+  overscroll-behavior-y:contain;
 }
 
 /* Protection de la barre d'état */
@@ -324,67 +329,36 @@ html.vue-jeu #game[data-gsm] {
   background:transparent;
 }
 
-/* Conserver la protection du menu sur les tablettes installées. */
-@media (orientation:portrait) and (min-width:700px) {
-  html[data-app-ios] header {
-    padding-top:env(safe-area-inset-top,0px);
-    background-clip:content-box;
+/* Application installée. Une seule réserve au-dessus du défilement.
+   Hors partie, le menu garde cette même marge sous la bande fixe. */
+html[data-app] { --marge-bas:max(14px,env(safe-area-inset-bottom,0px)) }
+html[data-app="ios"] { --marge-bas:14px }
+html[data-app] header { padding-top:var(--bande) }
+html[data-app].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
+  top:var(--bande);
+  height:auto;
+}
+html[data-app].vue-jeu:has(#game[data-gsm]:not([hidden])) header { padding-top:0 }
+html[data-app].vue-jeu main:has(> #game[data-gsm]:not([hidden])) { height:100% }
+html[data-app].vue-jeu #game[data-gsm] {
+  --haut:var(--bord);
+  --bas:calc(var(--bord) + var(--marge-bas));
+  --utile:calc(100dvh - var(--bande) - var(--haut) - var(--bas));
+  --plan-gsm:min(calc(100vw - 2 * var(--cote)),max(196px,calc(var(--utile) - 294px)));
+  height:100%;
+  min-height:0;
+}
+html[data-app].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu {
+  padding-bottom:calc(6px + var(--marge-bas));
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:575px) and (max-width:1024px) {
+  html[data-app].vue-jeu #game[data-gsm] {
+    grid-template-columns:min(var(--utile),calc(100% - 266px)) minmax(0,1fr);
   }
 }
-
-/* iPhone installé. Le verre système dépasse la zone de sécurité.
-   Une seule réserve au-dessus du défilement, commune aux trois positions. */
-@media (orientation:portrait) and (max-width:699px) {
-  html[data-app-ios] {
-    --encoche-ios:env(safe-area-inset-top,0px);
-    --debord-ios:min(44px,var(--encoche-ios)); /* portée du flou, à ajuster */
-    --bandeau-ios:calc(var(--encoche-ios) + var(--debord-ios));
-    --accueil-ios:min(14px,env(safe-area-inset-bottom,0px));
-    --ivoire-menu:#fffcf2;
-  }
-  html[data-app-ios] header {
-    background:var(--ivoire-menu);
-    padding-top:var(--bandeau-ios);
-  }
-  /* Si la fenêtre s’arrête déjà avant la barre d’accueil, ne pas
-     déduire une deuxième fois sa hauteur du carnet et des commandes. */
-  html[data-app-ios][data-bas-hors-vue] {
-    --accueil-ios:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--encoche-ios)));
-  }
-  /* Le lieu et son voile (body::after et body::before) restent fixes
-     sur tout l’écran. Seul le contenu défile entre les zones système. */
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
-    --fond-systeme:transparent;
-    background:#fffcf2 url(../images/lieux/fond.webp) center/cover;
-  }
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
-    top:var(--bandeau-ios);
-    bottom:var(--accueil-ios);
-    height:auto;
-    background:none;
-  }
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) header {
-    padding-top:0;
-  }
-  /* Le menu, le jeu et les commandes partagent la même fenêtre visible.
-     Les commandes débordent de main dans le défilement de body. */
-  html[data-app-ios].vue-jeu main:has(> #game[data-gsm]:not([hidden])) {
-    height:100%;
-  }
-  html[data-app-ios].vue-jeu #game[data-gsm] {
-    --haut:var(--bord);
-    --bas:var(--bord);
-    height:100%;
-    min-height:0;
-    /* Ici 100% représente la hauteur intérieure, marges déjà déduites. */
-    --plan-gsm:min(calc(100vw - 2 * var(--cote)),max(196px,calc(100% - 294px)));
-  }
-  html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu {
-    padding-bottom:6px;
-  }
-  /* Le message est fixe par rapport à l’écran, pas au carnet. */
-  html[data-app-ios].vue-jeu #game[data-gsm] #msg.notice {
-    bottom:calc(50px + var(--bas) + var(--accueil-ios));
+@media (orientation:landscape) and (min-width:540px) and (max-aspect-ratio:9/5) and (max-height:575px) and (max-width:1024px) {
+  html[data-app].vue-jeu #game[data-gsm] {
+    grid-template-columns:min(53%,calc(var(--utile) - 48px)) minmax(0,1fr);
   }
 }
 
@@ -510,95 +484,3 @@ html.vue-jeu #game:not([hidden]) + #commandesJeu {
   #commandesJeu button {font-size:.91rem;gap:0}
   #commandesJeu i {display:none}
 }
-
-/* Application installée hors iOS (Android) : mêmes bords que sur iPhone. */
-@media (display-mode: standalone) {
-  html:not([data-app-ios]).vue-jeu:has(#game[data-gsm]:not([hidden]))::after {
-    content:"";
-    position:fixed;
-    inset:0 0 auto;
-    height:env(safe-area-inset-top,0px);
-    pointer-events:none;
-    z-index:100;
-    background:#fffcf2;
-  }
-  html:not([data-app-ios]).vue-jeu #game[data-gsm] {
-    --bas:calc(4px + max(14px,env(safe-area-inset-bottom,0px)));
-  }
-}
-
-/* Safari : couleur reprise par le système autour de la page. */
-@media (max-width:699px), (max-height:575px) and (max-width:1024px) {
-  html.vue-jeu:has(#game[data-gsm]:not([hidden])) { background-color:#1a2934 }
-}
-
-/* iPhone installé en paysage : même principe qu’en portrait,
-   le défilement s’arrête avant les zones système. */
-@media (orientation:landscape) and (max-height:575px) and (max-width:1024px) {
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) {
-    background:#fffcf2 url(../images/lieux/fond.webp) center/cover;
-  }
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body {
-    top:env(safe-area-inset-top,0px);
-    bottom:min(14px,env(safe-area-inset-bottom,0px));
-    height:auto;
-    background:none;
-  }
-  html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) header { padding-top:0 }
-  html[data-app-ios].vue-jeu main:has(> #game[data-gsm]:not([hidden])) { height:100% }
-  html[data-app-ios].vue-jeu #game[data-gsm] {
-    --haut:var(--bord);
-    --bas:var(--bord);
-    --utile:calc(100dvh - env(safe-area-inset-top,0px) - min(14px,env(safe-area-inset-bottom,0px)) - 2 * var(--bord));
-    height:100%;
-    min-height:0;
-  }
-  html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu { padding-bottom:6px }
-  html[data-app-ios].vue-jeu #game[data-gsm] #msg.notice {
-    bottom:calc(50px + var(--bas) + min(14px,env(safe-area-inset-bottom,0px)));
-  }
-}
-@media (orientation:landscape) and (min-width:540px) and (max-height:575px) and (max-width:1024px) {
-  html[data-app-ios].vue-jeu #game[data-gsm] {
-    grid-template-columns:min(var(--utile),calc(100% - 266px)) minmax(0,1fr);
-  }
-}
-@media (orientation:landscape) and (min-width:540px) and (max-aspect-ratio:9/5) and (max-height:575px) and (max-width:1024px) {
-  html[data-app-ios].vue-jeu #game[data-gsm] {
-    grid-template-columns:min(53%,calc(var(--utile) - 48px)) minmax(0,1fr);
-  }
-}
-
-/* Le jeu descend jusqu’au bord : son propre fond remplit le vide du bas. */
-html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) { --accueil-ios:0px }
-html[data-app-ios].vue-jeu:has(#game[data-gsm]:not([hidden])) body { bottom:0 }
-html[data-app-ios].vue-jeu #game[data-gsm] { --bas:calc(var(--bord) + 14px) }
-html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu { padding-bottom:20px }
-
-/* Évite la coupure du bas sur une icône encore en mode transparent.
-   Sans effet avec la barre opaque. */
-@media (orientation:portrait) and (max-width:699px) {
-  html[data-app-ios] {
-    min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));
-  }
-}
-
-/* Barre d’état unie, sans flou ni réserve. */
-html[data-app-ios] #bandeEtat {
-  display:block;
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:11px;
-  z-index:2147483647;
-  pointer-events:none;
-  background-color:#fffcf2; /* ivoire du menu */
-  -webkit-background-clip:text;
-  background-clip:text;
-}
-
-/* Menu ouvert : la bande est retirée, puis recréée à la fermeture,
-   pour qu’iOS relise sa couleur. */
-html:has(dialog[open]) #bandeEtat { display:none !important }
-

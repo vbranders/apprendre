@@ -16,22 +16,28 @@
 
 <style>
   html.chargement body{visibility:hidden}
-  /* Barre d’état : doit exister dès la première image, avant tout script. */
+  :root{--ivoire-menu:#fffcf2}
   #bandeEtat{display:none}
-  @media (display-mode:standalone){
-    #bandeEtat{
-      display:block;visibility:visible;position:fixed;top:0;left:0;right:0;height:11px;
-      z-index:2147483647;pointer-events:none;background-color:#fffcf2;
-      -webkit-background-clip:text;background-clip:text
-    }
+  html[data-app]{
+    --bande: max(11px,env(safe-area-inset-top,0px));
   }
+  html[data-app] #bandeEtat{
+    display:block;visibility:visible;position:fixed;inset:0 0 auto;
+    height:var(--bande);background:var(--ivoire-menu);
+    pointer-events:none;z-index:2147483647;
+  }
+  html[data-app] dialog::backdrop{top:var(--bande)}
   html.chargement{background:#f7efdb}
   html.chargement::before{
     content:"Le Carnet des mystères…";position:fixed;inset:0;display:grid;
     place-items:center;font:1.3rem Georgia,serif;color:#21483b
   }
 </style>
-<script>document.documentElement.classList.add('chargement')</script>
+<script>
+  document.documentElement.classList.add('chargement')
+  if(navigator.standalone===true) document.documentElement.dataset.app='ios'
+  else if(matchMedia('(display-mode: standalone)').matches) document.documentElement.dataset.app='standalone'
+</script>
 </head>
 <body>
 <div id="bandeEtat" aria-hidden="true"></div>
