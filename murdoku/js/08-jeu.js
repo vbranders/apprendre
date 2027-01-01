@@ -50,7 +50,7 @@ function loadData(){
    return d
   }
  }catch{}
- return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:Album.disponible,view:'letter',autoCross:false,auto:false,big:false,fast:prefersQuiet}
+ return {g:Recits.casting(E.openingPuzzle(),0,true),play:blank(),n:1,intro:true,seen:[0],level:0,taille:6,volume:24,music:false,bruits:true,famille:Album.disponible,view:'letter',autoCross:true,auto:true,big:false,fast:prefersQuiet}
 }
 let data=loadData(),g=data.g,p=data.play,selected=null,placement='draft',mode=placement,past=[],future=[],historyTimer,drag=null,writing=null,pending=false
 // Même valeur par défaut pour une nouvelle partie et une ancienne sauvegarde.
