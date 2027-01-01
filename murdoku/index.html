@@ -16,6 +16,15 @@
 
 <style>
   html.chargement body{visibility:hidden}
+  /* Barre d’état : doit exister dès la première image, avant tout script. */
+  #bandeEtat{display:none}
+  @media (display-mode:standalone){
+    #bandeEtat{
+      display:block;visibility:visible;position:fixed;top:0;left:0;right:0;height:11px;
+      z-index:2147483647;pointer-events:none;background-color:#fffcf2;
+      -webkit-background-clip:text;background-clip:text
+    }
+  }
   html.chargement{background:#f7efdb}
   html.chargement::before{
     content:"Le Carnet des mystères…";position:fixed;inset:0;display:grid;

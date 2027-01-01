@@ -595,7 +595,6 @@ html[data-app-ios].vue-jeu #game[data-gsm]:not([hidden]) + #commandesJeu { paddi
 }
 
 /* Barre d’état unie, sans flou ni réserve. */
-#bandeEtat { display:none }
 html[data-app-ios] #bandeEtat {
   display:block;
   position:fixed;
